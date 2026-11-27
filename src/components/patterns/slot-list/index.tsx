@@ -16,7 +16,8 @@ export type SlotEntry = {
   place?: string | null;
   /** Only for the Adviser and the booked Student (FR-SCH-03). */
   meetingLink?: string | null;
-  status: "available" | "pending" | "confirmed";
+  /** R7a-f A (UX-P-07a): "declined" for a request on S4 "My requests". */
+  status: "available" | "pending" | "confirmed" | "declined";
   /** The Student who requested or holds the slot. */
   student?: string | null;
 };
@@ -36,6 +37,8 @@ const STATE: Record<SlotEntry["status"], { tone: Tone; label: string; who: strin
   available: { tone: "neutral", label: "Open", who: "" },
   pending: { tone: "pending", label: "Requested", who: "by" },
   confirmed: { tone: "done", label: "Confirmed", who: "with" },
+  // R7a-f A: the Adviser's answer to a request. No name: the Student is the viewer.
+  declined: { tone: "neutral", label: "Declined", who: "" },
 };
 
 const LINK = "text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring";
@@ -75,7 +78,8 @@ export function SlotList({ label, slots, empty, action, className }: SlotListPro
                 </span>
               ) : null}
             </div>
-            {act ? <div className="shrink-0">{act}</div> : null}
+            {/* UX-P-07a feedback: an action that opens a form (data-open) takes its own line under the row. */}
+            {act ? <div className="shrink-0 has-[[data-open=true]]:basis-full">{act}</div> : null}
           </li>
         );
       })}

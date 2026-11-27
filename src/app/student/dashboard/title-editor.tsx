@@ -1,75 +1,90 @@
 "use client";
-// S1: the "Edit title" control. It shows only before Gate 1b (FR-ACC-09, D-24).
-// After Gate 1b the title is a record, so the page shows no control.
+// S1: the "Edit title" control (FR-ACC-09, D-24, BR-07). R7a.1 (issue #83 item 1, UX-011, UX-D-16): the form is on the
+// form-feedback contract, and the action comes as a prop, so /lab can render the real control with a mock.
+// R7a-d A (UX-P-07a): after Gate 1b the button stays, blocked with its reason (BR-18, G10). The server checks the lock again.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
+import { BlockedAction } from "@/components/patterns/blocked-action";
+import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
+import { FormField, control } from "@/components/patterns/form-field";
+import { Reveal } from "@/components/patterns/reveal";
 import { Button } from "@/components/ui/button";
-import { updateTitleAction } from "./actions";
 
-export function TitleEditor({ title }: { title: string }) {
+/** The reason on the blocked button after Gate 1b (R7a-d A). */
+export const TITLE_LOCKED = "The title is locked since Gate 1b.";
+
+export type TitleEditorProps = {
+  title: string;
+  /** False after the first Gate 1b: the button shows `TITLE_LOCKED`. */
+  editable: boolean;
+  action: (title: string) => Promise<{ ok?: true; error?: string }>;
+};
+
+export function TitleEditor({ title, editable, action }: TitleEditorProps) {
   const router = useRouter();
+  const id = useId();
+  const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(title);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
   const [pending, start] = useTransition();
 
-  if (!open) {
+  const close = () => {
+    setValue(title);
+    setState({ status: "idle" });
+    setOpen(false);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
+
+  if (!editable) {
     return (
-      <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setOpen(true)}>
+      <BlockedAction type="button" variant="secondary" size="compact" reason={TITLE_LOCKED}>
         Edit title
-      </Button>
+      </BlockedAction>
     );
   }
+  // A disclosure button (UX-P-07a feedback): it stays, and the form grows into place under it (`reveal`).
   return (
-    <form
-      className="flex max-w-[72ch] flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        start(async () => {
-          const res = await updateTitleAction(value);
-          if (res.error) setError(res.error);
-          else {
-            setError(null);
-            setOpen(false);
-            router.refresh();
-          }
-        });
-      }}
-    >
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Working thesis title
-        <input
-          className="rounded-control border border-input bg-card p-2 text-sm font-normal"
-          value={value}
-          maxLength={300}
-          required
-          onChange={(e) => setValue(e.target.value)}
-        />
-      </label>
-      <p className="text-xs text-muted-foreground">You can edit the title until Gate 1b. Then it locks.</p>
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Saving…" : "Save title"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={pending}
-          onClick={() => {
-            setValue(title);
-            setError(null);
-            setOpen(false);
+    <div className="flex flex-col gap-2">
+      <Button ref={opener} type="button" variant="outline" size="sm" className="self-start" aria-expanded={open} aria-controls={`${id}-form`} onClick={() => (open ? close() : setOpen(true))}>
+        Edit title
+      </Button>
+      <Reveal open={open}>
+        <form
+          id={`${id}-form`}
+          aria-label="Edit the working title"
+          className="flex max-w-[72ch] flex-col gap-2"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !pending) close();
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pending) return;
+            start(async () => {
+              setState({ status: "pending" });
+              const res = await action(value);
+              if (res.error) {
+                setState({ status: "error", message: res.error });
+                return;
+              }
+              setState({ status: "idle" });
+              setOpen(false);
+              router.refresh();
+            });
           }}
         >
-          Cancel
-        </Button>
-      </div>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </form>
+          <FormField label="Working thesis title" id={`${id}-title`} hint="You can edit the title until Gate 1b.">
+            <input className={control.input} value={value} maxLength={300} required autoFocus onChange={(e) => setValue(e.target.value)} />
+          </FormField>
+          <div className="flex gap-2">
+            <PendingButton pending={pending} label="Save title" pendingLabel="Saving…" size="sm" />
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+          </div>
+          <FormFeedback state={state} id={id} lines={2} />
+        </form>
+      </Reveal>
+    </div>
   );
 }

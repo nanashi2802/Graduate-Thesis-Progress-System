@@ -1,10 +1,10 @@
 // /lab/screens/PROCESS (Task R4.3): the real PROCESS view (src/app/student/process/view.tsx) with mock props.
-// Query: ?degree=doctoral, ?at=1|2|3|4|cleared (the current step), ?forms=a|b|c (decision R4-b), ?phone=current (R4-d B).
-// The live route /student/process comes at R4.6, after gate UX-P-04. The form links do not open a file in /lab.
+// Query: ?degree=doctoral, ?at=1|2|3|4|cleared|none (the current step; none: no record yet, R7a.2), ?forms=a|b|c (decision R4-b), ?phone=current (R4-d B).
+// The live route /student/process came at R4.6, after gate UX-P-04. The form links do not open a file in /lab.
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
-import { processPosition, type DegreeLevel } from "@/app/student/process/steps";
-import { ProcessView } from "@/app/student/process/view";
+import { processPosition, type DegreeLevel, type ProcessRecords } from "@/app/student/process/steps";
+import { ProcessEmptyView, ProcessView } from "@/app/student/process/view";
 import type { MilestoneCode, MilestoneStatus } from "@/server/domain/milestone";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
 
@@ -16,6 +16,13 @@ const AT: Record<string, [MilestoneCode, MilestoneStatus]> = {
   cleared: ["final", "CLEARED"],
 };
 
+// Mock Coordinator records (UX-P-07a: no manual tick): at step 3 the printed copies are received; at step 4 some
+// clearance records are in. The other items follow the milestone status.
+const RECORDS: Record<string, ProcessRecords | undefined> = {
+  "3": { printedCopies: true },
+  "4": { ipmo: true, rpo: true, copyright: false, finalCopy: true, conference: false, journal: false },
+};
+
 // R4-b: A a static file (public/forms), B a Student-only route, C no download yet.
 const HREF: Record<string, ((code: string) => string) | undefined> = {
   a: (code) => `/forms/${code.replace("_", "-")}.doc`,
@@ -25,7 +32,7 @@ const HREF: Record<string, ((code: string) => string) | undefined> = {
 
 export default function Page(props: PageProps<"/lab/screens/PROCESS">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoadingBlocks kind="process" label="Loading the lab page" />}>
       <Variant {...props} />
     </Suspense>
   );
@@ -34,6 +41,7 @@ export default function Page(props: PageProps<"/lab/screens/PROCESS">) {
 async function Variant({ searchParams }: PageProps<"/lab/screens/PROCESS">) {
   const q = flat(await searchParams);
   const degree: DegreeLevel = q.degree === "doctoral" ? "doctoral" : "masters";
+  const none = q.at === "none";
   const at = q.at && AT[q.at] ? q.at : "2";
   const forms = q.forms === "b" || q.forms === "c" ? q.forms : "a";
   const phone = q.phone === "current" ? "current" : "accordion";
@@ -67,10 +75,11 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/PROCESS">) {
             label: "Current step",
             links: [
               { label: "1 Proposal (first day)", query: query({ at: "1" }), current: at === "1" },
-              { label: "2 Pre-Final", query: query({ at: undefined }), current: at === "2" },
+              { label: "2 Pre-Final", query: query({ at: undefined }), current: at === "2" && !none },
               { label: "3 Final", query: query({ at: "3" }), current: at === "3" },
               { label: "4 Clearance", query: query({ at: "4" }), current: at === "4" },
               { label: "Cleared", query: query({ at: "cleared" }), current: at === "cleared" },
+              { label: "No record yet (R7a.2)", query: query({ at: "none" }), current: none },
             ],
           },
           {
@@ -94,7 +103,7 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/PROCESS">) {
       />
       <ThemeStack>
         <div className="mx-auto w-full max-w-[960px]">
-          <ProcessView degreeLevel={degree} position={processPosition(code, status)} formHref={HREF[forms]} phone={phone} />
+          {none ? <ProcessEmptyView /> : <ProcessView degreeLevel={degree} position={processPosition(code, status)} status={status} records={RECORDS[at]} formHref={HREF[forms]} phone={phone} />}
         </div>
       </ThemeStack>
       <div className="mt-6">

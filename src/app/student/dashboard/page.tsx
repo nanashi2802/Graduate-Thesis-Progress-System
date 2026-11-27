@@ -14,7 +14,7 @@ import { getDb } from "@/server/data/db";
 import { submissionFor } from "@/server/data/manuscript";
 import { studentTracker } from "@/server/data/tracker";
 import type { MilestoneCode } from "@/server/domain/milestone";
-import { TitleEditor } from "./title-editor";
+import { TitleEditor } from "./title-editor-legacy";
 
 const STAGE: Record<MilestoneCode, StepperStageIndex> = { proposal: 0, pre_final: 1, final: 2 };
 const MILESTONE_LABEL: Record<MilestoneCode, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };

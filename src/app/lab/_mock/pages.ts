@@ -18,6 +18,7 @@ export const GATES: Record<string, GateState> = {
   "UX-P-04": "Approved",
   "UX-P-05": "Approved",
   "UX-P-06": "Approved",
+  "UX-P-07a": "Approved",
   "UX-P-07": "Not shown",
 };
 
@@ -55,4 +56,14 @@ export const LAB_PAGES: LabPage[] = [
     built: true,
   })),
   ...["slot-list", "date-picker", "defense-form", "verdict", "consultation-log"].map((p) => ({ path: `/lab/patterns/${p}`, title: `Pattern: ${p}`, round: "R6", gate: "UX-P-06", built: true })),
+  { path: "/lab/patterns/tabs", title: "Pattern: tabs (R7a-b A)", round: "R7a", gate: "UX-P-07a", built: true },
+  ...[
+    ["S1", "Dashboard"],
+    ["PROCESS?at=none", "PROCESS, no record yet (R7a.2)"],
+    ["S2", "Manuscript workspace"],
+    ["S3", "Documents"],
+    ["S4", "Schedule"],
+    ["S5", "Defense results"],
+    ["S6", "Clearance"],
+  ].map(([id, name]) => ({ path: `/lab/screens/${id}`, title: `Screen: ${id!.split("?")[0]} (${name})`, round: "R7a", gate: "UX-P-07a", built: true })),
 ];

@@ -496,11 +496,13 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
     if (!d.ok) heldBlock = d.reason;
   }
   const sheets = await ctx.db.select().from(evaluationEntry).where(eq(evaluationEntry.defenseAttemptId, attempt.id));
-  // R6.9 (FR-DEF-07, BR-17): the verdict panel lists each expected member. Only the verdict seat reads it.
-  const members = verdictSeat ? await verdictMembers(ctx.db, mctx, expected, sheets, attempt.verdict) : [];
-  const [pr] = await ctx.db.select({ id: submissionPr.id }).from(submissionPr).where(eq(submissionPr.milestoneInstanceId, mctx.milestone.id));
   // BR-11: a Student sees the verdict only when every expected sheet is verified, as in `listAttempts`.
   const hideVerdict = ctx.actor.role === "student" && !resultsVisible(expected, sheets);
+  // R6.9 (FR-DEF-07, BR-17): the verdict panel lists each expected member. R7a D-1 (FR-DEF-11, UX-P-07a): the Student
+  // of this thesis (checked by loadAttempt) reads the same rows on S5, only with the results (BR-11).
+  const membersShown = verdictSeat || (ctx.actor.role === "student" && !hideVerdict);
+  const members = membersShown ? await verdictMembers(ctx.db, mctx, expected, sheets, attempt.verdict) : [];
+  const [pr] = await ctx.db.select({ id: submissionPr.id }).from(submissionPr).where(eq(submissionPr.milestoneInstanceId, mctx.milestone.id));
   return {
     attempt: hideVerdict ? { ...attempt, verdict: null, verdictByUserId: null, verdictAt: null } : attempt,
     milestone: { id: mctx.milestone.id, code: mctx.code, status: mctx.milestone.status },
@@ -524,7 +526,7 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
     warnings: verdictSeat ? actionTakenWarnings(attempt.verdict, sheets) : [],
     sheetsSaved: sheets.length,
     sheetsExpected: expected.length,
-    /** The verdict seat only (R6.9): each expected member with the total (plain sum, BR-15) and Action Taken. */
+    /** The verdict seat (R6.9), and the Student after every sheet is verified (R7a D-1, BR-11): each expected member with the total (plain sum, BR-15) and Action Taken. */
     members,
   };
 }

@@ -383,10 +383,26 @@ describe("defensePage members for the verdict panel (R6.9, FR-DEF-07, BR-17, NFR
     expect(byId[w.chair.id]).toMatchObject({ designation: "Panel Member", total: null, actionTaken: null, differs: false });
   });
 
-  it("gives no members to anyone but the verdict seat", async () => {
+  it("gives no members to anyone but the verdict seat before the sheets are verified", async () => {
     const w = await scheduled();
     await allSheets(w);
     for (const u of [w.chair, w.adviser, w.student]) expect((await defensePage(as(u), w.attempt.id)).members).toEqual([]);
+  });
+
+  // R7a D-1 (UX-P-07a): S5 names each member. The Student sees the rows only with the results (BR-11).
+  it("gives the Student the members after every sheet is verified, and never to the other members", async () => {
+    const w = await scheduled();
+    await allSheets(w, "approved_with_revisions");
+    await recordVerdict(as(w.lead), w.milestone.id, "approved_with_revisions");
+    await markDefenseHeld(as(w.lead), w.milestone.id);
+    expect((await defensePage(as(w.student), w.attempt.id)).members).toEqual([]);
+    await verifyAll(w);
+    const rows = (await defensePage(as(w.student), w.attempt.id)).members;
+    expect(rows.map((m) => m.designation).sort()).toEqual(["Adviser", "Lead Panel Member", "Panel Member"]);
+    expect(rows.every((m) => m.total === 100 && m.actionTaken === "approved_with_revisions")).toBe(true);
+    for (const u of [w.chair, w.adviser]) expect((await defensePage(as(u), w.attempt.id)).members).toEqual([]);
+    const stranger = await makeUser(db, "student");
+    await expect(defensePage(as(stranger), w.attempt.id)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
 

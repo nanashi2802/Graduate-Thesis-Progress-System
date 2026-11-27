@@ -19,7 +19,7 @@ vi.mock("react-pdf", () => ({
 
 const pattern = await import("@/components/patterns/pdf-viewer");
 const old = await import("@/components/pdf-viewer");
-const { default: PdfViewer, pageAfterKey, pageLabel } = pattern;
+const { default: PdfViewer, pageAfterKey, pageLabel, pageAtScroll, scrollTopOf, pagesToRender, pageInRegion } = pattern;
 
 const url = "https://files.example.test/a.pdf";
 
@@ -103,5 +103,35 @@ describe("PDF error: the next step after a failed retry (UX-P-05)", async () => 
     const err = seen.page?.error as { props: { nextStep?: string; retried?: boolean } };
     expect(err.props.nextStep).toBe(step);
     expect(err.props.retried).toBe(true);
+  });
+
+  // UX-P-07a feedback (owner, 28 Nov 2026): a manuscript can have 60 or more pages, so the pages scroll in one
+  // region. Only the pages near the view render (a light placeholder of the same height holds the place of the rest).
+  it("scrolls the pages in one region, with no Previous and Next buttons", () => {
+    const html = renderToStaticMarkup(createElement(PdfViewer, { url, onRetry: () => {} }));
+    expect(html).toMatch(/<div[^>]*data-slot="pdf-page"[^>]*class="[^"]*overflow-y-auto/);
+    expect(html).not.toMatch(/Previous page|Next page/);
+  });
+
+  it("finds the page at a scroll position, and the scroll position of a page", () => {
+    // 1000 px pages with a 16 px gap: page n starts at (n - 1) * 1016.
+    expect(scrollTopOf(1, 1000, 16)).toBe(0);
+    expect(scrollTopOf(14, 1000, 16)).toBe(13 * 1016);
+    expect(pageAtScroll(0, 1000, 16, 60)).toBe(1);
+    expect(pageAtScroll(13 * 1016, 1000, 16, 60)).toBe(14);
+    // The page that fills most of the top half counts: just before page 15 starts, page 15 is current.
+    expect(pageAtScroll(14 * 1016 - 300, 1000, 16, 60)).toBe(15);
+    expect(pageAtScroll(999999, 1000, 16, 60)).toBe(60);
+    expect(pageAtScroll(0, 0, 16, 0)).toBe(1);
+    // At the bottom of the region the last page is current (found in the browser check: End showed page 9 of 12).
+    expect(pageInRegion({ scrollTop: 9300, clientHeight: 800, scrollHeight: 10101 }, 820, 16, 12)).toBe(12);
+    expect(pageInRegion({ scrollTop: 0, clientHeight: 800, scrollHeight: 10101 }, 820, 16, 12)).toBe(1);
+  });
+
+  it("renders only the pages near the current page", () => {
+    expect(pagesToRender(1, 60)).toEqual([1, 2, 3]);
+    expect(pagesToRender(30, 60)).toEqual([28, 29, 30, 31, 32]);
+    expect(pagesToRender(60, 60)).toEqual([58, 59, 60]);
+    expect(pagesToRender(1, 0)).toEqual([]);
   });
 });

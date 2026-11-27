@@ -9,6 +9,7 @@
 // box, the same as C4 (R5-c A, UX-P-05). Escape and Cancel close it and return focus to the Return button.
 // Today the data layer gives one reason for each gate (`checkTransition`, `gate1bBlock`, `gate2Block`), so the screen
 // lists the checks that those reasons can name. A full list of checks is a data change for later.
+import { Reveal } from "@/components/patterns/reveal";
 import { useRef, useState } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { ConfirmDialog, type ConfirmCopy, type ConfirmResult } from "@/components/patterns/dialog";
@@ -106,7 +107,9 @@ export function GateBox({ checks, gateLabel, confirm, onGate, onReturn, waiting,
         {returnButton}
       </div>
       <ConfirmDialog {...confirm} open={open} onOpenChange={setOpen} onConfirm={onGate} />
-      {onReturn && returning ? (
+      {/* UX-P-07a feedback: the Return composer grows into place (`reveal`). */}
+      {onReturn ? (
+        <Reveal open={returning}>
         <div data-slot="gate-return" className="max-w-[480px] border-t border-border pt-4">
           <p className="mb-3 text-sm text-muted-foreground">The Student sees this reason.</p>
           <ReturnComposer
@@ -119,6 +122,7 @@ export function GateBox({ checks, gateLabel, confirm, onGate, onReturn, waiting,
             }}
           />
         </div>
+        </Reveal>
       ) : null}
     </section>
   );

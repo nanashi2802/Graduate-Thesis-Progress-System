@@ -9,11 +9,14 @@
 // has focus. The locked banner sits across the top when the manuscript is locked (§8.6, BR-07). Before the page count
 // is known, the count line says the PDF is opening: never "Page 1 of 0" (UX-040). The page fits the column width.
 // No pin or highlight (ADR-009): the text and annotation layers stay off.
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+// UX-P-07a feedback (owner, 28 Nov 2026): the pages scroll in one region, because a manuscript can have 60 or more
+// pages. Only the current page and 2 pages on each side render; a light placeholder of the same height holds the
+// place of each other page, so the scroll bar is true. The keys move one page at a time. The count line follows the
+// scroll. The page height comes from the first page and holds for every page (manuscripts use one page size).
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { Glyph } from "@/components/patterns/glyphs";
 import { PdfLoadError } from "@/components/pdf-load-error";
-import { Button } from "@/components/ui/button";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
@@ -43,8 +46,33 @@ export function pageAfterKey(key: string, page: number, pages: number): number |
 /** The count line. UX-040: no "Page 1 of 0" while the PDF opens. */
 export const pageLabel = (page: number, pages: number) => (pages > 0 ? `Page ${page} of ${pages}` : "Opening the PDF…");
 
+/** The scroll position where a page starts. */
+export const scrollTopOf = (page: number, pageHeight: number, gap: number) => (page - 1) * (pageHeight + gap);
+
+/** The current page at a scroll position: the page under a point half a page below the top of the region. */
+export function pageAtScroll(scrollTop: number, pageHeight: number, gap: number, pages: number): number {
+  if (pages <= 0 || pageHeight <= 0) return 1;
+  return clamp(Math.floor((scrollTop + pageHeight / 2) / (pageHeight + gap)) + 1, pages);
+}
+
+/** The current page of a scroll region. At the bottom it is the last page: the last pages never reach the top. */
+export function pageInRegion(el: { scrollTop: number; clientHeight: number; scrollHeight: number }, pageHeight: number, gap: number, pages: number): number {
+  if (pages > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2) return pages;
+  return pageAtScroll(el.scrollTop, pageHeight, gap, pages);
+}
+
+/** The pages that render: the current page and 2 on each side. The other pages are placeholders. */
+export function pagesToRender(current: number, pages: number, buffer = 2): number[] {
+  const out: number[] = [];
+  for (let n = Math.max(1, current - buffer); n <= Math.min(pages, current + buffer); n++) out.push(n);
+  return out;
+}
+
 const MAX_WIDTH = 800;
 const START_WIDTH = 480;
+const GAP = 16;
+/** A4 height over width, until the first page gives its own ratio. */
+const START_RATIO = 1.414;
 
 export type PdfViewerProps = {
   url: string;
@@ -63,16 +91,29 @@ export default function PdfViewer({ url, page: target, onRetry, locked, nextStep
   const [pages, setPages] = useState(0);
   const [page, setPage] = useState(target ? clamp(target, 0) : 1);
   const [width, setWidth] = useState(START_WIDTH);
-  // A file that did not load shows only the error with "Try again": no page controls under it.
+  const [ratio, setRatio] = useState(START_RATIO);
+  // A file that did not load shows only the error with "Try again": no count line under it.
   const [failed, setFailed] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  // Follow a new target page, and clamp it again when the page count is known.
-  const [seen, setSeen] = useState({ target, pages });
-  if (seen.target !== target || seen.pages !== pages) {
-    setSeen({ target, pages });
-    if (target) setPage(clamp(target, pages));
+  const height = Math.round(width * ratio);
+
+  // The page to scroll to: set by a key or by a new target page, applied to the scroll region after the render.
+  const [jump, setJump] = useState<{ page: number } | null>(target ? { page: clamp(target, 0) } : null);
+  const scrollTo = (n: number) => {
+    setPage(n);
+    setJump({ page: n });
+  };
+  // Follow a new target page ("p. 14", D-26), and again when the page count and the page height are known.
+  const [seen, setSeen] = useState({ target, pages, height });
+  if (seen.target !== target || seen.pages !== pages || seen.height !== height) {
+    setSeen({ target, pages, height });
+    if (target && pages > 0) scrollTo(clamp(target, pages));
   }
-  // The page fits the column, up to 800 px.
+  useEffect(() => {
+    const el = frame.current;
+    if (el && jump) el.scrollTop = scrollTopOf(jump.page, height, GAP);
+  }, [jump, height]);
+  // The pages fit the column, up to 800 px.
   useLayoutEffect(() => {
     const el = frame.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -87,10 +128,9 @@ export default function PdfViewer({ url, page: target, onRetry, locked, nextStep
     const next = pageAfterKey(e.key, page, pages);
     if (next === null) return;
     e.preventDefault();
-    setPage(next);
+    scrollTo(next);
   };
-  const atStart = pages === 0 || page <= 1;
-  const atEnd = pages === 0 || page >= pages;
+  const shown = new Set(pagesToRender(page, pages));
   return (
     <div data-slot="pdf-viewer" className="flex min-w-0 flex-col gap-3">
       {locked ? (
@@ -106,34 +146,37 @@ export default function PdfViewer({ url, page: target, onRetry, locked, nextStep
         aria-label="Manuscript page"
         aria-keyshortcuts="PageUp PageDown Home End"
         onKeyDown={onKey}
-        className="min-w-0 rounded-control outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        onScroll={(e) => setPage(pageInRegion(e.currentTarget, height, GAP, pages))}
+        className="h-[min(80vh,1000px)] min-w-0 overflow-y-auto rounded-control bg-muted p-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Document file={url} options={options} suspense={false} error={error} loading={<p className="text-sm text-muted-foreground">{pageLabel(1, 0)}</p>} onLoadError={() => setFailed(true)} onLoadSuccess={(pdf) => setPages(pdf.numPages)}>
-          {/* A later page range can fail too, for example after the signed link expires (300 s). */}
-          {/* UX-D-01: the PDF page stays light in the dark theme. `bg-white` is the one allowed exception. */}
-          <Page
-            className="w-fit bg-white shadow-[var(--shadow-popover)]"
-            pageNumber={page}
-            width={width}
-            suspense={false}
-            error={error}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
-          />
+          <div className="flex flex-col items-center" style={{ gap: GAP }}>
+            {Array.from({ length: pages || 1 }, (_, i) => i + 1).map((n) =>
+              pages === 0 || shown.has(n) ? (
+                // A later page range can fail too, for example after the signed link expires (300 s).
+                // UX-D-01: the PDF page stays light in the dark theme. `bg-white` is the one allowed exception.
+                <Page
+                  key={n}
+                  className="w-fit bg-white shadow-[var(--shadow-popover)]"
+                  pageNumber={pages === 0 ? page : n}
+                  width={width}
+                  suspense={false}
+                  error={error}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                  onLoadSuccess={n === 1 ? (p: { originalWidth: number; originalHeight: number }) => p.originalWidth > 0 && setRatio(p.originalHeight / p.originalWidth) : undefined}
+                />
+              ) : (
+                <div key={n} aria-hidden="true" data-slot="pdf-placeholder" className="bg-white shadow-[var(--shadow-popover)]" style={{ width, height }} />
+              ),
+            )}
+          </div>
         </Document>
       </div>
-      {/* The controls show once the page count is known: no "Page 1 of 0" (UX-040), none under a load error. */}
-      <div hidden={failed || pages === 0 || undefined} className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" disabled={atStart} focusableWhenDisabled onClick={() => !atStart && setPage(page - 1)}>
-          Previous page
-        </Button>
-        <span data-testid="page-count" aria-live="polite" className="font-mono text-sm text-foreground tabular-nums">
-          {pageLabel(page, pages)}
-        </span>
-        <Button type="button" variant="outline" disabled={atEnd} focusableWhenDisabled onClick={() => !atEnd && setPage(page + 1)}>
-          Next page
-        </Button>
-      </div>
+      {/* The count line shows once the page count is known: no "Page 1 of 0" (UX-040), none under a load error. */}
+      <p hidden={failed || pages === 0 || undefined} data-testid="page-count" aria-live="polite" className="font-mono text-sm text-foreground tabular-nums">
+        {pageLabel(page, pages)}
+      </p>
     </div>
   );
 }

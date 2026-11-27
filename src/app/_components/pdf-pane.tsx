@@ -12,7 +12,8 @@ const PdfViewer = dynamic(() => import("@/components/pdf-viewer"), {
 });
 
 // R5.9 (UX-P-05: yes): after a failed "Try again", the error also gives the role's next step (`pdfNextStep`).
-export function PdfPane({ commitId, page, role }: { commitId: string; page?: number; role: "student" | "adviser" | "panel_member" | "coordinator" }) {
+// R7a.3: `locked` passes the lock banner text to the viewer (DESIGN.md §8.6, BR-07). Leave it out for no banner.
+export function PdfPane({ commitId, page, role, locked }: { commitId: string; page?: number; role: "student" | "adviser" | "panel_member" | "coordinator"; locked?: string }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ commitId: string; attempt: number; url?: string; error?: string } | null>(null);
   useEffect(() => {
@@ -31,7 +32,7 @@ export function PdfPane({ commitId, page, role }: { commitId: string; page?: num
   return (
     // A new link remounts the boundary, so a retry clears an earlier failure.
     <PdfErrorBoundary key={state.url} onRetry={retry} nextStep={pdfNextStep(role)} retried={attempt > 0}>
-      <PdfViewer url={state.url} page={page} onRetry={retry} nextStep={pdfNextStep(role)} retried={attempt > 0} />
+      <PdfViewer url={state.url} page={page} locked={locked} onRetry={retry} nextStep={pdfNextStep(role)} retried={attempt > 0} />
     </PdfErrorBoundary>
   );
 }

@@ -8,6 +8,7 @@
 // gate. A resolved thread is one line with the `done` glyph; a click opens it.
 // "p. 14" is a link to `?commit=3&page=14` (R5-d B, UX-P-05), so Back returns and the link can be shared.
 // No pin or highlight on the PDF (ADR-009). Every form is on the form-feedback contract (UX-011, UX-D-16).
+import { Reveal } from "@/components/patterns/reveal";
 import { useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { BlockedAction } from "@/components/patterns/blocked-action";
@@ -182,7 +183,10 @@ function ThreadActions({ t, props }: { t: FeedThread; props: ThreadFeedProps }) 
         ) : null}
       </div>
       {canResolve ? <FormFeedback state={resolve.state} id={`${formId}-resolve`} lines={2} /> : null}
-      {replying ? <ReplyForm id={formId} threadId={t.id} onReply={props.onReply} onClose={close} /> : null}
+      {/* UX-P-07a feedback: the reply form grows into place (`reveal`). */}
+      <Reveal open={replying}>
+        <ReplyForm id={formId} threadId={t.id} onReply={props.onReply} onClose={close} />
+      </Reveal>
     </div>
   );
 }

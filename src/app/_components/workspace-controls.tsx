@@ -22,6 +22,7 @@ import { ConfirmDialog, confirmCopy, GATE1B_LABEL } from "@/components/patterns/
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { control, FormField } from "@/components/patterns/form-field";
 import { Glyph } from "@/components/patterns/glyphs";
+import { Reveal } from "@/components/patterns/reveal";
 import { ReturnComposer } from "@/components/patterns/return-composer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -137,7 +138,8 @@ export function ReturnForm({ milestoneId }: { milestoneId: string }) {
         <Glyph name="return" size={16} />
         Return to the Student
       </Button>
-      {open ? (
+      {/* UX-P-07a feedback: the Return composer grows into place (`reveal`). */}
+      <Reveal open={open}>
         <div className="flex w-full max-w-[480px] flex-col gap-3 border-t border-border pt-3">
           <p className="text-sm text-muted-foreground">The Student sees this reason.</p>
           <ReturnComposer
@@ -151,7 +153,7 @@ export function ReturnForm({ milestoneId }: { milestoneId: string }) {
             }}
           />
         </div>
-      ) : null}
+      </Reveal>
     </div>
   );
 }

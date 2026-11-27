@@ -6,14 +6,16 @@
 // R4.4: the task list ("tasks") and the PROCESS steps ("steps") shapes, and the "process" page preset.
 // R5.7: the manuscript workspace ("workspace") shape and the "workspace" page preset.
 // R6.6: the Defense Day sheet ("defense") and the slot list ("slots") shapes.
+// R7a: the Student page presets "student-dashboard", "documents", "schedule", "results" and "clearance" (UX-P-07a).
 import { cn } from "@/lib/utils";
 
 export type LoadingEffect = "pulse" | "shimmer";
 export type LoadingShape = "rows" | "rows-compact" | "kpi" | "cards" | "docket" | "form" | "list" | "inbox" | "tasks" | "steps" | "workspace" | "defense" | "slots";
 
 const EFFECT: Record<LoadingEffect, string> = {
-  pulse: "bg-muted animate-skeleton",
-  shimmer: "animate-shimmer bg-[linear-gradient(90deg,var(--muted)_0%,var(--border)_50%,var(--muted)_100%)] bg-[length:200%_100%]",
+  // UX-P-07a feedback: the `--skeleton` color (it shows in dark too) and a deeper pulse (to 35 %).
+  pulse: "bg-skeleton animate-skeleton",
+  shimmer: "animate-shimmer bg-[linear-gradient(90deg,var(--skeleton)_0%,var(--card)_50%,var(--skeleton)_100%)] bg-[length:200%_100%]",
 };
 
 /** One block. Decorative: hidden from screen readers. */
@@ -239,7 +241,21 @@ export function LoadingBlocks({ rows = 4, label = "Loading", shape = "rows", eff
   );
 }
 
-export type PageKind = "dashboard" | "queue" | "record" | "form" | "overview" | "inbox" | "process" | "workspace";
+// R7a (UX-D-15): one preset for each Student screen, from the shapes above. S2 uses "workspace", PROCESS "process".
+export type PageKind =
+  | "dashboard"
+  | "queue"
+  | "record"
+  | "form"
+  | "overview"
+  | "inbox"
+  | "process"
+  | "workspace"
+  | "student-dashboard"
+  | "documents"
+  | "schedule"
+  | "results"
+  | "clearance";
 
 /** The fallback of a `loading.tsx`, by screen kind. One busy region with one hidden text. */
 export function PageLoadingBlocks({ kind = "queue", label = "Loading the page", effect = "pulse" }: { kind?: PageKind; label?: string; effect?: LoadingEffect }) {
@@ -252,10 +268,19 @@ export function PageLoadingBlocks({ kind = "queue", label = "Loading the page", 
     inbox: [{ shape: "inbox", rows: 5 }],
     process: [{ shape: "steps", rows: 4 }],
     workspace: [{ shape: "workspace", rows: 3 }],
+    "student-dashboard": [{ shape: "docket", rows: 1 }, { shape: "cards", rows: 1 }, { shape: "tasks", rows: 3 }],
+    documents: [{ shape: "tasks", rows: 5 }],
+    schedule: [{ shape: "slots", rows: 3 }, { shape: "rows", rows: 3 }],
+    results: [{ shape: "docket", rows: 1 }, { shape: "rows", rows: 3 }, { shape: "tasks", rows: 2 }],
+    clearance: [{ shape: "tasks", rows: 7 }],
   };
   return (
     <div aria-busy="true" data-page={kind} className="flex flex-col gap-6">
-      <span className="sr-only">{label}</span>
+      {/* UX-P-07a feedback: the caption is visible, so the wait is clear at once. It is the one text of the region. */}
+      <p data-slot="loading-caption" className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Spinner />
+        {label}
+      </p>
       <Block className="h-8 w-64 max-w-full rounded-control" effect={effect} />
       {parts[kind].map((p, i) => (
         <div key={i} data-shape={p.shape}>

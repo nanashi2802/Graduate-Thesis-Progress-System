@@ -5,6 +5,7 @@ import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import type { Db } from "./db";
+import { requireThesisRead } from "./scope";
 import {
   appUser,
   milestoneInstance,
@@ -217,4 +218,30 @@ export async function setTargetDate(ctx: DataContext, milestoneInstanceId: strin
       { action: "milestone.target_date", targetTable: "milestone_instance", targetId: milestoneInstanceId, detail: { date } },
     );
   });
+}
+
+export type ProcessCounts = Record<MilestoneCodeValue, { panelSize: number; printedCopies: number }>;
+
+/**
+ * R7a D-6 (UX-P-04 fact 3, FR-TPL-02, FR-TPL-04, NFR-01): the Panel Member count and the printed-copy count of each
+ * milestone for one thesis, at its degree level. A milestone that exists keeps its pinned version. A later milestone
+ * takes the latest version, the one it starts with. The PROCESS screen shows these counts.
+ */
+export async function processCounts(ctx: DataContext, thesisId: string): Promise<ProcessCounts> {
+  await requireThesisRead(ctx, thesisId);
+  const [thesis] = await ctx.db.select({ degree: thesisInstance.degreeLevel }).from(thesisInstance).where(eq(thesisInstance.id, thesisId));
+  const pinned = await ctx.db
+    .select({ code: milestoneInstance.milestoneCode, versionId: milestoneInstance.templateVersionId })
+    .from(milestoneInstance)
+    .where(eq(milestoneInstance.thesisInstanceId, thesisId));
+  const codes: MilestoneCodeValue[] = ["proposal", "pre_final", "final"];
+  const entries = await Promise.all(
+    codes.map(async (code) => {
+      const versionId = pinned.find((p) => p.code === code)?.versionId ?? (await latestVersionId(ctx.db, code));
+      const [v] = await ctx.db.select().from(templateVersion).where(eq(templateVersion.id, versionId));
+      const masters = thesis!.degree === "masters";
+      return [code, { panelSize: masters ? v!.panelSizeMasters : v!.panelSizeDoctoral, printedCopies: masters ? v!.printedCopiesMasters : v!.printedCopiesDoctoral }] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as ProcessCounts;
 }

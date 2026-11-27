@@ -65,6 +65,8 @@
   --secondary: var(--color-neutral-100);
   --secondary-foreground: var(--color-neutral-900);
   --muted: var(--color-neutral-100);
+  /* UX-P-07a feedback: the loading block color. It stands out from the page and the card in both themes. */
+  --skeleton: var(--color-neutral-300);
   --muted-foreground: var(--color-neutral-600);
   --accent: var(--color-maroon-50);
   --accent-foreground: var(--color-maroon-700);
@@ -114,6 +116,7 @@
   --motion-state: 120ms;      /* a pill, a row, a hover */
   --motion-overlay: 160ms;    /* a dialog, a menu, a tooltip */
   --motion-drawer: 280ms;     /* the sidebar drawer and side sheets */
+  --motion-reveal: 200ms;     /* a form that a button opens (UX-P-07a feedback, `reveal`) */
   --motion-toast: 160ms;
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --motion-pulse: 1.6s;       /* loading blocks (UX-D-15) */
@@ -135,6 +138,7 @@
   --secondary: #0B1222;
   --secondary-foreground: #F8FAFC;
   --muted: #0B1222;
+  --skeleton: #334155;
   --muted-foreground: #94A3B8;
   --accent: #3C070A;
   --accent-foreground: #EDDBDB;

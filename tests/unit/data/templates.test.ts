@@ -10,12 +10,13 @@ import {
   adviseeLimit,
   latestVersionId,
   listTemplates,
+  processCounts,
   rubricProblem,
   saveTemplateVersion,
   setTargetDate,
   type TemplateVersionInput,
 } from "@/server/data/templates";
-import { makeThesisChain } from "../../support/fixtures";
+import { makeThesisChain, makeUser } from "../../support/fixtures";
 import { makeTestDb } from "../../support/test-db";
 
 let db: Db;
@@ -145,5 +146,31 @@ describe("advisee limit (FR-TRK-06, D-27)", () => {
       );
     }
     expect(await adviseeLimit(db)).toBeNull();
+  });
+});
+
+// R7a D-6 (UX-P-04 fact 3, FR-TPL-02, FR-TPL-04, NFR-01): PROCESS reads the counts from the template, not the v1 defaults.
+describe("processCounts (D-6)", () => {
+  const student = (): Actor => ({ userId: c.student.id, role: "student", isActive: true });
+
+  it("gives the v1 counts of the Student's degree level", async () => {
+    expect(await processCounts({ db, actor: student() }, c.thesis.id)).toEqual({
+      proposal: { panelSize: 2, printedCopies: 5 },
+      pre_final: { panelSize: 2, printedCopies: 5 },
+      final: { panelSize: 3, printedCopies: 5 },
+    });
+  });
+
+  it("keeps the pinned version of an open milestone, and takes the latest version of a later one", async () => {
+    await saveTemplateVersion({ db, actor: coordinator }, "proposal", input({ panelSizeMasters: 4, printedCopiesMasters: 7 }));
+    await saveTemplateVersion({ db, actor: coordinator }, "final", input({ panelSizeMasters: 5, printedCopiesMasters: 8 }));
+    const counts = await processCounts({ db, actor: student() }, c.thesis.id);
+    expect(counts.proposal).toEqual({ panelSize: 2, printedCopies: 5 });
+    expect(counts.final).toEqual({ panelSize: 5, printedCopies: 8 });
+  });
+
+  it("refuses an actor with no access to the thesis", async () => {
+    const other = await makeUser(db, "student");
+    await expect(processCounts({ db, actor: { userId: other.id, role: "student", isActive: true } }, c.thesis.id)).rejects.toThrow(AccessDeniedError);
   });
 });

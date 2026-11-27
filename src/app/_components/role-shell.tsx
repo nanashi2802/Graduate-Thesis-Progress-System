@@ -4,8 +4,9 @@
 // Student studentTracker + submissionFor, Adviser adviserDashboard, Panel Member panelDashboard. Coordinator: none.
 import "server-only";
 import { eq } from "drizzle-orm";
-import type { ReactNode } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/login/actions";
+import { ROLE_LABEL, ShellTopBarFallback, SidebarFallback } from "@/app/_components/shell-fallback";
 import { ShellTopBar } from "@/app/_components/shell-top-bar";
 import { markAllReadAction, markReadAction, savePreferencesAction } from "@/app/_lib/notification-actions";
 import { adviserNavFacts, panelNavFacts, studentNavFacts } from "@/app/_lib/nav-facts";
@@ -23,7 +24,7 @@ import { adviserDashboard, panelDashboard } from "@/server/data/queues";
 import { appUser, type UserRole } from "@/server/data/schema";
 import { studentTracker } from "@/server/data/tracker";
 
-const LABEL: Record<UserRole, string> = { student: "Student", adviser: "Adviser", panel_member: "Panel Member", coordinator: "Coordinator" };
+const LABEL: Record<UserRole, string> = ROLE_LABEL;
 
 // A failed fact read never breaks the shell: the sidebar then shows the items with no facts (locked or open).
 async function factsFor(role: UserRole, ctx: DataContext): Promise<NavFacts> {
@@ -41,32 +42,59 @@ async function factsFor(role: UserRole, ctx: DataContext): Promise<NavFacts> {
   return NO_FACTS;
 }
 
-export async function RoleShell({ role, children }: { role: UserRole; children: ReactNode }) {
+// R7a.8 (issue #85): React `cache()` makes one fact read and one top-bar read for each request, though the shell
+// renders the sidebar twice (the aside and the drawer). The data functions check access as before (NFR-01).
+const loadFacts = cache(async (role: UserRole): Promise<NavFacts> => {
   const state = await getSessionState();
-  if (state.status !== "ok") return <>{children}</>; // The role gate already blocks this case.
+  if (state.status !== "ok") return NO_FACTS;
+  return factsFor(role, { db: getDb(), actor: state.actor });
+});
+
+async function SidebarWithFacts({ role, label }: { role: UserRole; label: string }) {
+  return <LiveSidebar items={navFor(role, await loadFacts(role))} label={`${label} menu`} />;
+}
+
+async function TopBarWithData({ label }: { label: string }) {
+  const state = await getSessionState();
+  if (state.status !== "ok") return null;
   const ctx = { db: getDb(), actor: state.actor };
-  const [user] = await ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, state.actor.userId));
-  const [notifications, unread, preferences, facts] = await Promise.all([
+  const [[user], notifications, unread, preferences] = await Promise.all([
+    ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, state.actor.userId)),
     listMyNotifications(ctx, { limit: 10 }),
     unreadCount(ctx),
     listMyPreferences(ctx),
-    factsFor(role, ctx),
   ]);
+  return (
+    <ShellTopBar
+      userName={user?.name ?? label}
+      roleLabel={label}
+      notifications={notifications}
+      unread={unread}
+      preferences={preferences}
+      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut }}
+    />
+  );
+}
+
+// R7a.8 (issue #85): the brand, the top bar frame and the sidebar items render at once. The sidebar facts and the
+// top-bar data stream in their own Suspense boundaries, so the page and its loading.tsx do not wait for them.
+export async function RoleShell({ role, children }: { role: UserRole; children: ReactNode }) {
+  const state = await getSessionState();
+  if (state.status !== "ok") return <>{children}</>; // The role gate already blocks this case.
   const label = LABEL[role];
   return (
     <AppShell
       brand={<BrandMark variant="text" />}
       roleLabel={label}
-      nav={<LiveSidebar items={navFor(role, facts)} label={`${label} menu`} />}
+      nav={
+        <Suspense fallback={<SidebarFallback role={role} />}>
+          <SidebarWithFacts role={role} label={label} />
+        </Suspense>
+      }
       topBar={
-        <ShellTopBar
-          userName={user?.name ?? label}
-          roleLabel={label}
-          notifications={notifications}
-          unread={unread}
-          preferences={preferences}
-          actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut }}
-        />
+        <Suspense fallback={<ShellTopBarFallback />}>
+          <TopBarWithData label={label} />
+        </Suspense>
       }
     >
       {children}

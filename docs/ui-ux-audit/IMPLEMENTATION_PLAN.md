@@ -1,6 +1,6 @@
 # UI/UX retrofit implementation plan
 
-**Status:** v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
+**Status:** v1.8, 28 Nov 2026. R6 approved (UX-P-06), integrated and committed (`b02175b`, `d50f1f2`) on `ui/r6-forms`; R7a is written for a new session (§11, R7.0) on `ui/r7-student`. v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
 **Replaces:** `docs/superpowers/plans/2026-11-25-guided-ledger-ui.md`. This plan keeps its tasks and adds an audit, the `/lab` showcase, dark mode and a preview gate before each round.
 **Goal:** Make the app feel complete, consistent, accessible and easy to use in light and dark. Keep every screen, route, flow, role and data contract as it is. Usability first, consistency always, decoration last.
 
@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | — | Not started |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1), not committed. Waiting for gate UX-P-07a. R7b to R7d not started. |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -1333,6 +1333,179 @@ Sub-rounds: **R7a Student** (S1 to S6, PROCESS from R4), **R7b Adviser** (A1 to 
 
 **Commit for each sub-round (when told):** for example `feat: Student screens on the Guided Ledger patterns, light and dark (design/screens S1 to S6, PROCESS)`.
 
+### R7.0 Brief for R7a (new session)
+
+Read this before you start R7a. It holds what the R1 to R6 sessions learned.
+
+**State on 28 Nov 2026:** branch `ui/r6-forms`, pushed to `origin/ui/r6-forms`. It holds R1 to R6. The R6 commits are `b02175b` (issue #85 speed fixes: one session read for each request, `<Link>` in the commit list, the thread "p. 14" link and the lab option links) and `d50f1f2` (the R6 patterns and the R6.9 integrate). R1 to R6 are approved (UX-P-01 to UX-P-06) and integrated. `DESIGN.md` is v0.8. PR #81 (`feat/guided-ledger`) is still open (checked 28 Nov 2026). No pull request is open for the `ui/` branches.
+
+**Branch:** `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`) on 28 Nov 2026. Commit and push only when the owner says so (AGENTS.md §2).
+
+**Baseline on `ui/r7-student` (28 Nov 2026, §1 step 5):** lint 0 errors, the same 1 warning (`loadMilestoneContext`); typecheck pass; full `pnpm test` 100 files, 1212 tests, all pass (§13).
+
+**Reading order for the build session:**
+
+1. `AGENTS.md`: §2, §5, §7 (BR-01, BR-05, BR-07, BR-09, BR-11, BR-15, BR-17, BR-18, BR-19), §8, §9.
+2. This file: §1, §2 (the page and `view.tsx` layer rule), §3, §4, §10.6, §10.7, §11 (this brief), §13.
+3. `docs/ui-ux-audit/DESIGN_DECISIONS.md`: UX-D-01 to UX-D-16, the UX-P-04 record (its 3 open facts on PROCESS), UX-P-05, UX-P-06, and "Notes for UX-P-07" (`ActionButton`, `Docket`, `MilestoneStepper`, `FlagBanner`).
+4. `DESIGN.md` v0.8: §2 (G1 to G11, F1 to F5), §2.1, §5.2 (identity line), §5.3 (Docket), §7.4 (the registry), §8.1, §8.11 (empty states), §8.12 (Download form), §10.
+5. `design/screens/README.md`, then `S1.md` to `S6.md` and `PROCESS.md`.
+6. `docs/ui-ux-audit/UI_UX_AUDIT.md` §5 rows S1 to S6 and PROCESS, and the findings named in the tasks below.
+7. GitHub issues #83 (item 1, the title editor), #84 (no Student effect; read for context) and #85.
+
+**What R1 to R6 built that R7a uses (do not rebuild a pattern):**
+
+| Pattern | Where | Use in R7a |
+| :---- | :---- | :---- |
+| `identity-line` | `patterns/identity-line` | Region 1 of S1 to S6 (UX-030). `ownView` for the Student. |
+| `docket` | `patterns/docket` | S1 region 2: step, milestone, status, blocker, one action, `formLink`, `processLink` (UX-031). Replaces the old `src/components/docket.tsx`. |
+| `stepper` | `patterns/stepper` | Inside the S1 Docket. Replaces `MilestoneStepper` (`current` 1 to 4, `completed`). |
+| `task-list` | `patterns/task-list` | S1 region 4, S3 regions 2 to 4, S5 region 5, S6 regions 2 and 3. Collapsed groups (R4-a B). |
+| `step-by-step` | `patterns/step-by-step` | PROCESS (live since R4.6) |
+| `workspace`, `merge-box`, `commit-selector`, `thread-feed`, `pdf-viewer` | `patterns/*` | S2 (R5-e A left the S2 markup for R7). The upload region at the foot of the Manuscript column (R5-b A adapted). |
+| `slot-list` | `patterns/slot-list` | S4 open slots (with the request form as the row `action`) and "My requests" |
+| `date-picker` | `patterns/date-picker` | S4 defense date (live since R6.9 through `defense-date-field.tsx`) |
+| `consultation-log` | `patterns/consultation-log` | S4 consultation log, with the Student's "Save topic" as the row action |
+| `status` (pill, stamp, outside chip, `formLabel`) | `patterns/status` | Every state word. One label map, no codes in the UI (UX-016). The S5 verdict pill (F5). |
+| `blocked-action` | `patterns/blocked-action` | Every blocked control with its reason (BR-18). Replaces `ActionButton` (`blockedReason` becomes `reason`). |
+| `flag` | `patterns/flag` | The S1 residency line (BR-17). Replaces `FlagBanner`. |
+| `empty-state` | `patterns/empty-state` | Every first-day text, word for word from the spec (UX-035). Replaces `src/components/empty-state.tsx` (`detail` becomes `body`). |
+| `form-field`, `form-feedback` (`PendingButton`) | `patterns/form-field`, `patterns/form-feedback` | The S1 title editor (#83), the S4 request, topic and date forms, the S3 upload status line |
+| `toast` | `patterns/toast` | Small results only (UX-D-04): "Slot requested.", "Topic saved.", a scan saved |
+| `loading` | `patterns/loading` | Each screen's own `loading.tsx` (UX-D-15). Shapes `docket`, `tasks`, `steps`, `workspace`, `slots`, `rows`, `list`. |
+| `error` | `patterns/error` | Inline errors with "Try again" |
+| Lab | `src/app/lab/screens/PROCESS/page.tsx`, `_mock/pages.ts` | The model for `/lab/screens/<ID>`: the real `view.tsx` with mock props. A row in `_mock/pages.ts` with round `R7a` and gate `UX-P-07a`. |
+
+**Today's markup (the start of the §4.4 list):**
+
+| Screen | File | Lines | Data calls | Server actions | Users |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| S1 | `src/app/student/dashboard/page.tsx` | 165 | `getRoleState`, `studentTracker`, `submissionFor` (for the "Open the manuscript" link) | none on the page | Student |
+| S1 | `src/app/student/dashboard/title-editor.tsx` | 75 | — | `updateTitleAction` (`dashboard/actions.ts`, `updateThesisTitle`) | Student |
+| PROCESS | `src/app/student/process/page.tsx`, `view.tsx`, `steps.ts` | 29, 105 | `getRoleState`, `studentTracker` | none (form downloads only) | Student. Already split (R4.6). The first-day empty state is still in `page.tsx`. |
+| S2 | `src/app/student/pr/[prId]/page.tsx` | 8 | through `PrWorkspace` | through `PrWorkspace` | Student |
+| S2 | `src/app/_components/pr-workspace.tsx` | 198 | `getRoleState`, `workspaceFor`, `checkTransition`, `gate1bBlock`, `gate1bLocksOnEndorse`, `gate2Block`, `threadPostBlock`, `listAttempts` | — | S2, A2, P2 |
+| S2 | `src/app/_components/workspace-controls.tsx` | 258 | — | `markReady`, `endorseGate1a`, `returnToStudent`, `endorseCommit`, `approveFinalAction`, `postThreadAction`, `replyAction`, `resolveAction` (`_lib/pr-actions.ts`) | S2, A2, P2 |
+| S2 | `src/app/_components/commit-uploader.tsx` | 84 | — | `requestCommit`, `confirmCommit` | S2 |
+| S3 | `src/app/student/documents/page.tsx` | 121 | `getSessionState`, `readableMilestones` (twice), `deliverables`, `advisingCopies` | through `ScanUploader` | Student |
+| S3 | `src/app/student/documents/scan-uploader.tsx` | 78 | — | `requestScan`, `requestAdvisingCopy`, `confirmScan` (`documents/actions.ts`) | Student |
+| S4 | `src/app/student/schedule/page.tsx` | 180 | `getRoleState`, `readableMilestones`, `listSlots`, `listBookings`, `listLogEntries`, `listThreads`, `commonDefenseWindows`, `listAttempts`, `studentTracker` | `requestBookingAction`, `topicAction`, `proposeDateAction` (`_lib/schedule-actions.ts`) through `ActionForm` | Student |
+| S4 | `src/app/student/schedule/defense-date-field.tsx` | 12 | — | — (a field in the `proposeDateAction` form) | Student |
+| S5 | `src/app/student/defense/[defenseId]/page.tsx` | 95 | `getRoleState`, `defensePage`, `listAttempts` | none | Student |
+| S6 | `src/app/student/clearance/page.tsx` | 48 | `getRoleState`, `readableMilestones`, `clearanceView` | none (evidence is uploaded on S3) | Student |
+| Shell | `src/app/_components/role-shell.tsx`, `role-gate.tsx` | 75, 20 | `getSessionState`, the user name, notifications, unread count, preferences, the sidebar facts (`studentTracker`, `submissionFor`) | — | All four portals |
+| Loading | `student/*/loading.tsx` | 1 to 6 | — | — | S1 `dashboard` preset; S3, S4, S6 `queue` preset; S2, S5, SV `record` preset; PROCESS `process` preset |
+
+**Tasks.** Each screen task follows §11 steps 1 to 4. Write the test first and see it fail. `page.tsx` keeps the role check, the data calls and the server actions; `view.tsx` composes patterns only and imports nothing from `src/server/` except types. The live page keeps its old markup until UX-P-07a passes.
+
+| Task | Screen | Test first (First-day text and one rule) | Also | Done when |
+| :---- | :---- | :---- | :---- | :---- |
+| R7a.1 | S1 | First day: "No dates yet. Your defense date appears here after the Coordinator confirms it." and "No comments yet.". Rule: one maroon button on the page (the Docket action). | `identity-line` with the title fallback (#83); `docket` with "Step x of 4", `processLink` and `formLink` (UX-031); key dates in one card; "This milestone" on `task-list`; "Adviser and comments" with the total of open threads and the next consultation; residency on `flag` (BR-17); outside status only as a blocker (S1 rules: the "Outside statuses" section goes); the title editor on `FormField`, `FormFeedback`, `PendingButton` and the locked state per R7a-d (#83 item 1, FR-ACC-09, BR-07); a link to S5 while a defense exists (UX-028); the `loading.tsx` composition (docket, card, tasks). | The test passes; `/lab/screens/S1` shows first day and working, light and dark; no rule ID or code in the text (UX-016, UX-017) |
+| R7a.2 | PROCESS | First day: the "record is not open yet" state moves from `page.tsx` into `view.tsx`. Rule: only the forms and counts of the Student's degree level (G2). | Keep the R4 tests. Ask the owner the 3 open UX-P-04 facts again at the gate (no change before an answer). | The view renders both states; `/lab/screens/PROCESS` gets the first-day state |
+| R7a.3 | S2 | First day: "No version yet. Upload your first version below." (the UX-P-05 text). Rule: the Student sees Reply and no Resolve (BR-05); no edit or delete control on a commit (BR-19). | Split `PrWorkspace` per R7a-a: a shared loader and a `view.tsx` on `workspace`, `merge-box`, `commit-selector`, `thread-feed`, `pdf-viewer`; the identity line with title, degree level and milestone (UX-030); the lock banner (BR-07); the `workspace` loading preset (exists). The `workspace-controls` forms and `commit-uploader` stay as they are. | `/lab/screens/S2` shows first day, working, Ready and locked; A2 and P2 render as before |
+| R7a.4 | S3 | First day: every row shows "Not started" and "Download form". Rule: an uploaded scan is locked; "Upload scan" is blocked with "Locked. A replacement needs a Return." (BR-19, FR-DOC-03). | `identity-line`; "Completed milestones" collapsed and read only; "Advising forms · optional" (exists); the Returned reason word for word under the row (see data gap D-3); the History tab per R7a-b; `BlockedAction` for `ActionButton`; no header helper line (G4). | The test passes; `/lab/screens/S3` shows first day and a working state with Returned and Verified rows |
+| R7a.5 | S4 | First day: "No consultation booked. Pick one of your Adviser's open slots." and "Your Adviser has no open slots yet.". Rule: the meeting link shows only to the booked Student (FR-SCH-03). | Tabs Consultations and Defense date (R7a-b); the next booking card; open slots on `slot-list` with the request form as the row action; "My requests" on `slot-list` (R7a-f); the consultation log on `consultation-log` with "Save topic" (R7a-e); the defense date: "Locked until Gate 1b." with the next step, the `date-picker`, "Propose date", a TDW 07 link; the proposed date with a `pending` pill; "(BR-09)" out of the text (UX-017); the `loading.tsx` composition (tabs, `slots`). The 3 server actions, their field names and results stay. | The test passes; `/lab/screens/S4` shows first day, slots and requests, and date proposed |
+| R7a.6 | S5 | First day (before the results): "The results are not ready." state. Rule: totals are ink numbers; no grade and no grade word (BR-15, F4). | `identity-line` with the milestone and the defense date; the verdict in words with its status pill (F5); the member results table (data gap D-1); the Minutes; next steps on `task-list` from `listRevisionItems` (existing, BR-11); the attempt history collapsed. | The test passes; `/lab/screens/S5` shows not ready and verified |
+| R7a.7 | S6 | First day: "Clearance opens after the Final Defense." (today's text; the sidebar lock gives "Opens at Milestone 3."). Rule: the Student has no verify control; the Coordinator verifies each item. | `identity-line`; each item with its outside chip or document stamp and its blocking reason; "Upload evidence" per R7a-c; the Returned reason (data gap D-2); the exit checklist; the `achieved` pill when Cleared. | The test passes; `/lab/screens/S6` shows open, returned and cleared |
+| R7a.8 | Shell (issue #85) | Test first: the shell renders the brand, the top bar and the sidebar items before the notifications and the sidebar facts resolve; `RoleGate` has a non-null fallback. | In `role-shell.tsx`, put the notification center and the sidebar facts in their own `<Suspense>` boundaries; give `RoleGate` a shell-shaped fallback; no access check changes (NFR-01). Measure a full load and a client navigation of S1 on the production build, before and after. | The test passes; the numbers are in §13; `DESIGN_DECISIONS.md` records the `staleTimes.dynamic` decision or why not |
+| R7a.9 | Validate and show | — | §4.5 checks (full `pnpm test`, never part). Text checks of every `/lab/screens/<ID>` page, then single shots that you look at (no batch). A keyboard walk of the tabs, the request form, the date grid and the title editor. Then §4.2: the gate message with R7a-a to R7a-f and the data gaps. Stop. | The owner has the gate message |
+| R7a.10 | Integrate (after "R7a approved" only) | — | §4.4 list first (this table is its start). Each `page.tsx` renders its `view.tsx`; remove the old markup. Approved data additions with their tests first. Replace the old `ActionButton`, `Docket`, `MilestoneStepper`, `FlagBanner`, `EmptyState` uses on Student pages; leave the old files for R8. Validate (§4.5) with `pnpm test:e2e` on the production build. Live check of the Student screens (text checks, one shot each). | §3, §13, the UX-P-07a record and the R7a checkboxes are updated |
+
+**R6 leftovers for R7a (§10.7):**
+
+| Item | Task |
+| :---- | :---- |
+| S4 open-slot request forms on `slot-list` (the form as the row `action`) | R7a.5 |
+| S4 "My requests" rows on `slot-list` (one state word, UX-039 is already fixed in the data) | R7a.5, with R7a-f |
+| S4 Student log topics: the `topicAction` forms on `consultation-log` | R7a.5, with R7a-e |
+| Not Student-side, so not R7a: A3 recommendations in the Topics cell (R7b), TDW 10 on a comments pattern (R7b, R7c), `score-sheet.tsx` with no caller (R8) | — |
+
+**Issue #85 items to carry:**
+
+| Item | Task |
+| :---- | :---- |
+| Shell streaming in `role-shell.tsx` (notifications and sidebar facts in their own `<Suspense>`) | R7a.8 |
+| `RoleGate` fallback (a shell shape, not `null`) | R7a.8 |
+| `loading.tsx` composed from the R2 to R6 shapes, for each Student screen | R7a.1 to R7a.7 (each screen task), checked in R7a.9 |
+| Measure full load and client navigation in the browser and on the production build | R7a.8 |
+| `staleTimes.dynamic` decision | R7a.8 (recorded in `DESIGN_DECISIONS.md`) |
+| Lab `<Suspense>` fallbacks, `<Link>` check of every app link | R7a.9 (record the result; a fix goes in only if it is small) |
+
+**Data gaps.** Each item is a read-only addition after the same access checks, with tests. Each needs the owner's approval. Do not add any of them before the approval.
+
+| ID | Screen | Need | Existing source | Gap |
+| :---- | :---- | :---- | :---- | :---- |
+| D-1 | S5 | Each member's name and designation in "Member results" | `listAttempts().entries` (total, action taken, no name). `defensePage().members` is for the verdict seat only (R6.9). | A Student-side member list after the results are visible (BR-11). Without it, the rows say "Sheet 1", "Sheet 2" as today. |
+| D-2 | S6 | The document state and the Coordinator's Return reason of each evidence item | `clearanceView().rows` (kind, label, source, done, `verifiedAt`) | No link from an item to its document record, so no stamp and no Returned reason |
+| D-3 | S3 | The Returned reason word for word, and the History tab | `deliverables()` records (state only); `documentHistory(ctx, id)` (events with the reason) | No new function is needed: one `documentHistory` call for each record. This is many reads on one page. Option: a `returnReason` field on the `deliverables` records. |
+| D-4 | S2 | The degree level in the identity line | `workspaceFor().identity` (title, Student name) | S2 can call `studentTracker` (existing). A2 and P2 need a field in `workspaceFor` later (R7b, R7c). |
+| D-5 | S1 | The form of the current step for the Docket `formLink` | `NextAction` has no form code | Option with no data: take it from `process/steps.ts` by milestone and status. Prefer that. |
+| D-6 | PROCESS | The Final Panel counts from the template, not the v1 defaults (UX-P-04 fact 3) | `steps.ts` constants | A template read. Still open from UX-P-04. |
+
+**Decision points for UX-P-07a (each with 2 or 3 options and a recommendation):**
+
+| ID | Question | Options | Recommended |
+| :---- | :---- | :---- | :---- |
+| R7a-a | How does S2 leave `PrWorkspace`? | A: one shared loader and one workspace `view.tsx` with the role as a prop; only the Student route switches at R7a.10, A2 and P2 switch at their own gates. B: all three routes switch at R7a.10. | A. Each gate approves its own role's screen, and A2 and P2 do not change before UX-P-07b and 07c. |
+| R7a-b | S3 History and S4 tabs: there is no `tabs` pattern in the §7.4 registry. | A: a small `tabs` pattern from the tab code of `workspace` and `thread-feed` (`src/lib/tabs.ts`), with a registry row. B: no tabs: S4 shows the two regions in order, and S3 shows the history as a disclosure under each row. | A. The specs ask for tabs, and the keyboard code exists. |
+| R7a-c | "Upload evidence" on S6 | A: each item links to its S3 row (the upload stays in one place, no new data). B: `ScanUploader` on the S6 row (needs the item-to-document link of D-2). | A |
+| R7a-d | The S1 "Edit title" after Gate 1b (#83 item 1) | A: the button stays, blocked with "The title is locked since Gate 1b.". B: hidden, as today. | A (G10, BR-18) |
+| R7a-e | Where does the S4 consultation log go? The S4 spec has no log region. | A: in the Consultations tab, after "My requests", on `consultation-log`. B: a third tab "Log". | A. Two tabs as the spec says. |
+| R7a-f | A declined request in "My requests": `slot-list` has no `declined` state. | A: add `declined` to `slot-list` (a pattern change, shown at the gate). B: leave declined requests out of the list. | A. The Student must see the Adviser's answer. |
+
+**Environment facts:**
+
+- No screenshot batch without the owner's approval. Check the pages as text first (HTTP 200, the expected content, no error text). Then take single shots and look at them.
+- One `pnpm dev` at a time. Run the end-to-end tests with `E2E_PORT=3100`.
+- The dev server can keep an old module after an edit. Change the file's content again before you look for a bug. Use the Edit tool, not an in-place script write.
+- The Windows checkout uses CRLF line endings. Tests that read source files must accept `\r?\n`.
+- The saved sessions in `tests/e2e/.auth/` are old. The dev data has no defense and no thesis past Gate 1b, so S4 after Gate 1b, S5 with results and S6 can be checked only in `/lab`. Do not re-seed (UX-X-06).
+- Every page has "This page could not be found." in the Next.js page data. A text check must not count it as an error.
+- A server `view.tsx` can pass its own functions to its helpers, but only elements and plain data into a client pattern.
+
+### 11.2 R7.1 Brief for the next session (R7a.10, then R7b)
+
+**State on 28 Nov 2026:** branch `ui/r7-student` (from `d50f1f2`), **nothing committed or pushed**. The R7a preview and feedback passes 1 to 3 are built (§11.1). **UX-P-07a approved on 28 Nov 2026, all points closed** (`DESIGN_DECISIONS.md` UX-P-07a): R7a-a to R7a-f A, D-1, D-2, D-3, D-5 (endorsement form link, from `steps.ts`), `staleTimes.dynamic` not set, the S6 link to the S3 row, and the title lock option A (the title follows the manuscript lock). Open elsewhere: issue #86.
+
+**Steps:**
+
+1. §1 session start. Ask the owner to commit the R7a work on `ui/r7-student` (AGENTS.md §2), or commit when told.
+2. Add the `tabs`, `reveal` and `slot-list` declined rows to `DESIGN.md` §7.4, and the `--skeleton` and `--motion-reveal` tokens to §12 (a new version; the old one goes to `docs/stale/`).
+3. **Title lock, option A (tests first):** `titleLocked` (`src/server/data/students.ts`) and the tracker's `titleEditable` follow the manuscript lock: editable while the manuscript is unlocked, locked from each Gate 1b until that defense closes. Keep the audit record of each change (FR-ACC-09, BR-07, D-24). Update the S1 locked reason text if it no longer fits ("The title is locked since Gate 1b." becomes the lock of the current milestone).
+4. **R7a.10 integrate:** §4.4 list first (§11 R7.0 table). Rename each `page.r7a.tsx` to `page.tsx` (S1, PROCESS, S2, S3, S4, S5, S6); S1 drops `title-editor-legacy.tsx`; compose each `loading.tsx` from the R7a presets; move the `ScanUploader` status line onto `FormFeedback`; build D-3 (S3 `history` and `returnReason` from `documentHistory`) and D-5 (S1 `formLink` while the next action is to choose a date). Validate (§4.5): full `pnpm test`, `pnpm build`, `pnpm test:e2e` with `E2E_PORT=3100`, live text checks and single shots of the Student routes. Update §3, §13 and the UX-P-07a record.
+5. **R7b (Adviser: A1 to A5):** write the R7b.0 brief in the R7.0 shape, then stop for the owner. Carry: the shared workspace loader (R7a-a A: A2 and P2 move in R7b and R7c), the A3 recommendations column (§10.7), the TDW 10 comments pattern; issue #84 stays a rule question.
+
+**Environment facts:** §11 R7.0 list, plus: the dev server kept 6 stale modules in R7a (a content change reloads each); the `RoleGate` fallback must read no URL (Cache Components prerender); run the build before the e2e run to catch it.
+
+### 11.1 R7a preview as built (28 Nov 2026)
+
+**Branch:** `ui/r7-student`, on `d50f1f2`. Not committed. The owner said "proceed with the plan. Approve D1 and D2, then show me the gaps later in the lab" (`DESIGN_DECISIONS.md` UX-P-07a). Each decision point R7a-a to R7a-f is built with the recommended option, for the gate to confirm.
+
+**The live Student pages did not change (§11 step 6).** Each screen has its new loader beside the live page as `page.r7a.tsx`. Next.js reads only `page.tsx`, so it is not a route. R7a.10 renames each one to `page.tsx`. The live S1 uses `title-editor-legacy.tsx` (the old editor) until then; `title-editor.tsx` is the R7a form. The `loading.tsx` files also wait for R7a.10; the new presets show in `/lab`.
+
+| Task | Screen | As built | IDs |
+| :---- | :---- | :---- | :---- |
+| D-1 | data | `defensePage().members` also goes to the Student of the thesis, only when every expected sheet is verified. The other members still get `[]`. Test: `defense.test.ts` (failed first). | FR-DEF-11, BR-11, NFR-01 |
+| D-2 | data | `ClearanceRow.evidence`: the form, the document state and the last Return reason of each Coordinator item (`null` for an item from its own record). An optional copy is not evidence. Test: `clearance.test.ts` (failed first). | FR-CLR-02, NFR-01 |
+| R7a.1 | S1 | `dashboard/view.tsx`: identity line, stepper and Docket ("Step x of 4", one maroon action with its sentence, "See the whole process" on the first day), residency flag, key dates card, "This milestone" task list, "Adviser and comments" (open thread count from `listThreads`, next consultation from `listBookings`, both existing). The "Outside statuses" section is gone (S1 rules). Title editor on `FormField`, `FormFeedback`, `PendingButton`; after Gate 1b a blocked "Edit title" with "The title is locked since Gate 1b." (R7a-d A, #83). | UX-030, UX-031, UX-028, BR-17, BR-18, G1 |
+| R7a.2 | PROCESS | `ProcessEmptyView` in `view.tsx` (the first-day state left `page.tsx`); `/lab/screens/PROCESS?at=none`. | G2 |
+| R7a.3 | S2 | `pr/[prId]/view.tsx` on `workspace`, `merge-box`, `commit-selector`, `thread-feed`; the parts that call the server come in as slots (`ready`, `viewer`, `upload`); Reply and Resolve are the existing server actions. The Student never sees Resolve. `PdfPane` takes an optional `locked` text (the lock banner, BR-07). R7a-a A: only the Student route moves; **change from the brief:** no shared loader yet, because A2 and P2 do not move in R7a. R7b extracts it. | BR-05, BR-07, BR-19, UX-030 |
+| R7a.4 | S3 | `documents/view.tsx`: identity line, "This milestone · <name>", read-only rows for the Adviser's and the Coordinator's forms (no blocked Upload button), "Locked. A replacement needs a Return." (spec text), "Completed milestones" and "Advising forms · optional" closed, no header helper line. The uploader comes from the page (`renderUpload`). Return reason and History tab only with gap D-3 (lab toggle). | FR-DOC-03, BR-19, G4, UX-016, UX-020 |
+| R7a.5 | S4 | `schedule/view.tsx` on the new `tabs` pattern: Consultations (next booking card, open slots on `slot-list` with `request-slot.tsx` as the row action, "My requests" on `slot-list`, the log on `consultation-log` with "Save topic" forms) and Defense date (the reason and the next step when locked, the calendar after Gate 1b, the free periods, "Propose date", TDW 07 link, the proposed date with a `pending` pill). No rule ID in the text. The 3 server actions and their field names are the same. | FR-SCH-02 to 05, FR-SCH-08, FR-DEF-01, BR-09, UX-017, UX-035, UX-039 |
+| R7a.6 | S5 | `defense/[defenseId]/view.tsx`: identity line with the milestone and the date, the verdict in words with its pill (F5), a real table of members (name, designation, total in ink, Action Taken) from D-1, the Minutes, "Next steps" from `listRevisionItems` (existing), the attempt history closed. | BR-11, BR-15, F4, F5, UX-028 |
+| R7a.7 | S6 | `clearance/view.tsx`: identity line, each item with its outside chip, evidence stamp (D-2) or status pill, the Return reason word for word, "Upload evidence" as a link to S3 (R7a-c A), the exit checklist, the `achieved` pill when Cleared. No verify control. | FR-CLR-01, FR-CLR-02 |
+| R7a.8 | Shell | `shell-fallback.tsx`; `RoleGate` shows a static copy of the shell frame (no URL read, so it can be prerendered under Cache Components) with a loading region while it checks the role; the sidebar fallback shows the item names only, with no lock state and no links, so nothing flips from locked to open (found by `shell.spec.ts`); `RoleShell` renders the brand, the top-bar frame and the sidebar items at once, and streams the sidebar facts and the top-bar data in their own `<Suspense>`, read once per request (`cache()`). Access checks unchanged. **This is live on the branch** (it is not page markup). Measured on 2 production builds with the saved student session (2 runs each): the shell shows at 0.36 s and 0.16 s on S1 (base `d50f1f2`: 3.1 s and 1.9 s), 0.12 s and 0.11 s on S3 (base 1.5 s and 1.5 s); the full response is about 0.3 to 1 s shorter; a client navigation S1 to S4 takes 2.4 to 2.6 s in both builds (the page's own data reads). `staleTimes.dynamic`: not set (proposal for UX-P-07a: the client navigation time is the data reads, and old data on a workflow screen, such as Ready or a gate, is a risk). | issue #85, UX-D-15, NFR-01 |
+| Patterns | `tabs` (new, R7a-b A), `slot-list` state `declined` (R7a-f A), `loading` presets `student-dashboard`, `documents`, `schedule`, `results`, `clearance` | `DESIGN.md` §7.4 gets the `tabs` row after the gate. | R7a-b, R7a-f, UX-D-15 |
+| Lab | `/lab/screens/{S1,S2,S3,S4,S5,S6}`, `PROCESS?at=none`, `/lab/patterns/tabs`, `_mock/r7-demos.tsx`, rows in `_mock/pages.ts` (gate `UX-P-07a`). The new lab pages have a `<Suspense>` fallback (issue #85 finding 4). | — |
+
+**Tests:** `tests/unit/screens/s1` to `s6` (31 tests), `tabs.test.ts`, `shell-streaming.test.ts`, new cases in `process`, `slot-list`, `defense` and `clearance`. Each failed first except the S1 view tests, which I wrote after the view.
+
+**Gaps shown in `/lab`, not approved:** D-3 (S3 Return reason and History tab: `/lab/screens/S3?d3=1`), D-5 (the S1 Docket form link: `/lab/screens/S1?form=1`), D-4 (S2 uses `studentTracker` for the degree level, no new field), D-6 (PROCESS template counts, still open from UX-P-04).
+
+**Feedback pass 1 (28 Nov 2026, `DESIGN_DECISIONS.md` UX-P-07a):** these approved patterns changed in the preview: `tabs` (no scroll bar), `step-by-step` content on PROCESS (a numbered checklist with automatic ticks; `steps.ts` texts name the actor), `pdf-viewer` (one scroll region, pages render near the view), `loading` (`--skeleton`, deeper pulse, visible caption), `thread-feed` Reply and `gate-box` Return (inside `reveal`), and the new `reveal` pattern. **Live on the branch:** the PROCESS texts and numbers, the PDF viewer on S2, A2, P2, C4 and SV, the Return and Reply motion, and the loading look (all shared components). The PROCESS ticks show live only after R7a.10 renames `process/page.r7a.tsx` (status and the Coordinator's existing records: printed-copy receipt, outside statuses, clearance items; no manual tick, owner 28 Nov 2026).
+
+**Known limits:** the S3 upload status line is still the old `ScanUploader` line (not on `FormFeedback`), because the live S3 uses the same component; it moves at R7a.10. The R5 lab upload mock in `/lab/screens/S2` lets a long thread line run past the edge (lab mock only; the live `CommitUploader` is different). `slot-list` rows have no place, because the slot table has no place column.
+
 ---
 
 ## 12. Round R8: layer rule, clean-up, full validation (old Task 11)
@@ -1372,6 +1545,10 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 26 Nov 2026 | R5.9 (integrate) | `eff07da` + uncommitted (`ui/r5-workspace`) | Pass (0 errors, the same 1 warning) | Pass | Pass (95 files, 1159 tests, run alone). The new contract, title and identity tests failed first. | Pass (32, `E2E_PORT=3100` on the production build) | Pass | No batch (owner rule). Live check on the production build with the saved sessions: S2, A2 and P2 HTTP 200, no console error, one shot of each that I looked at. Forms on the contract, blocked reasons shown. P2 demo commit has no stored file (known since R1.5): the error shows, "Try again" fails, then "If it still does not load, ask the Student to upload it again." shows and the page controls stay hidden. | Not run (no color token changed) | Not run on the live forms (no open action in the dev data); the `/lab` walk covers the patterns | Not run | Not run (package not approved) | Gate 1a dialog title fixed ("the manuscript", not "the proposal"). |
 | 27 Nov 2026 | R6 preview (R6.1 to R6.7) | Uncommitted (`ui/r6-forms`, on `8b020e8`) | Pass (0 errors, the same 1 warning) | Pass | **Part only:** the 5 new R6 test files, `states`, `contrast`, `patterns`, `form-contract`, `commit-selector` (10 files, 218 tests, all pass). The new R6 tests failed first (no pattern yet). The full run is not done. | Not run (no live page changed) | Not run | No batch (owner rule). The 5 pages on the dev server: HTTP 200, no console error. One viewport shot of 4 pages that I looked at; it found the hidden strike on the mono digits 3 to 6 (fixed: text font, 2 px strike). | Not run (no color token changed) | Pass, 15 of 15 (Playwright on `/lab`): date grid focus start, arrows, Home, PageDown, Enter on a blocked day does nothing, Enter chooses, hidden input value, solid focus outline; stepper + and the total, 48 px stepper, Save then the paper line; verdict dialog title, focus on Cancel, Escape and focus return, a blocked Record verdict opens nothing | Not run | Not run (package not approved) | The walk found the `noValidate` bug in `defense-form`. |
 | 28 Nov 2026 | R6.9 (integrate) | This commit (`ui/r6-forms`, on `8b020e8`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 100 files, 1212 tests).** The new `defensePage` members and `listSlots` names tests failed first. `form-contract`: the Record verdict check now follows the `verdict` pattern (same rule: the action runs only from the `ConfirmDialog`). | Pass (32, `E2E_PORT=3100` on the production build) | Pass (inside `test:e2e`) | No batch (owner rule). Live on the dev server with the saved sessions: A4, P3, S4, A3 HTTP 200, no console error; one A4 shot that I looked at (UX-039 fixed). A5 and P4 not reachable (no defense in the dev data). | Not run (no color token changed) | The `/lab` walk (R6 preview row) covers the patterns; not run on the live pages | Not run | Not run (package not approved) | One-time S4 cookie error with the old student session (§10.7). |
+| 28 Nov 2026 | Baseline R7a (§1 step 5) | `d50f1f2` (`ui/r7-student`) + the R7.0 brief (docs only) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 100 files, 1212 tests) | Not run | Not run | — | — | — | — | — | Before any R7a change. PR #81 still open. |
+| 28 Nov 2026 | R7a preview (R7a.1 to R7a.9) | Uncommitted (`ui/r7-student`, on `d50f1f2`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run alone: 108 files, 1255 tests).** The D-1, D-2, PROCESS, `tabs`, `slot-list` declined, S2 to S6 and shell tests failed first; the S1 view tests were written after the view. | Pass (32, `E2E_PORT=3100` on the production build). The first run failed `shell.spec.ts` (the sidebar fallback showed locked items that then changed); fixed (§11.1 R7a.8), then 32 pass. | Pass (inside `test:e2e`). The first build failed: the `RoleGate` fallback read the URL under Cache Components; fixed. | No batch (owner rule). Text check of 26 `/lab` states on the dev server: HTTP 200, the expected text, no error. It found 4 stale dev modules (the known fact; a content change reloaded each one). One light shot of S1, S2, S3, S4, S5, S6 that I looked at: it found a repeated S6 reason (fixed). Live on the production build: the 6 Student routes HTTP 200, no console error, the old markup (as §11 step 6 asks). | Not run (no color token changed) | Pass, 10 of 10 (Playwright on `/lab`): tabs arrows, wrap, Home, End, solid focus outline; "Request this slot" opens with focus in Agenda, Escape closes; "Edit title" opens with focus in the field, Escape closes and focus returns; the locked "Edit title" is focusable, `aria-disabled`, with a described reason. Focus return after the request form closes was added after the walk, not walked again. | Not run | Not run (package not approved) | Shell timing: §11.1 R7a.8. |
+| 28 Nov 2026 | R7a feedback pass 1 | Uncommitted (`ui/r7-student`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 110 files, 1268 tests). The PROCESS checklist, `pdf-viewer` scroll, `loading` color and caption, and `reveal` tests failed first; the `tabs` scroll-bar test is a guard written after the fix. | Pass (32, `E2E_PORT=3100`) | Pass (inside `test:e2e`) | No batch. Text checks on the dev server; a browser check of the S2 viewer (12-page mock: scroll to half gives page 7, End gives page 12 after a fix, Home 1, 2× Page Down 3, no page buttons), the S4 tab list (no overflow), the S4 request form (it grows in about 200 ms; Escape returns focus); shots of PROCESS, S4, S2 viewer and the dark loading blocks that I looked at. | Not run (the new `--skeleton` token is a block color, checked by `loading-visible.test.ts`) | See the browser check | Not run | Not run (package not approved) | The End bug (the last pages never reach the top of the region) was found in the browser check and fixed. |
+| 28 Nov 2026 | R7a feedback pass 2 and the PROCESS records | Uncommitted (`ui/r7-student`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 110 files, 1270 tests). The records tests failed first. | Not run again (last run passed in feedback pass 1) | Not run again | Browser check: the wheel at the last PDF page scrolls the page down, at the first page up. Text check of `/lab/screens/PROCESS?at=3` and `at=4`: HTTP 200, ticks shown, no error. | Not run | Not run | Not run | Not run | GitHub issue #86 opened (paper custody). |
 ---
 
 ## 14. Definition of done

@@ -1,7 +1,7 @@
 // The clearance checklist of Milestone 3 (FR-CLR-01 to 04, BR-21, INV-33, AD-A-029). Server only.
 // IPMO, RPO, copyright and Gate 2 come from their own records. The Coordinator verifies the other three.
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { ClearanceKind, FormCode } from "./schema";
 import { requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
@@ -11,7 +11,8 @@ import { InputProblem, requireCoordinator } from "./coordinator";
 import type { Db } from "./db";
 import { loadMilestoneContext, loadMilestoneFacts } from "./milestone-facts";
 import { currentOutsideStatuses } from "./outside";
-import { clearanceItem, documentRecord, milestoneInstance } from "./schema";
+import { clearanceItem, documentEvent, documentRecord, milestoneInstance } from "./schema";
+import type { DocumentState } from "@/server/domain/documents";
 import { requireThesisRead } from "./scope";
 
 export type ClearanceRow = {
@@ -21,6 +22,11 @@ export type ClearanceRow = {
   source: "record" | "coordinator";
   done: boolean;
   verifiedAt: Date | null;
+  /**
+   * R7a D-2 (FR-CLR-02, S6): the Student's evidence scan of a Coordinator item, with the Coordinator's last Return
+   * reason word for word. Null for an item that comes from its own record.
+   */
+  evidence: { formCode: FormCode; state: DocumentState; returnReason: string | null } | null;
 };
 
 const LABELS: Record<ClearanceKind, string> = {
@@ -45,6 +51,24 @@ export const EVIDENCE_FORM = {
 export async function clearanceStatuses(db: Db, milestoneId: string, gate2Complete: boolean): Promise<ClearanceRow[]> {
   const outside = await currentOutsideStatuses(db, milestoneId);
   const stored = await db.select().from(clearanceItem).where(eq(clearanceItem.milestoneInstanceId, milestoneId));
+  const forms = Object.values(EVIDENCE_FORM) as FormCode[];
+  const docs = await db
+    .select({ id: documentRecord.id, formCode: documentRecord.formCode, state: documentRecord.state })
+    .from(documentRecord)
+    .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), inArray(documentRecord.formCode, forms), eq(documentRecord.optional, false)));
+  const returns = docs.length
+    ? await db
+        .select({ documentId: documentEvent.documentRecordId, reason: documentEvent.reason })
+        .from(documentEvent)
+        .where(and(inArray(documentEvent.documentRecordId, docs.map((d) => d.id)), eq(documentEvent.toState, "returned")))
+        .orderBy(desc(documentEvent.id))
+    : [];
+  const evidenceOf = (formCode: FormCode): ClearanceRow["evidence"] => {
+    const doc = docs.find((d) => d.formCode === formCode);
+    if (!doc) return { formCode, state: "not_started", returnReason: null };
+    const reason = doc.state === "returned" ? (returns.find((x) => x.documentId === doc.id)?.reason ?? null) : null;
+    return { formCode, state: doc.state as DocumentState, returnReason: reason };
+  };
   const derived: Partial<Record<ClearanceKind, boolean>> = {
     ipmo: outside.ipmo === "PASSED",
     rpo: outside.rpo === "DONE",
@@ -60,6 +84,7 @@ export async function clearanceStatuses(db: Db, milestoneId: string, gate2Comple
       source: fromRecord ? "record" : "coordinator",
       done: fromRecord ? Boolean(derived[kind]) : Boolean(row),
       verifiedAt: row?.verifiedAt ?? null,
+      evidence: fromRecord ? null : evidenceOf(EVIDENCE_FORM[kind as keyof typeof EVIDENCE_FORM]),
     };
   });
 }

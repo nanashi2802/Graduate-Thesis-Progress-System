@@ -10,3 +10,6 @@ export function blankFormHref(code: string): string | null {
   const n = Number(m[1]);
   return n >= 1 && n <= 13 ? `/forms/TDW-${m[1]}.doc` : null;
 }
+
+/** The anchor of a document row on S3 (`doc-conference_cert`), so S6 "Upload evidence" opens S3 at that row (UX-P-07a). */
+export const docAnchor = (code: string) => `doc-${code.toLowerCase()}`;

@@ -54,4 +54,17 @@ describe("slot list (R6.1)", () => {
     expect(empty).toContain("No slots yet.");
     expect(empty).not.toContain("<ul");
   });
+
+  // R7a-f A (UX-P-07a): S4 "My requests" shows a declined request, so the Student sees the Adviser's answer.
+  it("shows a declined request with one state word and no Student name", () => {
+    const html = renderToStaticMarkup(
+      createElement(SlotList, {
+        label: "My requests",
+        slots: [{ id: "d1", startsAt: at(9), endsAt: at(10), mode: "online", status: "declined", student: "Ella Santos" }],
+        empty: createElement("p", null, "none"),
+      }),
+    );
+    expect(html.match(/Declined/g)).toHaveLength(1);
+    expect(html).not.toContain("Ella Santos");
+  });
 });
