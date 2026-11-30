@@ -1,7 +1,14 @@
 # DESIGN.md — PUP CpE Thesis Progress Monitoring System
 
-**Status:** Draft v0.8 (26 Nov 2026). v0.7 plus the manuscript workspace of preview round UX-P-05 (R5-a to R5-e): merge box, gate box, commit selector, thread feed, PDF viewer and workspace. Task R5.9 integrates the forms; the S2, A2 and P2 screens move in R7.
-**Change log:** v0.8, 26 Nov 2026 (decisions in `docs/ui-ux-audit/DESIGN_DECISIONS.md`, approved in UX-P-05):
+**Status:** Draft v0.9 (28 Nov 2026). v0.8 plus the Student screens of preview round UX-P-07a (R7a-a to R7a-f and feedback passes 1 to 3): the tabs and reveal patterns, the declined slot, the loading color and the PDF scroll region. v0.8 is in `docs/stale/DESIGN_v0.8.md`.
+**Change log:** v0.9, 28 Nov 2026 (decisions in `docs/ui-ux-audit/DESIGN_DECISIONS.md`, approved in UX-P-07a):
+- **Tabs:** a new `tabs` pattern for the S3 History tab and the S4 Consultations and Defense date tabs (R7a-b A). The tabs wrap; the list never scrolls (§7.4).
+- **Reveal:** a new `reveal` pattern. A form that a button opens grows into place in 200 ms (`--motion-reveal`) and shrinks when it closes. With reduced motion it changes at once (feedback pass 1, accepted in pass 2) (§6.1, §7.4, §12.4).
+- **Slot list:** a `declined` state for a request in S4 "My requests" (R7a-f A) (§7.4).
+- **Loading:** a `--skeleton` color in light and dark, a deeper pulse, and a visible caption with a spinner on each page preset. New Student presets (feedback pass 1, accepted in pass 2) (§7.4, §12.2, §12.5).
+- **PDF viewer:** one scroll region with every page; Page Up, Page Down, Home and End move one page; no Previous and Next buttons; the scroll passes to the page at the first and the last page (feedback passes 1 and 2) (§7.4).
+
+v0.8, 26 Nov 2026 (decisions in `docs/ui-ux-audit/DESIGN_DECISIONS.md`, approved in UX-P-05):
 - **Workspace:** a split view at laptop (feed 400 px); below 1024 px a "Threads" tab with the count (R5-a A). Nothing in the workspace is sticky or fixed. The S2 upload is a plain region at the foot of the Manuscript column (R5-b A, adapted by the owner) (§5.6, §7.4).
 - **Gate box:** one row for each check with a pass or fail glyph; the gate button is blocked with the first failing reason; Return opens the inline Return composer, the same as C4 (R5-c A); P2 has no Return for now (issue #84) (§5.3, §8.9).
 - **Thread feed:** tabs Open, All, Resolved; "p. 14" is a link to `?commit=&page=`, so Back returns (R5-d B); Reply is a disclosure button; Resolve only for the author (§8.8).
@@ -383,7 +390,7 @@ Use a 4 px base. Tokens: `4, 8, 12, 16, 24, 32, 48, 64`. Each step is at least 2
 | Radius | Controls 6 px. Cards, popovers and menus 8 px. Panels and dialogs 12 px. Status pills and avatars fully round. Document stamps 2 px. (Brand guide, Shapes and Buttons; UX-D-11 item 5.) |
 | Borders | 1 px hairline `--border` between regions. Inputs use `--input` (3:1 or more on the card). |
 | Shadow | None on the page. Popovers, menus, toasts and dialogs only: `0 8px 24px rgb(15 23 42 / 0.12)`. |
-| Motion | Use the `motion` package (`motion/react`) for animation. Respect `prefers-reduced-motion`: every animation must have a reduced-motion path. No counting numbers. Use CSS for simple changes and `motion/react` only where CSS cannot do it (UX-D-04). Timings (D-10 option A, UX-P-02): 120 ms for a state change (`--motion-state`), 160 ms for a dialog, menu or tooltip (`--motion-overlay`) and a toast (`--motion-toast`), 280 ms with a spring-like ease for the drawer and side sheets (`--motion-drawer`, `--ease-drawer`). No page entry animation. No decorative motion on working screens. Loading blocks pulse in 1.6 s (`--motion-pulse`, UX-D-15). The reduced-motion rule in `globals.css` sets every duration to 0. Also approved: the theme switch (UX-D-13) uses a velocity spring, a squash at the end and a sun-to-moon morph. With reduced motion it changes at once. |
+| Motion | Use the `motion` package (`motion/react`) for animation. Respect `prefers-reduced-motion`: every animation must have a reduced-motion path. No counting numbers. Use CSS for simple changes and `motion/react` only where CSS cannot do it (UX-D-04). Timings (D-10 option A, UX-P-02): 120 ms for a state change (`--motion-state`), 160 ms for a dialog, menu or tooltip (`--motion-overlay`) and a toast (`--motion-toast`), 280 ms with a spring-like ease for the drawer and side sheets (`--motion-drawer`, `--ease-drawer`), 200 ms for a form that a button opens (`--motion-reveal`, the `reveal` pattern, UX-P-07a). No page entry animation. No decorative motion on working screens. Loading blocks pulse in 1.6 s (`--motion-pulse`, UX-D-15). The reduced-motion rule in `globals.css` sets every duration to 0. Also approved: the theme switch (UX-D-13) uses a velocity spring, a squash at the end and a sun-to-moon morph. With reduced motion it changes at once. |
 | Gradients | None. |
 
 ### 6.2 Icons: the domain glyph set
@@ -493,10 +500,12 @@ A lint rule can enforce layer 3: no import from `@/components/ui/*` or a library
 | Inbox (list, viewer, record) | `inbox` | Linear triage, Primer file view | C4, C5, C6 |
 | Side-sheet form | `side-sheet` | Primer side sheet, Base UI drawer: 480 px forms (R3-d), 400 px top-bar panels, full width below 640 px, a sticky footer, the `--scrim` backdrop | C2, C3, C8, C9, A4, P3, top bar |
 | Manuscript workspace | `workspace` | Primer pull request: header, box, commit selector, viewer and feed; split at laptop (feed 400 px); a Threads tab below 1024 px (R5-a A); the S2 upload at the foot of the Manuscript column, never sticky (R5-b A adapted) | S2, A2, P2 |
-| PDF viewer | `pdf-viewer` | Own (react-pdf): Page Up, Page Down, Home, End; the locked banner; the in-place load error with "Try again" and, after a failed retry, the role's next step; the page stays white in dark | S2, A2, P2, C4, SV |
+| Tabs | `tabs` | WAI-ARIA APG tabs (manual activation), the tab look of `workspace` and `thread-feed` (R7a-b A): the arrow keys move and wrap, Home and End jump, only the selected tab is in the tab order, an optional count in mono, a hidden panel stays in the DOM so its forms keep their text; the tabs wrap and the list never scrolls | S3, S4 |
+| Reveal (a form that a button opens) | `reveal` | Own (§6.1, UX-P-07a): the form grows into place and shrinks away in 200 ms (`--motion-reveal`, `motion/react`, because CSS cannot animate to `height: auto`); instant with reduced motion; no motion when the form is open on the first render; 4 px of room inside the clip for the focus ring | S1 ("Edit title"), S2 and P2 (Reply), A2 (Reply, the Return composers), S4 ("Request this slot") |
+| PDF viewer | `pdf-viewer` | Own (react-pdf): one scroll region (`min(80vh, 1000px)`) with every page, only the current page and 2 on each side rendered; Page Up, Page Down, Home, End move one page; the count line follows the scroll; the scroll passes to the page at the first and the last page; the locked banner; the in-place load error with "Try again" and, after a failed retry, the role's next step; the page stays white in dark | S2, A2, P2, C4, SV |
 | Commit selector | `commit-selector` | Primer commit list: newest first, 3 shown, older commits behind a disclosure button; links set `?commit=` | S2, A2, P2, SV |
 | Thread feed | `thread-feed` | Primer review comments: tabs Open, All, Resolved with counts; "p. 14" as a link (R5-d B); Reply as a disclosure button; Resolve for the author only | S2, A2, P2 |
-| Slot list | `slot-list` | GOV.UK radios, Linear list | S4, A4, P3 |
+| Slot list | `slot-list` | GOV.UK radios, Linear list: states `available`, `pending`, `confirmed` and `declined` (a request that the Adviser declined, a neutral "Declined" pill, R7a-f A); the request form as the row action | S4, A4, P3 |
 | Date picker with limits | `date-picker` | USWDS date picker | S4 |
 | Consultation log | `consultation-log` | Carbon table | A3 |
 | Defense Day form | `defense-form` | GOV.UK form, own | A5, P4 |
@@ -510,7 +519,7 @@ A lint rule can enforce layer 3: no import from `@/components/ui/*` or a library
 | Glyph | `glyphs` | Own | All |
 | Theme switch (light or dark) | `theme-toggle` | React Bits SquishSwitch, adapted (UX-D-13) | Top bar of all signed-in screens, LOGIN |
 | Brand mark (full logo, symbol, text treatment) | `brand-mark` | ThesIsko brand guide, Logo (UX-D-10, UX-D-11 item 6) | LOGIN (full), top bar of the role shells (text or symbol), compact navigation (symbol) |
-| Loading blocks (shapes, page presets, spinner) | `loading` | Own (UX-D-15): rows, cards, docket, form, list; presets dashboard, queue, record, form; a 1.6 s pulse; still with reduced motion | All |
+| Loading blocks (shapes, page presets, spinner) | `loading` | Own (UX-D-15): rows, cards, docket, form, list, tasks, steps, workspace, slots; presets dashboard, queue, record, form, process, workspace and the Student presets `student-dashboard`, `documents`, `schedule`, `results`, `clearance`; blocks in `--skeleton`; a 1.6 s pulse to 35 %; a visible caption with a spinner on each page preset (UX-P-07a); still with reduced motion | All |
 | Inline error with "Try again" | `error` | Own (UX-D-04) | All |
 | Form feedback (pending, error, result) | `form-feedback` | Own (UX-011, UX-D-16): a fixed-height message slot (3 lines by default, 2 in the row forms), a pending button that keeps its width | All forms (integrated in R3.10) |
 | Form field (label, control, hint, field error) | `form-field` | Stripe forms (UX-012, UX-013): the label above, one fixed-height slot for the hint or the field error, `aria-describedby` and `aria-invalid`, one control class set (44 px on tablet, 36 px at laptop) | All forms except LOGIN (R7d) |
@@ -705,6 +714,7 @@ The font families are mapped in `globals.css` (`@theme inline`) from the `next/f
 | `--card`, `--popover` | `#FFFFFF` |
 | `--primary` / `--primary-foreground` | `maroon-500` / `#FFFFFF` |
 | `--secondary` / `--secondary-foreground` | `neutral-100` / `neutral-900` |
+| `--skeleton` | `neutral-300` (the loading blocks; they stand out from the page and the card, UX-P-07a) |
 | `--muted` / `--muted-foreground` | `neutral-100` / `neutral-600` |
 | `--accent` / `--accent-foreground` | `maroon-50` / `maroon-700` |
 | `--destructive` | `returned` text `#B91C1C` (tinted use only, F3) |
@@ -747,6 +757,7 @@ Use `text-link` for text links, not `text-primary`. In dark, the primary fill is
   /* Motion, D-10 option A (UX-P-02) */
   --motion-state: 120ms;      --motion-overlay: 160ms;
   --motion-drawer: 280ms;     --motion-toast: 160ms;
+  --motion-reveal: 200ms;     /* a form that a button opens (`reveal`, UX-P-07a) */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --motion-pulse: 1.6s;
 
@@ -768,6 +779,7 @@ Values approved in UX-P-01 (26 Nov 2026). The set is built from the brand colors
 | `--background` / `--foreground` | `#0F172A` / `#F8FAFC` |
 | `--card` / `--popover` | `#172033` / `#1E293B` |
 | `--secondary`, `--muted` | `#0B1222` |
+| `--skeleton` | `#334155` (`--muted` is darker than the dark page, so the blocks use their own token) |
 | `--muted-foreground` / `--text-secondary` | `#94A3B8` / `#CBD5E1` |
 | `--primary` / `--primary-foreground` | `#A64D4D` / `#FFFFFF` |
 | `--accent` / `--accent-foreground` | `#3C070A` / `#EDDBDB` |

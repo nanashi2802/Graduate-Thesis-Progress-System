@@ -33,6 +33,13 @@ describe("studentTracker", () => {
     expect(t.keyDates).toMatchObject({ earliestDefenseDate: null, printedCopiesDue: null });
   });
 
+  it("makes the title editable only while the manuscript is unlocked (FR-ACC-09, BR-07, D-24)", async () => {
+    const [pr] = await db.insert(s.submissionPr).values({ milestoneInstanceId: seed.milestone.id, lockedAt: new Date() }).returning();
+    expect((await studentTracker(asStudent()))!.identity.titleEditable).toBe(false);
+    await db.update(s.submissionPr).set({ lockedAt: null }).where(eq(s.submissionPr.id, pr!.id));
+    expect((await studentTracker(asStudent()))!.identity.titleEditable).toBe(true);
+  });
+
   it("marks a checklist item done once its scan is locked", async () => {
     const item = (await db.select().from(s.templateRequiredItem).where(eq(s.templateRequiredItem.templateVersionId, seed.versions.proposal.id))).find(
       (i) => i.formCode === "TDW_07",

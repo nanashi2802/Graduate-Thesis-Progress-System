@@ -193,7 +193,7 @@ Copy this block for each round. Fill it after the owner reviews.
 | UX-P-04 | Student path: task list, step-by-step, Thesis process | **Approved 26 Nov 2026** |
 | UX-P-05 | Manuscript workspace | **Approved 26 Nov 2026** |
 | UX-P-06 | Forms and Defense Day | **Approved 27 Nov 2026** |
-| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed). 07b to 07d not shown. |
+| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed), preview committed (`4b17a7d`), integrated 30 Nov 2026 (R7a.10, not committed). 07b brief approved 30 Nov 2026 (decision points only, not the gate). 07c and 07d not shown. |
 
 ### UX-P-07a: Student screens (R7a)
 
@@ -224,6 +224,14 @@ Copy this block for each round. Fill it after the owner reviews.
   - D-4: no change. S2 takes the degree level from `studentTracker`.
   - D-6 (UX-P-04 facts 1 and 3, FR-TPL-02, FR-TPL-04, NFR-01): a new read `processCounts(ctx, thesisId)` in `src/server/data/templates.ts`, after `requireThesisRead`. A milestone that exists keeps its pinned version. A later milestone takes the latest version, the one it starts with. PROCESS now names the copy count in all 3 defense steps. The v1 constants stay only as the fallback for `/lab`. Tests: `templates.test.ts` (refused access, pinned version, latest version) and `process.test.ts`, both failed first.
 - **Result:** Approved
+- **Integrated (R7a.10, 30 Nov 2026, not committed):** `IMPLEMENTATION_PLAN.md` §11.3. The preview was committed first (`4b17a7d`, owner: "commit"). `DESIGN.md` v0.9 has the `tabs`, `reveal`, `slot-list` declined, `loading` and `pdf-viewer` changes and the `--skeleton` and `--motion-reveal` tokens. Title lock option A is built: `titleLocked` follows `submission_pr.locked_at`, with the new reason "The title is locked while the manuscript is locked. It opens when the defense closes." The Student pages render their `view.tsx`. One change from the preview: the S2 revision items (`RevisionPanel`, FR-REV-13) were missing from the new S2 loader and are restored. `ScanUploader` is on `FormFeedback`; this also changes the TDW 03 upload on A1.
+
+### UX-P-07b: Adviser screens (R7b)
+
+- **Brief:** 30 Nov 2026, `IMPLEMENTATION_PLAN.md` §11 R7b.0. Build after R7a.11 (§11.4), on `ui/r7-adviser`.
+- **Decision points approved before the build:** 30 Nov 2026. Owner's words: "yes" (to "Do you approve the R7b.0 brief and its recommended options for R7b-a to R7b-e?"). R7b-a A (only the Adviser routes leave `DefenseDay` and `AvailabilityPage`), R7b-b A (one shared workspace loader in `src/app/_lib/workspace-loader.ts`), R7b-c A ("Publish a slot" in the 480 px side sheet), R7b-d B (TDW 10 as a `form-field` text area with `form-feedback`), R7b-e A (name chips, a select above 8 advisees).
+- **Not approved yet:** data gaps D-4b, D-7, D-8.
+- **Result:** Brief approved. The preview is not built, so the gate is open.
 
 ### Notes for UX-P-07 (from Task R1.5, 26 Nov 2026)
 

@@ -59,4 +59,11 @@ describe("S2 workspace view (R7a.3)", () => {
     const out = html({ ...firstDay, commits: [commit], selectedId: "c1", returnReason: "Chapter 3 needs the sample size.", viewer: createElement("p", null, "pdf") });
     expect(out).toContain("Chapter 3 needs the sample size.");
   });
+
+  it("keeps the revision items after a defense with revisions, under the workspace (R7a.10, FR-REV-13)", () => {
+    const out = html({ ...firstDay, commits: [commit], selectedId: "c1", revisions: createElement("section", { "aria-label": "Revision items" }, "Item 1") });
+    expect(out).toContain('aria-label="Revision items"');
+    expect(out.indexOf("Item 1")).toBeGreaterThan(out.indexOf('data-slot="identity-line"'));
+    expect(html({ ...firstDay, commits: [commit], selectedId: "c1" })).not.toContain("Revision items");
+  });
 });

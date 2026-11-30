@@ -1,7 +1,7 @@
 // Student accounts with their Thesis Instance and Milestone 1 (FR-ACC-04, FR-ACC-07, C2). Server only.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { afterAccountCreated, type AfterCreate, type CreateAuthUser } from "./accounts";
@@ -10,7 +10,7 @@ import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import {
   appUser,
-  gateAction,
+  submissionPr,
   milestoneInstance,
   thesisInstance,
   type DegreeLevelValue,
@@ -27,7 +27,7 @@ export type NewStudent = {
   comprehensiveExamDate: string | null;
   writing1Course: Writing1CourseValue;
   adviserUserId: string;
-  /** FR-ACC-04, D-24: the working thesis title. The Student can edit it until Gate 1b (FR-ACC-09). */
+  /** FR-ACC-04, D-24: the working thesis title. The Student can edit it while the manuscript is unlocked (FR-ACC-09). */
   title: string;
 };
 
@@ -109,7 +109,7 @@ export async function createStudent(
 
 /**
  * FR-ACC-09, BR-07, D-24: the Student edits the working title of their own thesis.
- * The title locks for good at the first Gate 1b of any milestone of the thesis.
+ * The title follows the manuscript lock: it locks at each Gate 1b and opens when that defense closes (`titleLocked`).
  * Only the Student edits it. The Coordinator sets it only in `createStudent`.
  */
 export async function updateThesisTitle(ctx: DataContext, input: { title: string }): Promise<void> {
@@ -129,15 +129,18 @@ export async function updateThesisTitle(ctx: DataContext, input: { title: string
   });
 }
 
-export const TITLE_LOCKED = "The title is locked since Gate 1b.";
+export const TITLE_LOCKED = "The title is locked while the manuscript is locked. It opens when the defense closes.";
 
-/** D-24: true after the first Gate 1b of any milestone of the thesis. The title is then a record. */
+/**
+ * D-24 "locks with the manuscript", title lock option A (UX-P-07a): true while the manuscript of any milestone of the
+ * thesis is locked (`submission_pr.locked_at`, BR-07). Gate 1b sets the lock, the defense close or a Return clears it.
+ */
 export async function titleLocked(db: DataContext["db"], thesisId: string): Promise<boolean> {
   const [row] = await db
-    .select({ id: gateAction.id })
-    .from(gateAction)
-    .innerJoin(milestoneInstance, eq(milestoneInstance.id, gateAction.milestoneInstanceId))
-    .where(and(eq(milestoneInstance.thesisInstanceId, thesisId), eq(gateAction.gate, "gate_1b")))
+    .select({ id: submissionPr.id })
+    .from(submissionPr)
+    .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
+    .where(and(eq(milestoneInstance.thesisInstanceId, thesisId), isNotNull(submissionPr.lockedAt)))
     .limit(1);
   return row !== undefined;
 }

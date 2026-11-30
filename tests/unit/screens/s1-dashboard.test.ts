@@ -53,10 +53,12 @@ describe("S1 dashboard view (R7a.1)", () => {
     expect(out).not.toMatch(/Outside statuses|BR-\d|FR-[A-Z]+-\d|DRAFT/);
   });
 
-  it("keeps Edit title after Gate 1b, blocked with its reason (R7a-d A, BR-18)", () => {
+  it("keeps Edit title while the manuscript is locked, blocked with its reason (R7a-d A, BR-18)", () => {
     const locked = html({ ...firstDay, identity: { ...firstDay.identity, titleEditable: false } });
     expect(locked).toContain("Edit title");
     expect(locked).toContain(TITLE_LOCKED);
+    // Title lock option A (UX-P-07a): the same words as the server refusal (`students.ts` TITLE_LOCKED).
+    expect(TITLE_LOCKED).toBe("The title is locked while the manuscript is locked. It opens when the defense closes.");
     expect(locked).toMatch(/aria-disabled="true"/);
   });
 
@@ -80,5 +82,14 @@ describe("S1 Docket form link (D-5)", () => {
     expect(docketFormLink("final", "Choose a date")).toEqual({ href: "/forms/TDW-12.doc", label: "Download form TDW 12" });
     expect(docketFormLink("proposal", "Open the manuscript")).toBeNull();
     expect(docketFormLink("final", null)).toBeNull();
+  });
+
+  it("shows the form link in the Docket, as a plain link and not a second maroon button (R7a.10, G1)", () => {
+    const formLink = { href: "/forms/TDW-07.doc", label: "Download form TDW 07" };
+    const out = html({ ...firstDay, docket: { ...firstDay.docket, action: { label: "Choose a date", href: "/student/schedule", text: "Pick a defense date." }, formLink } });
+    expect(out).toContain('href="/forms/TDW-07.doc"');
+    expect(out).toContain("Download form TDW 07");
+    expect(out.match(MAROON)).toHaveLength(1);
+    expect(html(firstDay)).not.toContain("Download form");
   });
 });

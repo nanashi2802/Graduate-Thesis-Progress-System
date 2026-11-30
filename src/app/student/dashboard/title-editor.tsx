@@ -1,7 +1,7 @@
 "use client";
 // S1: the "Edit title" control (FR-ACC-09, D-24, BR-07). R7a.1 (issue #83 item 1, UX-011, UX-D-16): the form is on the
 // form-feedback contract, and the action comes as a prop, so /lab can render the real control with a mock.
-// R7a-d A (UX-P-07a): after Gate 1b the button stays, blocked with its reason (BR-18, G10). The server checks the lock again.
+// R7a-d A (UX-P-07a): while the manuscript is locked the button stays, blocked with its reason (BR-18, G10). The server checks the lock again.
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
@@ -10,12 +10,12 @@ import { FormField, control } from "@/components/patterns/form-field";
 import { Reveal } from "@/components/patterns/reveal";
 import { Button } from "@/components/ui/button";
 
-/** The reason on the blocked button after Gate 1b (R7a-d A). */
-export const TITLE_LOCKED = "The title is locked since Gate 1b.";
+/** The reason on the blocked button while the manuscript is locked (R7a-d A, title lock option A). The same words as `students.ts`. */
+export const TITLE_LOCKED = "The title is locked while the manuscript is locked. It opens when the defense closes.";
 
 export type TitleEditorProps = {
   title: string;
-  /** False after the first Gate 1b: the button shows `TITLE_LOCKED`. */
+  /** False while the manuscript is locked (from Gate 1b until the defense closes): the button shows `TITLE_LOCKED`. */
   editable: boolean;
   action: (title: string) => Promise<{ ok?: true; error?: string }>;
 };

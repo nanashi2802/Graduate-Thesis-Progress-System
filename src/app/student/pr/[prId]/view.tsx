@@ -43,6 +43,8 @@ export type StudentWorkspaceViewProps = {
   viewer: ReactNode;
   /** The commit uploader, or null when the Student cannot upload now. */
   upload: ReactNode;
+  /** The revision items of the latest held attempt (FR-REV-13, `RevisionPanel`), or nothing. Shown under the workspace. */
+  revisions?: ReactNode;
   onReply: ThreadFeedProps["onReply"];
   onResolve: ThreadFeedProps["onResolve"];
 };
@@ -67,7 +69,7 @@ function mergeBox(p: StudentWorkspaceViewProps): MergeBoxProps {
 export function StudentWorkspaceView(p: StudentWorkspaceViewProps) {
   // BR-05: the Student never resolves, whatever the data says.
   const threads = p.threads.map((t) => ({ ...t, own: false, canResolve: false }));
-  return (
+  const workspace = (
     <Workspace
       header={
         <>
@@ -85,5 +87,12 @@ export function StudentWorkspaceView(p: StudentWorkspaceViewProps) {
       threadCount={threads.filter((t) => t.state === "OPEN").length}
       upload={p.locked ? undefined : (p.upload ?? undefined)}
     />
+  );
+  if (!p.revisions) return workspace;
+  return (
+    <div className="flex flex-col gap-6">
+      {workspace}
+      {p.revisions}
+    </div>
   );
 }

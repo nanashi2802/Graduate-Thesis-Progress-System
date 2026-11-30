@@ -2,8 +2,8 @@
 // The browser makes the SHA-256 hash and sends the file straight to storage (NFR-02, NFR-12).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
 import type { AdvisingForm } from "@/server/data/documents";
 import { confirmScan, requestAdvisingCopy, requestScan } from "./actions";
 
@@ -18,48 +18,48 @@ type Target = { milestoneId: string; requiredItemId: string; advisingForm?: unde
 export function ScanUploader({ label, ...target }: Target & { label: string }) {
   const router = useRouter();
   const toast = useToast();
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
+  const busy = state.status === "pending";
 
   async function onFile(file: File) {
-    setBusy(true);
-    setFailed(false);
-    const fail = (msg: string) => {
-      setStatus(msg);
-      setFailed(true);
-      setBusy(false);
-    };
-    setStatus("Making the hash…");
+    setState({ status: "pending" });
+    const fail = (message: string) => setState({ status: "error", message });
     const meta = { sha256: await sha256Hex(file), size: file.size, contentType: file.type };
     const req = target.advisingForm
       ? await requestAdvisingCopy({ ...meta, formCode: target.advisingForm })
       : await requestScan({ ...meta, milestoneId: target.milestoneId, requiredItemId: target.requiredItemId });
     if (!req.link || !req.documentId) return fail(req.error ?? "No upload link.");
-    setStatus("Uploading…");
     const put = await fetch(req.link.url, { method: "PUT", headers: req.link.headers, body: file }).catch(() => null);
     if (!put || !put.ok) return fail("Storage refused the upload. Try again.");
-    setStatus("Checking the file…");
     const done = await confirmScan({ ...meta, documentId: req.documentId, key: req.link.key });
     if (!done.ok) return fail(done.error ?? "The file check failed.");
     // R3.10 (UX-D-04): an advising-form copy is a small confirmation with no workflow step, so a toast confirms it.
     // A required scan starts the Coordinator's check: its result stays on the screen.
     if (target.advisingForm) {
-      setStatus("");
+      setState({ status: "idle" });
       toast.show({ label: "File uploaded.", tone: "done", glyph: "received" });
-    } else setStatus("Scan saved. It is now locked as submitted.");
-    setBusy(false);
+    } else setState({ status: "done", message: "Scan saved. It is now locked as submitted." });
     router.refresh();
   }
 
   const inputId = `scan-${target.requiredItemId ?? target.advisingForm}`;
+  // R7a.10 (UX-011, UX-D-16): the button opens the file picker through the form, so the upload uses the one
+  // form-feedback contract: a pending button that keeps its width, and one fixed-height slot for the result.
   return (
-    <div className="flex flex-col gap-1">
+    <form
+      className="flex flex-col gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) document.getElementById(inputId)?.click();
+      }}
+    >
       <input
         id={inputId}
         type="file"
         accept="application/pdf,image/jpeg,image/png"
         className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
         disabled={busy}
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -67,12 +67,8 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
           if (file) void onFile(file);
         }}
       />
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => document.getElementById(inputId)?.click()}>
-        {busy ? "Working…" : `Upload ${label}`}
-      </Button>
-      <p role="status" aria-live="polite" className={failed ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-        {status}
-      </p>
-    </div>
+      <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" />
+      <FormFeedback state={state} id={inputId} lines={2} />
+    </form>
   );
 }

@@ -92,4 +92,14 @@ describe("S3 history from documentHistory (D-3)", () => {
     const out = html({ ...base, rows: [row({ state: "returned", returnReason: "The date is missing." })] });
     expect(out).toContain("The date is missing.");
   });
+
+  it("has a History tab with each event and its reason, and the first-day text with no events (R7a.10, R7a-b A)", () => {
+    const entry = { id: "d1", formCode: "TDW_07", label: "Request for Proposal Defense", events: [{ at: "6 Jan 2027", text: "Returned by the Coordinator.", reason: "Sign page 2." }] };
+    const out = html({ ...base, history: [entry] });
+    expect(out).toMatch(/role="tab"[^>]*>[^<]*History/);
+    expect(out).toContain("Returned by the Coordinator.");
+    expect(out).toContain("Sign page 2.");
+    expect(html({ ...base, history: [] })).toContain(S3_TEXT.noHistory.title);
+    expect(html(base)).not.toContain('role="tab"');
+  });
 });

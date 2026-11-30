@@ -7,7 +7,7 @@ import { DuplicateEmailError } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import type { Db } from "@/server/data/db";
 import * as s from "@/server/data/schema";
-import { createStudent, listStudents, updateThesisTitle, type NewStudent } from "@/server/data/students";
+import { createStudent, listStudents, TITLE_LOCKED, updateThesisTitle, type NewStudent } from "@/server/data/students";
 import { latestVersionId } from "@/server/data/templates";
 import { makeUser } from "../../support/fixtures";
 import { makeTestDb } from "../../support/test-db";
@@ -136,11 +136,49 @@ describe("updateThesisTitle (FR-ACC-09, BR-07, D-24)", () => {
     expect(await titleOf(t.thesisId)).toBe("A federated learning framework");
   });
 
-  it("refuses the edit after the first Gate 1b", async () => {
+  // Title lock, option A (UX-P-07a, owner 28 Nov 2026): the title follows the manuscript lock (`submission_pr.locked_at`).
+  const lockPr = (milestoneInstanceId: string, lockedAt: Date | null) =>
+    db.insert(s.submissionPr).values({ milestoneInstanceId, lockedAt }).returning();
+  const titleAudits = () => db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "thesis.title"));
+
+  it("refuses the edit while the manuscript is locked at Gate 1b, and writes no audit record", async () => {
     const t = await made();
-    await db.insert(s.gateAction).values({ milestoneInstanceId: t.milestoneId, gate: "gate_1b", result: "endorsed", actorUserId: adviserId, actorRole: "adviser" });
-    await expect(updateThesisTitle({ db, actor: t.me }, { title: "Too late" })).rejects.toThrow("The title is locked since Gate 1b.");
+    await lockPr(t.milestoneId, new Date());
+    await expect(updateThesisTitle({ db, actor: t.me }, { title: "Too late" })).rejects.toThrow(TITLE_LOCKED);
     expect(await titleOf(t.thesisId)).toBe("A federated learning framework");
+    expect(await titleAudits()).toEqual([]);
+    expect(TITLE_LOCKED).toBe("The title is locked while the manuscript is locked. It opens when the defense closes.");
+  });
+
+  it("allows the edit again when the defense closes and the manuscript unlocks, with an audit record", async () => {
+    const t = await made();
+    const [pr] = await lockPr(t.milestoneId, new Date());
+    await db.update(s.submissionPr).set({ lockedAt: null }).where(eq(s.submissionPr.id, pr!.id));
+    await updateThesisTitle({ db, actor: t.me }, { title: "A revised title" });
+    expect(await titleOf(t.thesisId)).toBe("A revised title");
+    expect(await titleAudits()).toEqual([
+      expect.objectContaining({ targetId: t.thesisId, detail: { from: "A federated learning framework", to: "A revised title" } }),
+    ]);
+  });
+
+  it("locks the title again at the Gate 1b of the next milestone", async () => {
+    const t = await made();
+    await lockPr(t.milestoneId, null);
+    const [first] = await db.select().from(s.milestoneInstance).where(eq(s.milestoneInstance.id, t.milestoneId));
+    const [next] = await db
+      .insert(s.milestoneInstance)
+      .values({ thesisInstanceId: t.thesisId, templateVersionId: first!.templateVersionId, milestoneCode: "pre_final" })
+      .returning();
+    await lockPr(next!.id, new Date());
+    await expect(updateThesisTitle({ db, actor: t.me }, { title: "Too late" })).rejects.toThrow(TITLE_LOCKED);
+  });
+
+  it("still allows the edit after a Gate 1b endorsement that did not lock the manuscript", async () => {
+    const t = await made();
+    await lockPr(t.milestoneId, null);
+    await db.insert(s.gateAction).values({ milestoneInstanceId: t.milestoneId, gate: "gate_1b", result: "endorsed", actorUserId: adviserId, actorRole: "adviser" });
+    await updateThesisTitle({ db, actor: t.me }, { title: "Still open" });
+    expect(await titleOf(t.thesisId)).toBe("Still open");
   });
 
   it("still allows the edit after a Gate 1a only", async () => {

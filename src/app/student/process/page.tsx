@@ -1,14 +1,18 @@
-// `/student/process` (PROCESS): the whole thesis process and its forms (FR-TRK-01, FR-DOC-01, Task R4.6).
-// Student only (FR-ACC-02): the portal layout refuses other roles, and this page checks the role again before any
-// data call, the same as the other Student pages. One read: `studentTracker` (degree level, current milestone).
-// No action on this page except form downloads (decision R4-b A: the blank forms in public/forms).
-import { EmptyState } from "@/components/patterns/empty-state";
+// `/student/process` (PROCESS) (R7a.10): the same page with the checklist ticks (UX-P-07a feedback).
+// Owner, 28 Nov 2026: "no manual tick for anyone". The ticks
+// come from the milestone status and from records the Coordinator already makes, read with existing functions and their
+// own access checks: the outside statuses (in `studentTracker`), the printed-copy receipt (`printedCopyStatus`) and
+// the clearance items (`clearanceView`). D-6 (UX-P-07a): the counts come from the thesis template (`processCounts`).
 import { blankFormHref } from "@/lib/forms";
 import { getRoleState } from "@/server/auth/session";
+import { clearanceView } from "@/server/data/clearance";
 import { getDb } from "@/server/data/db";
+import { printedCopyStatus } from "@/server/data/defense";
+import { readableMilestones } from "@/server/data/documents";
+import { processCounts } from "@/server/data/templates";
 import { studentTracker } from "@/server/data/tracker";
-import { processPosition } from "./steps";
-import { ProcessView } from "./view";
+import { processPosition, type ProcessRecords } from "./steps";
+import { ProcessEmptyView, ProcessView } from "./view";
 
 // Every form on this page is a TDW form with a blank file, so the link is never null here.
 const formHref = (code: string) => blankFormHref(code) ?? "/forms";
@@ -16,14 +20,35 @@ const formHref = (code: string) => blankFormHref(code) ?? "/forms";
 export default async function Page() {
   const state = await getRoleState("student");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
-  const t = await studentTracker({ db: getDb(), actor: state.actor });
-  if (!t) {
-    return (
-      <div className="flex flex-col gap-8">
-        <h1 className="font-serif text-2xl font-semibold text-foreground">Thesis process</h1>
-        <EmptyState title="Your thesis record is not open yet." body="The steps of your degree level appear here when the Coordinator opens your record." />
-      </div>
-    );
+  const ctx = { db: getDb(), actor: state.actor };
+  const t = await studentTracker(ctx);
+  if (!t) return <ProcessEmptyView />;
+
+  const thesisId = (await readableMilestones(ctx))[0]?.thesisId;
+  const counts = thesisId ? await processCounts(ctx, thesisId) : undefined;
+
+  const records: ProcessRecords = {};
+  if (t.current.code !== "proposal") records.ipmo = t.outside.ipmo === "PASSED";
+  if (t.defense) records.printedCopies = (await printedCopyStatus(ctx, t.defense.attemptId)).receipt !== null;
+  if (t.current.code === "final") {
+    records.rpo = t.outside.rpo === "DONE";
+    records.copyright = t.outside.copyright === "REGISTERED";
+    if (t.current.status === "FINAL_APPROVED" || t.current.status === "CLEARED") {
+      const rows = (await clearanceView(ctx, t.current.milestoneId)).rows;
+      const done = (kind: string) => rows.find((r) => r.kind === kind)?.done ?? false;
+      records.finalCopy = done("final_copy");
+      records.conference = done("conference_cert");
+      records.journal = done("journal_pub");
+    }
   }
-  return <ProcessView degreeLevel={t.identity.degreeLevel} position={processPosition(t.current.code, t.current.status)} formHref={formHref} />;
+  return (
+    <ProcessView
+      degreeLevel={t.identity.degreeLevel}
+      position={processPosition(t.current.code, t.current.status)}
+      status={t.current.status}
+      records={records}
+      counts={counts}
+      formHref={formHref}
+    />
+  );
 }

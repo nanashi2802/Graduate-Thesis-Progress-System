@@ -1,22 +1,20 @@
 // `/student/dashboard` (S1): the thesis tracker (FR-TRK-01, FR-TRK-05, NFR-04, BR-17, BR-18).
-// The Docket is the next-action card. The other regions are ruled sections, not cards (DESIGN.md §5.2, §5.3).
-// The residency warning is a flag only (FR-WFL-12, BR-17). The portal layout checks the role.
-import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { FlagBanner } from "@/components/banners";
-import { Docket } from "@/components/docket";
-import { MilestoneStepper, type StepperStageIndex } from "@/components/milestone-stepper";
-import { TaskList } from "@/components/patterns/task-list";
-import { MilestoneStatusPill, OutsideChip } from "@/components/status";
-import { buttonVariants } from "@/components/ui/button";
+// R7a.1: this page keeps the role check, the data calls and the action, and passes them to `view.tsx` (IMPLEMENTATION_PLAN.md §2).
+// New reads (existing functions with their own access checks): `listThreads` for the open comment count and
+// `listBookings` for the next consultation (S1 region 5). The portal layout checks the role too.
+// D-5 (UX-P-07a): the Docket form link comes from `process/steps.ts`, with no new data.
+import { formatPht, formatPhtDate } from "@/lib/date";
 import { getRoleState } from "@/server/auth/session";
+import { AccessDeniedError } from "@/server/data/access";
+import { listBookings } from "@/server/data/consultations";
 import { getDb } from "@/server/data/db";
-import { submissionFor } from "@/server/data/manuscript";
+import { listThreads, submissionFor } from "@/server/data/manuscript";
 import { studentTracker } from "@/server/data/tracker";
 import type { MilestoneCode } from "@/server/domain/milestone";
-import { TitleEditor } from "./title-editor-legacy";
+import { docketFormLink, processPosition } from "../process/steps";
+import { updateTitleAction } from "./actions";
+import { DashboardView } from "./view";
 
-const STAGE: Record<MilestoneCode, StepperStageIndex> = { proposal: 0, pre_final: 1, final: 2 };
 const MILESTONE_LABEL: Record<MilestoneCode, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };
 const WHO: Record<string, string> = {
   student: "You act.",
@@ -26,33 +24,18 @@ const WHO: Record<string, string> = {
   committee: "Your Adviser and Panel Members act.",
   none: "No one acts now.",
 };
+const day = (d: string) => formatPhtDate(new Date(`${d}T00:00:00+08:00`));
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 border-t border-border pt-8">
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
+// R7a.1, integrated in R7a.10.
 export default async function Page() {
   const state = await getRoleState("student");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx = { db: getDb(), actor: state.actor };
   const t = await studentTracker(ctx);
-  if (!t) {
-    return (
-      <div className="mx-auto flex flex-col gap-8">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <EmptyState title="Your thesis record is not open yet." detail="The Coordinator opens it when your account is ready." />
-      </div>
-    );
-  }
+  if (!t) return <DashboardView record={false} />;
 
   const { current, next } = t;
-  const cleared = current.status === "CLEARED";
-  const stage: StepperStageIndex = current.status === "FINAL_APPROVED" ? 3 : STAGE[current.code];
+  const position = processPosition(current.code, current.status);
   // The primary action goes to the page that holds it. The manuscript space is made on first use (FR-REV-01).
   let href: string | null = null;
   if (next.action === "Open the manuscript") href = `/student/pr/${(await submissionFor(ctx, current.milestoneId)).pr.id}`;
@@ -60,106 +43,55 @@ export default async function Page() {
   else if (next.action === "Open documents") href = "/student/documents";
   else if (next.action === "Open clearance") href = "/student/clearance";
 
+  const threads = await listThreads(ctx, current.milestoneId).catch((e) => {
+    if (e instanceof AccessDeniedError) return [];
+    throw e;
+  });
+  const now = new Date();
+  const nextBooking = (await listBookings(ctx))
+    .filter((b) => b.booking.status === "confirmed" && b.slot.startsAt > now)
+    .sort((a, b) => a.slot.startsAt.getTime() - b.slot.startsAt.getTime())[0];
+
+  const keyDates = [
+    t.defense ? { label: "Defense date", value: day(t.defense.date) } : null,
+    t.defense ? { label: "Room or link", value: t.defense.roomOrLink ?? "Not set" } : null,
+    t.keyDates.printedCopiesDue ? { label: "Printed copies due", value: day(t.keyDates.printedCopiesDue) } : null,
+    t.keyDates.earliestDefenseDate ? { label: "Earliest defense date", value: day(t.keyDates.earliestDefenseDate) } : null,
+    t.keyDates.targetDate ? { label: "Target date", value: day(t.keyDates.targetDate) } : null,
+  ].filter((d): d is { label: string; value: string } => d !== null);
+
+  const residency = t.residency?.warning
+    ? t.residency.daysLeft < 0
+      ? `Your residency period ended on ${day(t.residency.endDate)}. Speak to the Coordinator.`
+      : `Your residency period ends on ${day(t.residency.endDate)}, in ${t.residency.daysLeft} days.`
+    : null;
+
   return (
-    <div className="mx-auto flex flex-col gap-12">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-base font-medium">{t.identity.title ?? "Your thesis"}</p>
-        {t.identity.titleEditable ? <TitleEditor title={t.identity.title ?? ""} /> : null}
-        <p className="text-sm text-muted-foreground">
-          {t.identity.degreeLevel === "masters" ? "Master's" : "Doctoral"} · Adviser {t.identity.adviserName}
-          {t.identity.committeeNames.length > 0 ? ` · Committee: ${t.identity.committeeNames.join(", ")}` : ""}
-        </p>
-      </header>
-
-      {t.residency?.warning ? (
-        <FlagBanner className="-mb-6">
-          {t.residency.daysLeft < 0
-            ? `Your residency period ended on ${t.residency.endDate}. Speak to the Coordinator.`
-            : `Your residency period ends on ${t.residency.endDate}, in ${t.residency.daysLeft} days.`}
-        </FlagBanner>
-      ) : null}
-
-      <Docket
-        label="Next action"
-        where={
-          <>
-            <MilestoneStepper current={stage} allDone={cleared} />
-            <MilestoneStatusPill status={current.status} milestone={current.code} />
-          </>
-        }
+    <DashboardView
+      record
+      identity={{ title: t.identity.title, degreeLevel: t.identity.degreeLevel, titleEditable: t.identity.titleEditable }}
+      onRename={updateTitleAction}
+      docket={{
+        current: position.current ?? 4,
+        completed: position.completed,
+        milestone: position.current === 4 || position.current === null ? "Clearance" : MILESTONE_LABEL[current.code],
+        status: current.status,
         // A waiting step names the wait. An acting step blocks nothing (BR-18).
-        blocker={next.action === null ? `${next.text} ${WHO[next.actor]}` : undefined}
-        actions={
-          next.action !== null ? (
-            href ? (
-              <Link href={href} className={buttonVariants()}>
-                {next.action}
-              </Link>
-            ) : (
-              <span className="text-sm text-muted-foreground">{next.text}</span>
-            )
-          ) : undefined
-        }
-      />
-      {next.action !== null && href ? <p className="-mt-8 max-w-[72ch] text-base">{next.text}</p> : null}
-
-      {/* R4.6: the readiness items use the `task-list` pattern (DESIGN.md §7.4), with the same data. */}
-      <div className="border-t border-border pt-8">
-        <TaskList
-          groups={[
-            {
-              label: `Readiness · ${MILESTONE_LABEL[current.code]}`,
-              items: t.checklist.map((i) => ({
-                id: i.id,
-                stamp: { kind: "status", tone: i.done ? "done" : "neutral", label: i.done ? "Done" : "Not done" },
-                label: i.label,
-              })),
-              empty: <EmptyState title="No checklist for this step." detail="The list appears when a defense date is near." />,
-            },
-          ]}
-        />
-      </div>
-
-      <Section title="Outside statuses">
-        <div className="flex flex-wrap gap-3">
-          <OutsideChip kind="ethics" value={t.outside.ethics} />
-          <OutsideChip kind="ipmo" value={t.outside.ipmo} />
-          <OutsideChip kind="rpo" value={t.outside.rpo} />
-          <OutsideChip kind="copyright" value={t.outside.copyright} />
-        </div>
-        <p className="text-sm text-muted-foreground">The Coordinator sets these. You cannot change them.</p>
-      </Section>
-
-      {t.defense ? (
-        <Section title="Defense">
-          <dl className="grid max-w-[640px] grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Date</dt>
-            <dd>{t.defense.date}</dd>
-            <dt className="text-muted-foreground">Room or link</dt>
-            <dd>{t.defense.roomOrLink ?? "Not set"}</dd>
-            <dt className="text-muted-foreground">Printed copies due</dt>
-            <dd>{t.defense.printedCopiesDue}</dd>
-          </dl>
-          <Link className="text-sm font-medium text-link underline-offset-4 hover:underline" href={`/student/defense/${t.defense.attemptId}`}>
-            Open the defense results page
-          </Link>
-        </Section>
-      ) : null}
-
-      <Section title="Key dates">
-        <dl className="grid max-w-[640px] grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Earliest defense date</dt>
-          <dd>{t.keyDates.earliestDefenseDate ?? "After Gate 1b"}</dd>
-          <dt className="text-muted-foreground">Printed copies due</dt>
-          <dd>{t.keyDates.printedCopiesDue ?? "After the date is confirmed"}</dd>
-          <dt className="text-muted-foreground">Target date</dt>
-          <dd>{t.keyDates.targetDate ?? "Not set"}</dd>
-          <dt className="text-muted-foreground">Residency end date</dt>
-          <dd>{t.residency?.endDate ?? "Not set"}</dd>
-        </dl>
-        <p className="text-sm text-muted-foreground">These dates are information. They never block an action.</p>
-      </Section>
-    </div>
+        blocker: next.action === null ? `${next.text} ${WHO[next.actor]}` : null,
+        action: next.action !== null && href ? { label: next.action, href, text: next.text } : null,
+        formLink: docketFormLink(current.code, next.action) ?? undefined,
+        processLink: current.code === "proposal" && current.status === "DRAFT",
+      }}
+      residency={residency}
+      keyDates={keyDates}
+      checklist={{ label: `This milestone · ${MILESTONE_LABEL[current.code]}`, items: t.checklist }}
+      adviser={{
+        name: t.identity.adviserName,
+        openComments: threads.filter((x) => x.thread.state === "OPEN").length,
+        anyComments: threads.length > 0,
+        nextConsultation: nextBooking ? formatPht(nextBooking.slot.startsAt) : null,
+      }}
+      defenseHref={t.defense ? `/student/defense/${t.defense.attemptId}` : null}
+    />
   );
 }
