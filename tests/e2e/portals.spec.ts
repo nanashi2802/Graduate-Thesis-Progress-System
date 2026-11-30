@@ -12,7 +12,7 @@ for (const role of ROLES) {
     test(`opens ${role.home}`, async ({ page }) => {
       await page.goto(role.home);
       await expect(page).toHaveURL(new RegExp(`${role.home}$`));
-      await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: role.heading })).toBeVisible();
     });
 
     test("sees Access Denied on another portal", async ({ page }) => {

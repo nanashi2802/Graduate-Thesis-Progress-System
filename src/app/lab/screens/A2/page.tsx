@@ -1,6 +1,6 @@
 // /lab/screens/A2 (Task R7b.2): the real A2 view (src/app/adviser/pr/[prId]/view.tsx) with mock slots and actions.
 // Query: ?state=first-day|not-met|met|locked, ?m=proposal|pre_final|final (the extra gate row), ?commit=n, ?page=n.
-// R7b-a A: P2 stays on PrWorkspace. The live page keeps its old markup until gate UX-P-07b.
+// R7b-a A: P2 stays on PrWorkspace.
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
 import type { A2Gate } from "@/app/adviser/pr/[prId]/view";

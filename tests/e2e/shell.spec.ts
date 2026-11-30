@@ -16,6 +16,44 @@ function navRequests(page: Page, path: string) {
   return seen;
 }
 
+// R7a.11 step 4 (issue #92, UX-D-15, NFR-04): the destination skeleton shows before the server answers. The test
+// holds each navigation request for 2 s (plain `page.route`, no `@next/playwright`), clicks each open sidebar
+// item, and sees the loading.tsx blocks while the request is still held. Production build only: `pnpm dev` does
+// not prefetch, so there the skeleton waits for the server.
+async function skeletonForEachItem(page: Page, role: "student" | "adviser") {
+  const home = `/${role}/dashboard`;
+  const menu = role === "student" ? "Student menu" : "Adviser menu";
+  test.setTimeout(120_000); // each item is held for 2 s, then rendered
+  let held = 0;
+  let answered = 0;
+  await page.route(new RegExp(`/${role}/`), async (route) => {
+    const h = route.request().headers();
+    const nav = h["rsc"] === "1" && !h["next-router-prefetch"] && !h["next-router-segment-prefetch"];
+    if (!nav) return route.continue();
+    held++;
+    await new Promise((r) => setTimeout(r, 2000));
+    answered++;
+    await route.continue();
+  });
+  await page.goto(home);
+  const nav = page.locator(`aside nav[aria-label="${menu}"]:not([aria-busy])`);
+  await expect(nav.getByRole("link").first()).toBeVisible();
+  const hrefs = (await nav.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))).filter((h) => h !== home && !h.includes("#"));
+  expect(hrefs.length).toBeGreaterThan(0);
+  for (const href of hrefs) {
+    await page.goto(home);
+    await expect(nav.getByRole("link").first()).toBeVisible();
+    await page.waitForLoadState("networkidle"); // the prefetches are done
+    const before = answered;
+    await nav.locator(`a[href="${href}"]`).click();
+    await expect(page.locator("main [aria-busy='true'][data-page]"), href).toBeVisible({ timeout: 1000 });
+    expect(answered, `${href}: the skeleton came after the answer`).toBe(before);
+    await expect(page.locator("main [aria-busy='true'][data-page]")).toHaveCount(0, { timeout: 30000 });
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+  }
+  expect(held).toBeGreaterThanOrEqual(hrefs.length);
+}
+
 test.describe("shell", () => {
   test.use({ storageState: AUTH_FILE("student") });
 
@@ -60,41 +98,7 @@ test.describe("shell", () => {
     }
   });
 
-  // R7a.11 step 4 (issue #92, UX-D-15, NFR-04): the destination skeleton shows before the server answers. The test
-  // holds each navigation request for 2 s (plain `page.route`, no `@next/playwright`), clicks each open sidebar
-  // item, and sees the loading.tsx blocks while the request is still held. Production build only: `pnpm dev` does
-  // not prefetch, so there the skeleton waits for the server.
-  test("shows the destination skeleton before the server answers, for each sidebar item", async ({ page }) => {
-    test.setTimeout(120_000); // 5 items, each held for 2 s, then rendered
-    let held = 0;
-    let answered = 0;
-    await page.route(/\/student\//, async (route) => {
-      const h = route.request().headers();
-      const nav = h["rsc"] === "1" && !h["next-router-prefetch"] && !h["next-router-segment-prefetch"];
-      if (!nav) return route.continue();
-      held++;
-      await new Promise((r) => setTimeout(r, 2000));
-      answered++;
-      await route.continue();
-    });
-    await page.goto("/student/dashboard");
-    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
-    await expect(nav.getByRole("link").first()).toBeVisible();
-    const hrefs = (await nav.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))).filter((h) => h !== "/student/dashboard" && !h.includes("#"));
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      await page.goto("/student/dashboard");
-      await expect(nav.getByRole("link").first()).toBeVisible();
-      await page.waitForLoadState("networkidle"); // the prefetches are done
-      const before = answered;
-      await nav.locator(`a[href="${href}"]`).click();
-      await expect(page.locator("main [aria-busy='true'][data-page]"), href).toBeVisible({ timeout: 1000 });
-      expect(answered, `${href}: the skeleton came after the answer`).toBe(before);
-      await expect(page.locator("main [aria-busy='true'][data-page]")).toHaveCount(0, { timeout: 30000 });
-      await expect(page).toHaveURL(new RegExp(`${href}$`));
-    }
-    expect(held).toBeGreaterThanOrEqual(hrefs.length);
-  });
+  test("shows the destination skeleton before the server answers, for each sidebar item", ({ page }) => skeletonForEachItem(page, "student"));
 
   test("closes the notification sheet with Escape and returns focus to the bell", async ({ page }) => {
     await page.goto("/student/dashboard");
@@ -205,4 +209,10 @@ test.describe("sidebar item on its route with a query", () => {
     await expect(page).toHaveURL(/\/coordinator\/documents$/);
     await expect(page.getByRole("link", { name: /^Review documents/ }).first()).toBeVisible();
   });
+});
+
+// R7b.7: the same check on the Adviser menu, for the 5 R7b loading shapes.
+test.describe("shell, Adviser", () => {
+  test.use({ storageState: AUTH_FILE("adviser") });
+  test("shows the destination skeleton before the server answers, for each sidebar item", ({ page }) => skeletonForEachItem(page, "adviser"));
 });

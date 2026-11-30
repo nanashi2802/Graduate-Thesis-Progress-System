@@ -194,7 +194,7 @@ Copy this block for each round. Fill it after the owner reviews.
 | UX-P-04 | Student path: task list, step-by-step, Thesis process | **Approved 26 Nov 2026** |
 | UX-P-05 | Manuscript workspace | **Approved 26 Nov 2026** |
 | UX-P-06 | Forms and Defense Day | **Approved 27 Nov 2026** |
-| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed), preview committed (`4b17a7d`), integrated 30 Nov 2026 (R7a.10, `428f7a6`). **07b approved 30 Nov 2026**, preview committed (`ac83e9b`); R7b.7 not started; the A3 picker question is open. 07c and 07d not shown. |
+| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed), preview committed (`4b17a7d`), integrated 30 Nov 2026 (R7a.10, `428f7a6`). **07b approved 30 Nov 2026**, preview committed (`ac83e9b`); integrated 1 Dec 2026 (R7b.7); the A3 picker stays as built. 07c and 07d not shown. |
 
 ### UX-P-07a: Student screens (R7a)
 
@@ -250,7 +250,8 @@ Copy this block for each round. Fill it after the owner reviews.
 - **Result:** Approved
 - **Approved on:** 30 Nov 2026. Owner's words: "push the branch and approve" (after the preview commit `ac83e9b`).
 - **What the approval covers:** the R7b preview at `ac83e9b` after feedback passes 1 to 5 (`IMPLEMENTATION_PLAN.md` §11.7): the A1 to A5 views and loaders, the shared workspace loader (R7b-b A), D-4b, D-7, D-8 (`logBook`), the `loading` presets, the `defense-form` props `missingScoreReason` and `confirm`, `SAVE_SHEET_COPY`, and the `saveSheet` complete-sheet rule. The 4 points shown at the gate (A2 rows after a failing check, A2 Return at READY only, no A5 tab list, the maroon A1 stepper) are taken as built.
-- **Still open:** the A3 picker (owner's question in pass 2: the name chips do not scale). Proposal: the overview table is the only picker. Not built; R7b-e A (chips, a select above 8) stays until the owner answers.
+- **A3 picker, closed:** 1 Dec 2026. The owner asked in pass 2 whether the name chips scale. The proposal was the overview table as the only picker. Owner's words: "stay with what is built." R7b-e A stays: name chips, and a select above 8 advisees. No change to `design/screens/A3.md`.
+- **Integrated:** 1 Dec 2026 (R7b.7, `IMPLEMENTATION_PLAN.md` §11.9). One change after the approval, for the owner to check: the A3 overview shows "Last meeting" as a date with no time, because the table cut the TDW 03 column at 1280 px.
 
 ### Notes for UX-P-07 (from Task R1.5, 26 Nov 2026)
 

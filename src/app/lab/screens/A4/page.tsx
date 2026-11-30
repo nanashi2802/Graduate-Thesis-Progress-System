@@ -1,6 +1,5 @@
 // /lab/screens/A4 (Task R7b.4): the real A4 view (src/app/adviser/availability/view.tsx) with mock props and actions.
-// Query: ?state=first-day|requests|slots. R7b-c A: "Publish a slot" opens the 480 px side sheet. The live page keeps
-// its old markup until gate UX-P-07b.
+// Query: ?state=first-day|requests|slots. R7b-c A: "Publish a slot" opens the 480 px side sheet.
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

@@ -3,7 +3,7 @@
 // (Mark Ready), `viewer` (the PDF pane with its signed link) and `upload` (the commit uploader). Reply and Resolve are
 // server actions passed as props. /lab renders this view with mock slots and mock actions.
 // This file composes patterns only and imports nothing from src/server except types (IMPLEMENTATION_PLAN.md §2).
-// R7a-a A (UX-P-07a): only the Student route moves now. A2 and P2 keep `PrWorkspace` until their own gates.
+// R7a-a A (UX-P-07a): each role has its own view. P2 keeps `PrWorkspace` until its gate.
 // Rules: the Student replies and never resolves (BR-05); no edit or delete on a commit (BR-19); locked after Gate 1b (BR-07).
 import type { ReactNode } from "react";
 import { CommitSelector, type CommitEntry } from "@/components/patterns/commit-selector";

@@ -55,6 +55,14 @@ describe("A3 view (R7b.3)", () => {
     expect(out).toContain('href="?student=b"');
   });
 
+  // R7b.7 live check: with the time, the table was wider than its box at 1280 px and cut the TDW 03 column.
+  it("overview: the last meeting is a date with no time; the next meeting keeps its time", () => {
+    const out = html({ ...base, advisees: [advisee("a", { lastMeeting: at(5), nextMeeting: at(12) }), advisee("b")], selected: null });
+    expect(out).toContain("5 Jan 2027");
+    expect(out).not.toContain("5 Jan 2027, 09:00 PHT");
+    expect(out).toContain("12 Jan 2027, 09:00 PHT");
+  });
+
   it("more than 8 advisees: a select in place of the chips (R7b-e fallback)", () => {
     const many = Array.from({ length: 9 }, (_, i) => advisee(String(i)));
     const out = html({ ...base, advisees: many, selected: null });

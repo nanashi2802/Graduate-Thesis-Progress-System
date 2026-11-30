@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). R7b.7 not started; the A3 picker question is open. R7c and R7d not started. |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. R7c and R7d not started. |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -1642,6 +1642,61 @@ IDs: NFR-01, NFR-04, UX-D-15.
 
 **Known limits:** A1 has no "consultation log entries" queue item (the queue data has none; the A3 "Entries to confirm" holds them). A4 slots have no room field (the slot table has no place column, as in R7a). A5 at the Final shows the recorded verdict only: the members' totals are for the verdict seat (R6.9), and the Adviser is not that seat. The A4 answer buttons and the A3 confirm forms sit higher in their rows because of the reserved 2-line message slot (UX-D-16), as on S3. The A3 phase tab of a locked phase is a normal tab with a lock sentence (the `tabs` pattern has no locked tab state). A3 chip links in `/lab` drop the `state` query (the default state shows all advisees).
 
+### 11.8 R7b.7 integrate: plan (1 Dec 2026)
+
+**Status:** built 1 Dec 2026 (§11.9). UX-P-07b is approved (30 Nov 2026), #99 is in `dev` (`5674992`), and the A3 picker stays as built (1 Dec 2026). Estimate: 2 h.
+
+**Branch:** `ui/r7b-integrate` from `origin/dev`. Commit and push only when the owner says so (AGENTS.md §2).
+
+**§4.4 check (done while planning).** Each old data call and server action of the 5 Adviser routes is in the new loader, or the Adviser cannot reach it:
+
+| Screen | Old page | Kept in `page.r7b.tsx` | Dropped, and why |
+| :---- | :---- | :---- | :---- |
+| A1 | `adviserDashboard`, `approveDataGatheringAction`, `ScanUploader` | All, plus `listBookings` (D-7) | — |
+| A2 | `PrWorkspace` reads (now `loadWorkspace`), `endorseGate1a`, `endorseCommit`, `returnToStudent`, the 3 thread actions, `RevisionPanel` | All | `approveFinalAction` (Gate 2): `PrWorkspace` shows it only to a Panel Member |
+| A3 | `listBookings`, `readableMilestones`, `listLogEntries`, `draftLogAction`, `confirmLogAction` | All; `logBook` replaces `listLogEntries` (D-8) | — |
+| A4 | `AvailabilityPage` with consultations: `listSlots`, `listBookings`, `decideBookingAction`, `publishConsultation`, `publishDefense`, `withdrawSlotAction` | All | — |
+| A5 | `DefenseDay`: `defensePage`, `saveSheetAction`, `markHeldAction`, `recordVerdictAction` | `defensePage`, `saveSheetAction`, plus `workspaceFor` (identity) | `markHeldAction` and `recordVerdictAction`: shown only to the verdict seat, and `isVerdictSeat` is false for every non-Panel Member |
+
+P2, P3 and P4 keep `PrWorkspace`, `AvailabilityPage` and `DefenseDay` until R7c (R7b-a A). No old component is deleted (R8).
+
+**Steps:**
+
+| Step | Work | Done when |
+| :---- | :---- | :---- |
+| 1. Start | §1 session start on the new branch. Baseline: `pnpm lint`, `pnpm typecheck`, full `pnpm test`. A §13 row. | The baseline passes |
+| 2. Skeleton test first | Extend the `shell.spec.ts` test "shows the destination skeleton before the server answers" to the Adviser menu items (saved Adviser session). It fails on the old `PageLoading` files only if they have no `data-page`; if it passes at once, record it as a guard. | The test exists |
+| 3. Rename | `git mv` each of the 5 `page.r7b.tsx` to `page.tsx` (over the old file), then `git restore --staged` until the owner says "commit". Update the "Not a route yet" header comment of each file. | No `page.r7b.tsx` is left; `pnpm typecheck` passes |
+| 4. `loading.tsx` | Each of the 5 routes on its preset with `PageLoadingBlocks`: dashboard `advisees`, pr `workspace`, consultations `consultations`, availability `availability`, defense `defense-day`. `submission/[id]` keeps `RecordLoading` (not an R7b screen). | Step 2 passes on the production build |
+| 5. S2 onto the loader (R7b-b A) | `student/pr/[prId]/page.tsx` calls `loadWorkspace` in place of its own `workspaceFor`, `listAttempts`, commit and page parsing. The degree level comes from `ws.identity.degreeLevel` (D-4b), so the `studentTracker` read goes (one read less). Same view props and server actions. The S2 view tests and `workspace-loader.test.ts` cover it; add one loader case for the Student role (no gate open, `postBlock` undefined) first. | The S2 tests pass; S2 live renders as before |
+| 6. Header comments | Remove the "A2 and P2 keep `PrWorkspace`" note in the S2 page and view and in `lab/screens/S2`. | — |
+| 7. Validate (§4.5) | `pnpm lint`, `pnpm typecheck`, full `pnpm test`, `pnpm build`, `pnpm test:e2e` with `E2E_PORT=3100`. | A §13 row |
+| 8. Live check | Production build, saved Adviser session: A1, A2, A3, A4 (and A5 if the dev data has a defense): HTTP 200, no console error, the expected text. One light shot of each that I look at. S2 with the Student session. | Results in §11.9 and §13 |
+| 9. Records | §3 state, the UX-P-07b record (integrated), §11.9 "as built". Then stop for the owner. | The owner has the result |
+
+**Not in this task:** P2, P3, P4 (R7c); deleting `PrWorkspace`, `AvailabilityPage`, `DefenseDay`, `dash.tsx` or the old `EmptyState` (R8); the reviewer notes (`adviseeLimit`, `ADVISING_LABEL`, the unused import in `manuscript.ts`, the one-time email script). The unused import is the old lint warning: remove it only if the owner says so.
+
+**Known limit:** A5 has no live check if the dev data has no defense (as in R6.9 and the R7b preview). `/lab/screens/A5` and the A5 tests cover it.
+
+IDs: UX-P-07b, R7b-a A, R7b-b A, D-4b, FR-REV-13, NFR-01, UX-D-15.
+
+### 11.9 R7b.7 as built (1 Dec 2026)
+
+**Branch:** `ui/r7b-integrate`, from `origin/dev` (`5674992`). Owner's words before the build: "yes, proceed". Committed and pushed 1 Dec 2026 (owner: "commit and push it").
+
+| Step | As built | IDs |
+| :---- | :---- | :---- |
+| Pages | Each `page.r7b.tsx` replaced the `page.tsx` of A1 to A5. The "Not a route yet" and "old markup" comments are gone. | UX-P-07b |
+| `loading.tsx` | A1 `advisees` (label "Loading the advisees"), A2 `workspace`, A3 `consultations`, A4 `availability`, A5 `defense-day`. New test `a-loading.test.ts` (5, failed first). `submission/[id]` keeps `RecordLoading`. | UX-D-15, issue #85 |
+| S2 | `loadWorkspace` replaces its own reads. The degree level comes from `workspaceFor().identity`, so the `studentTracker` read is gone. 3 assertions added to the Student case of `workspace-loader.test.ts` (guards: they passed at once). | R7b-b A, D-4b, NFR-01 |
+| e2e | The skeleton test of `shell.spec.ts` is now one function, used for the Student and the Adviser menu (the Adviser run is a guard). `portals.spec.ts` expects the heading of each role from `roles.ts`: A1 is "Advisees" (`design/screens/A1.md`), not "Dashboard". The first e2e run failed on that one test. | UX-D-15, FR-ACC-02 |
+| A3 fix | **Found in the live check:** at 1280 px the overview table was 1053 px in a 990 px box and cut the TDW 03 column. "Last meeting" now shows the date with no time; the table is 990 px. Test first (failed first). | FR-SCH-05 |
+| §4.4 | As the §11.8 table. Dropped on the Adviser routes only: `approveFinalAction`, `markHeldAction`, `recordVerdictAction`, which the Adviser could never use. P2, P3 and P4 are unchanged. | FR-WFL-07, FR-DEF-07 |
+
+**Live check** (production build, port 3100, saved sessions, 1280 px, light): A1, A2, A3, A4, S1 and S2 HTTP 200, no console error, the expected text. One shot each of A1, A2, A3 (before and after the fix), A4 and S2 that I looked at.
+
+**Known limits:** A5 has no live check (no defense in the dev data); `/lab/screens/A5` and its tests cover it. The A1 queue and the A4 requests are empty in the dev data, so no live row action was seen. The A3 overview table scrolls sideways at 800 px (822 px in 750 px). The A2 composer of the Adviser says "Upload a commit first." when no commit exists, as the old page did; the Adviser cannot upload one.
+
 ### R7b.0 Brief for R7b (new session)
 
 Read this before you start R7b. It holds what the R7a sessions learned.
@@ -1767,6 +1822,7 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 30 Nov 2026 | R7a.11 (navigation quick fix) | Uncommitted (`ui/r7-student`, on `428f7a6`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 111 files, 1296 tests).** The 7 `staysOnCurrentPage` tests failed first. | **Pass (36, `E2E_PORT=3100` on the production build)**, 4 new in `shell.spec.ts`. A first run had 35: an edit had cut the C4 confirm-dialog test; it is restored and the full run is repeated. The current-page and drawer tests failed first on the old build; the C4 query test is a guard. The skeleton test fails with the prefetches blocked (checked by a script). | Pass | No shots (no look changed). Measurements on the production build: §11.6. | Not run (no color token changed) | Not run (no control changed; Ctrl and middle click are in the e2e tests) | Not run | Not run (package not approved) | Step 3 not needed for the sidebar. The drawer change in `nav-drawer.tsx` is the owner's choice (UX-D-17). |
 | 30 Nov 2026 | Baseline R7b (§1 step 5) | `4b06ee1` (`ui/r7-adviser`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 111 files, 1296 tests) | Not run | Not run | — | — | — | — | — | Before any R7b change. PR #81 still open. The runner was not started. |
 | 30 Nov 2026 | R7b preview (R7b.1 to R7b.6) | Uncommitted (`ui/r7-adviser`, on `4b06ee1`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 117 files, 1340 tests).** Failed first: D-4b (2), D-7 (2), D-8 (2), the loader (module missing), and each view test file (A1 to A5, module missing). 3 test checks were too loose or wrong and were corrected (button class variants, the empty-log caption, the overview links); no view change came from them. | Pass (54, `E2E_PORT=3100` on the production build) | Pass | No batch. Text check of 20 `/lab/screens/A*` states on the dev server: HTTP 200, the expected text, no error text (1 miss was the React `<!-- -->` marker, checked by hand). The 5 `page.r7b.tsx` loaders rendered through a temporary route with the saved Adviser session (A1, A2, A3, A4: HTTP 200, the expected title; A5: no defense in the dev data); the temporary route is deleted. One shot of A1, A2, A3 (one and all), A4 (and the open sheet), A5 (open and Final) that I looked at: it found the A3 overview action column cut off at the table edge and a maroon selected chip (fixed: the name is the link; the chip is neutral). | Not run (no color token changed) | Pass (Playwright on `/lab`): A1 queue order and rings; A2 Return opens the composer, Escape closes it and focus returns, the gate dialog opens on Cancel and Escape returns focus; A3 tabs arrows, End; A4 sheet focus trap, Escape returns focus to "Publish a slot"; A5 score stepper arrows, the ring on the whole stepper (R6). | Not run | Not run (package not approved) | §11.7. The live Adviser pages keep their old markup. |
+| 1 Dec 2026 | R7b.7 (integrate) | This commit (`ui/r7b-integrate`, on `5674992`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run on the final code: 121 files, 1375 tests). Baseline before the change: 120 files, 1369 tests. | Pass (58, `E2E_PORT=3100` on the production build). The first run had 1 failure: the old "Dashboard" heading for the Adviser. | Pass (inside `test:e2e`) | No batch. Live check: §11.9. | Not run (no color token changed) | Not run again on the live pages (the R7b `/lab` walk covers the same controls) | Not run | Not run (package not approved) | The A3 table overflow at 1280 px was found and fixed. |
 
 ---
 

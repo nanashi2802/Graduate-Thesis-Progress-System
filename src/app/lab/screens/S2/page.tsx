@@ -1,6 +1,6 @@
 // /lab/screens/S2 (Task R7a.3): the real S2 view (src/app/student/pr/[prId]/view.tsx) with mock slots and data.
-// Query: ?state=first-day|working|ready|returned|locked, ?pdf=error, ?commit=n, ?page=n. R7a-a A: A2 and P2 stay on
-// PrWorkspace. The live page keeps its old markup until gate UX-P-07a.
+// Query: ?state=first-day|working|ready|returned|locked, ?pdf=error, ?commit=n, ?page=n. R7a-a A: P2 stays on
+// PrWorkspace until its gate.
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
