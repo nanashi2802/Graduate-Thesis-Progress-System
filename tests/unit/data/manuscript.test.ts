@@ -296,8 +296,30 @@ describe("workspaceFor identity (R5.9)", () => {
     const [student] = await db.select().from(s.appUser).where(eq(s.appUser.id, t.student.id));
     for (const who of [t.student, t.adviser, t.member]) {
       const ws = await workspaceFor(as(who), t.pr.id);
-      expect(ws.identity).toEqual({ title: "Edge scheduling for campus networks", studentName: student!.fullName });
+      expect(ws.identity).toMatchObject({ title: "Edge scheduling for campus networks", studentName: student!.fullName });
     }
+  });
+
+  // R7b D-4b (UX-P-07b, UX-030): A2 (and P2 in R7c) name the degree level and the committee in the identity line.
+  it("gives the degree level and the committee of the milestone, with no declined member (D-4b)", async () => {
+    const t = await setup();
+    await giveAccess(t);
+    const declined = await makeUser(db, "panel_member");
+    await db.insert(s.committeeMember).values({ committeeId: t.committee.id, memberUserId: declined.id, status: "declined" });
+    await db.update(s.committeeMember).set({ designation: "lead_panel_member" }).where(eq(s.committeeMember.memberUserId, t.member.id));
+    const [member] = await db.select().from(s.appUser).where(eq(s.appUser.id, t.member.id));
+    for (const who of [t.student, t.adviser, t.member]) {
+      const ws = await workspaceFor(as(who), t.pr.id);
+      expect(ws.identity.degreeLevel).toBe("masters");
+      expect(ws.identity.committee).toEqual([{ name: member!.fullName, designation: "lead_panel_member" }]);
+    }
+  });
+
+  it("gives an empty committee before the committee is set (D-4b)", async () => {
+    const t = await makeThesisChain(db);
+    const ws = await workspaceFor(as(t.adviser), t.pr.id);
+    expect(ws.identity.committee).toEqual([]);
+    expect(ws.identity.degreeLevel).toBe("masters");
   });
 
   it("gives a null title when the record has none", async () => {

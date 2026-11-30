@@ -48,6 +48,17 @@ describe("defense form (R6.3)", () => {
     }
   });
 
+  // UX-P-07b feedback (owner): no save while an indicator has no score. Opt-in, so P4 keeps its form until UX-P-07c.
+  it("missingScoreReason: Save is blocked while a score is empty, and open when every score is set (BR-18)", () => {
+    const reason = "Enter a score for each indicator.";
+    const empty = render("edit", { missingScoreReason: reason, rows: rows.map((r, i) => (i === 0 ? { ...r, score: null } : { ...r, score: 1 })) });
+    expect(empty).toMatch(/aria-disabled="true"[^>]*>[^<]*Save my evaluation/);
+    expect(empty).toContain(reason);
+    const full = render("edit", { missingScoreReason: reason, rows: rows.map((r) => ({ ...r, score: 1 })) });
+    expect(full).not.toContain(reason);
+    expect(render("edit", { rows: rows.map((r) => ({ ...r, score: null })) })).not.toContain(reason);
+  });
+
   it("does not show the paper line before a save (BR-01: it shows once, after the save)", () => {
     expect(render("edit")).not.toContain(SAVED_LINE);
     expect(SAVED_LINE).toBe("Saved. Sign the paper sheet.");

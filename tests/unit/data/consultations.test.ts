@@ -10,6 +10,7 @@ import {
   listBookings,
   listLogEntries,
   listSlots,
+  logBook,
   publishSlots,
   requestBooking,
   setLogTopic,
@@ -231,6 +232,33 @@ describe("consultation log (FR-SCH-05, FR-SCH-06, BR-16)", () => {
     await expect(listLogEntries(as(member), t.milestone.id)).rejects.toBeInstanceOf(AccessDeniedError);
     const stranger = await makeUser(db, "student");
     await expect(listLogEntries(as(stranger), t.milestone.id)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+// R7b D-8 (UX-P-07b, FR-SCH-05, FR-SCH-06): the A3 log read gives the phase (milestone) of the entries, the Student
+// name and the TDW 03 state in one read for each milestone. Read only, with the access check of `listLogEntries`.
+describe("logBook (R7b D-8)", () => {
+  it("gives the phase, the Student name, the entries and the TDW 03 state of the milestone", async () => {
+    const t = await setup();
+    const [slotId] = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds;
+    const { bookingId } = await requestBooking(as(t.student), { slotId: slotId! }, NOW);
+    await decideBooking(as(t.adviser), bookingId, "confirm");
+    await draftLogEntry(as(t.adviser), bookingId, {}, at(3));
+    const [student] = await db.select().from(s.appUser).where(eq(s.appUser.id, t.student.id));
+    const before = await logBook(as(t.adviser), t.milestone.id);
+    expect(before).toMatchObject({ milestoneId: t.milestone.id, thesisId: t.thesis.id, milestoneCode: "proposal", studentName: student!.fullName });
+    expect(before.entries).toHaveLength(1);
+    expect(before.tdw03).toMatchObject({ state: "not_started", requiredItemId: expect.any(String) });
+    await db.insert(s.documentRecord).values({ milestoneInstanceId: t.milestone.id, templateRequiredItemId: before.tdw03!.requiredItemId, formCode: "TDW_03", state: "locked_as_submitted" });
+    expect((await logBook(as(t.adviser), t.milestone.id)).tdw03!.state).toBe("locked_as_submitted");
+  });
+
+  it("refuses a Panel Member and another thesis's Adviser before any read (NFR-01)", async () => {
+    const t = await setup();
+    const other = await setup();
+    const member = await makeUser(db, "panel_member");
+    await expect(logBook(as(member), t.milestone.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(logBook(as(other.adviser), t.milestone.id)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   actionTakenWarnings,
   checkComment,
   checkScores,
+  checkSheetComplete,
   checkSheetEdit,
   evaluationFormFor,
   resultsVisible,
@@ -152,6 +153,7 @@ export type SheetInput = {
  * FR-DEF-05, FR-DEF-06, INV-14, BR-10: an evaluator saves their own sheet from the scheduled start until
  * the Coordinator verifies it. A mismatch reopens the sheet. TDW 08 and TDW 13 take scores that match the
  * rubric of the milestone template (INV-25). TDW 10 takes comments only. No grade equivalent (BR-15).
+ * UX-P-07b: the sheet must be complete (`checkSheetComplete`).
  */
 export async function saveSheet(
   ctx: DataContext,
@@ -185,6 +187,9 @@ export async function saveSheet(
     .where(eq(rubricIndicator.templateVersionId, mctx.milestone.templateVersionId));
   const scores = checkScores(form, rubric, input.scores);
   if (!scores.ok) throw new InputProblem(scores.reason);
+  // UX-P-07b (owner): no incomplete sheet: an Action Taken, and a score for every rubric line on TDW 08 and TDW 13.
+  const complete = checkSheetComplete(form, rubric, input.scores, input.actionTaken);
+  if (!complete.ok) throw new InputProblem(complete.reason);
   for (const c of input.comments) {
     const d = checkComment(form, c.section);
     if (!d.ok) throw new InputProblem(d.reason);

@@ -18,6 +18,16 @@ export type ConfirmKind =
 
 export type ConfirmCopy = { title: string; body: string; confirmLabel: string };
 
+/**
+ * UX-P-07b option A (owner, 30 Nov 2026): the A5 sheet asks once more before the save. The save does not lock the
+ * sheet: the member edits it until the Coordinator verifies it (FR-DEF-06, INV-14), so the text says so.
+ */
+export const SAVE_SHEET_COPY: ConfirmCopy = {
+  title: "Save your evaluation?",
+  body: "You can change it until the Coordinator verifies it. Then sign the paper sheet.",
+  confirmLabel: "Save",
+};
+
 /** The Gate 1b label for every endorser, on the gate button and on the confirm button (UX-P-05, option A). */
 export const GATE1B_LABEL = "Endorse and lock manuscript";
 

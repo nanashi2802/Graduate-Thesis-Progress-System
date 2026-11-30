@@ -4,6 +4,7 @@ import {
   checkComment,
   checkRubricWeights,
   checkScores,
+  checkSheetComplete,
   checkSheetEdit,
   evaluationFormFor,
   expectedEvaluators,
@@ -181,5 +182,21 @@ describe("Action Taken against the verdict (FR-DEF-07, BR-17)", () => {
   });
   it("gives no warning before the verdict", () => {
     expect(actionTakenWarnings(null, sheets)).toEqual([]);
+  });
+});
+
+// UX-P-07b (owner, 30 Nov 2026): a sheet is saved only when it is complete: an Action Taken, and on TDW 08 and TDW 13
+// a score for every rubric line. The Coordinator cannot verify a sheet with no Action Taken (`verifySheet`).
+describe("checkSheetComplete (UX-P-07b)", () => {
+  const all = RUBRIC.map((i) => ({ indicatorId: i.id, score: 0 }));
+  it("needs the Action Taken on every form", () => {
+    expect(checkSheetComplete("TDW_08", RUBRIC, all, null)).toEqual({ ok: false, code: "no_action_taken", reason: "Choose the Action Taken first." });
+    expect(checkSheetComplete("TDW_10", RUBRIC, [], null)).toMatchObject({ ok: false, code: "no_action_taken" });
+    expect(checkSheetComplete("TDW_10", RUBRIC, [], "approved")).toEqual({ ok: true });
+  });
+  it("needs a score for every rubric line on TDW 08 and TDW 13 (0 is a score)", () => {
+    expect(checkSheetComplete("TDW_08", RUBRIC, all, "approved")).toEqual({ ok: true });
+    expect(checkSheetComplete("TDW_13", RUBRIC, all.slice(1), "approved")).toEqual({ ok: false, code: "missing_score", reason: "Enter a score for each indicator." });
+    expect(checkSheetComplete("TDW_08", RUBRIC, [], "approved")).toMatchObject({ ok: false, code: "missing_score" });
   });
 });

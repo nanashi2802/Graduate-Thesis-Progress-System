@@ -3,7 +3,7 @@
 // The browser sends the bytes straight to storage (NFR-12). The server never gets them.
 // Context C (Defense Day, FR-REV-12) comes with P3-E02.
 import "server-only";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, ne } from "drizzle-orm";
 import { uploadProblem } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
@@ -30,6 +30,7 @@ import {
   type UserRole,
 } from "./schema";
 import { requireManuscriptRead, requireThesisRead } from "./scope";
+import { committeeKindFor } from "@/server/domain/committee";
 
 type Tx = DataContext["db"];
 type Context = "iteration" | "committee_review" | "defense_day";
@@ -452,10 +453,25 @@ export async function workspaceFor(ctx: DataContext, prId: string) {
   const view = await submissionFor(ctx, milestoneId);
   const threads = await listThreads(ctx, milestoneId);
   const [row] = await ctx.db
-    .select({ title: thesisInstance.title, studentName: appUser.fullName })
+    .select({ title: thesisInstance.title, studentName: appUser.fullName, degreeLevel: thesisInstance.degreeLevel })
     .from(thesisInstance)
     .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
     .where(eq(thesisInstance.id, milestone.thesisInstanceId));
   if (!row) throw new InputProblem("The thesis of this manuscript was not found.");
-  return { milestone, ...view, threads, identity: { title: row.title, studentName: row.studentName } };
+  // R7b D-4b (UX-P-07b, UX-030): the committee of this milestone (Evaluation Committee at Milestones 1 and 2, Final
+  // Panel at Milestone 3, FR-CMT-01), with no declined member. Read only, after the same access checks.
+  const kind = committeeKindFor(milestone.milestoneCode) ?? "evaluation_committee";
+  const committeeRows = await ctx.db
+    .select({ name: appUser.fullName, designation: committeeMember.designation })
+    .from(committeeMember)
+    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
+    .where(and(eq(committee.thesisInstanceId, milestone.thesisInstanceId), eq(committee.kind, kind), ne(committeeMember.status, "declined")))
+    .orderBy(asc(appUser.fullName));
+  return {
+    milestone,
+    ...view,
+    threads,
+    identity: { title: row.title, studentName: row.studentName, degreeLevel: row.degreeLevel, committee: committeeRows },
+  };
 }

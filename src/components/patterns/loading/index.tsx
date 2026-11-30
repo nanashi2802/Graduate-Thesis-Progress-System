@@ -242,6 +242,8 @@ export function LoadingBlocks({ rows = 4, label = "Loading", shape = "rows", eff
 }
 
 // R7a (UX-D-15): one preset for each Student screen, from the shapes above. S2 uses "workspace", PROCESS "process".
+// R7b (UX-P-07b): the Adviser presets "advisees" (A1), "consultations" (A3), "availability" (A4) and "defense-day" (A5).
+// A2 uses "workspace".
 export type PageKind =
   | "dashboard"
   | "queue"
@@ -255,7 +257,11 @@ export type PageKind =
   | "documents"
   | "schedule"
   | "results"
-  | "clearance";
+  | "clearance"
+  | "advisees"
+  | "consultations"
+  | "availability"
+  | "defense-day";
 
 /** The fallback of a `loading.tsx`, by screen kind. One busy region with one hidden text. */
 export function PageLoadingBlocks({ kind = "queue", label = "Loading the page", effect = "pulse" }: { kind?: PageKind; label?: string; effect?: LoadingEffect }) {
@@ -273,6 +279,10 @@ export function PageLoadingBlocks({ kind = "queue", label = "Loading the page", 
     schedule: [{ shape: "slots", rows: 3 }, { shape: "rows", rows: 3 }],
     results: [{ shape: "docket", rows: 1 }, { shape: "rows", rows: 3 }, { shape: "tasks", rows: 2 }],
     clearance: [{ shape: "tasks", rows: 7 }],
+    advisees: [{ shape: "rows", rows: 3 }, { shape: "list", rows: 3 }],
+    consultations: [{ shape: "rows", rows: 4 }, { shape: "cards", rows: 1 }],
+    availability: [{ shape: "rows", rows: 2 }, { shape: "slots", rows: 3 }],
+    "defense-day": [{ shape: "defense", rows: 1 }],
   };
   return (
     <div aria-busy="true" data-page={kind} className="flex flex-col gap-6">

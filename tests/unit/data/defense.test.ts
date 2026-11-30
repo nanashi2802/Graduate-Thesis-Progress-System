@@ -192,6 +192,10 @@ describe("sheets (FR-DEF-05, FR-DEF-06, INV-14, BR-10, BR-15)", () => {
     const bad = { ...input, scores: [{ indicatorId: input.scores[0]!.indicatorId, score: 999 }] };
     await expect(saveSheet(as(w.lead), w.attempt.id, bad, new Date())).rejects.toThrow(/0 to the weight/);
     await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, comments: [{ section: "chapter_1" as never, body: "x" }] }, new Date())).rejects.toThrow();
+    // UX-P-07b (owner): an incomplete sheet is refused, and nothing is written.
+    await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, actionTaken: null }, new Date())).rejects.toThrow(/Choose the Action Taken first/);
+    await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, scores: input.scores.slice(1) }, new Date())).rejects.toThrow(/score for each indicator/);
+    expect(await db.select().from(s.evaluationEntry).where(eq(s.evaluationEntry.defenseAttemptId, w.attempt.id))).toHaveLength(0);
     const saved = await saveSheet(as(w.lead), w.attempt.id, input, new Date());
     expect(saved.total).toBe(100);
     // A second save replaces the first.

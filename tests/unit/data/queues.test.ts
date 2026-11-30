@@ -93,6 +93,29 @@ describe("adviserDashboard (A1)", () => {
     expect((await adviserDashboard(adviser())).advisees[0]).toMatchObject({ prId, attemptId: att!.id });
   });
 
+  // R7b D-7 (UX-P-07b): the two facts of each A1 advisee row. Read only, in the same Adviser-only read.
+  it("counts the open threads of the current milestone, and gives the defense date once it is set (D-7)", async () => {
+    const { commitId } = await readyCommit();
+    const post = (state: "OPEN" | "RESOLVED") =>
+      db.insert(s.critiqueThread).values({ commitId, authorUserId: seed.adviser.id, authorRole: "adviser", context: "iteration", body: "Fix Table 4.", state, resolvedAt: state === "RESOLVED" ? new Date() : null });
+    await post("OPEN");
+    await post("OPEN");
+    await post("RESOLVED");
+    const before = (await adviserDashboard(adviser())).advisees[0]!;
+    expect(before.openComments).toBe(2);
+    expect(before.defenseDate).toBeNull();
+    const start = new Date("2026-12-01T01:00:00Z");
+    await setStatus("DEFENSE_SCHEDULED");
+    await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "scheduled", scheduledStartAt: start });
+    expect((await adviserDashboard(adviser())).advisees[0]!.defenseDate).toEqual(start);
+  });
+
+  it("gives 0 open comments when the milestone has no manuscript yet (D-7)", async () => {
+    const row = (await adviserDashboard(adviser())).advisees[0]!;
+    expect(row.openComments).toBe(0);
+    expect(row.defenseDate).toBeNull();
+  });
+
   it("flags a Student past the target date as information only (FR-TRK-06, BR-17)", async () => {
     await setStatus("DRAFT", { targetDate: "2026-11-01" });
     const d = await adviserDashboard(adviser(), new Date("2026-11-20T00:00:00Z"));

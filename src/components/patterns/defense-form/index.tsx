@@ -9,6 +9,8 @@
 import { NumberField } from "@base-ui/react/number-field";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
+import { ConfirmDialog } from "@/components/patterns/dialog";
+import type { ConfirmCopy } from "@/components/patterns/dialog/copy";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { Glyph } from "@/components/patterns/glyphs";
 import { cn } from "@/lib/utils";
@@ -30,6 +32,13 @@ export type DefenseFormProps = {
   onSave: (data: FormData) => Promise<{ ok: boolean; error?: string }>;
   /** Why Save is blocked (BR-18, SITEMAP §9 words). */
   blockedReason?: string;
+  /**
+   * UX-P-07b feedback (owner): when set, Save is blocked with this reason while any score is empty. It follows the
+   * steppers live. `blockedReason` wins. Leave it out to allow a partial sheet (P4 until UX-P-07c).
+   */
+  missingScoreReason?: string;
+  /** UX-P-07b option A: Save opens this confirm first, and the save runs after the confirm. Leave it out to save at once. */
+  confirm?: ConfirmCopy;
   submitLabel?: string;
   /** The form name, for example "TDW 08 Proposal evaluation". */
   legend?: string;
@@ -46,14 +55,17 @@ const FOCUS_WITHIN =
 const STEP_BUTTON =
   "inline-flex size-12 shrink-0 items-center justify-center bg-card text-lg text-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:text-muted-foreground";
 
-export function DefenseForm({ rows, mode, onSave, blockedReason, submitLabel = "Save my evaluation", legend = "Evaluation", children }: DefenseFormProps) {
+export function DefenseForm({ rows, mode, onSave, blockedReason, missingScoreReason, confirm, submitLabel = "Save my evaluation", legend = "Evaluation", children }: DefenseFormProps) {
   const formId = useId();
   const [scores, setScores] = useState<Record<string, number | null>>(() => Object.fromEntries(rows.map((r) => [r.id, r.score])));
   const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
   const [pending, start] = useTransition();
+  // UX-P-07b option A: the form data waits here while the save confirm is open.
+  const [held, setHeld] = useState<FormData | null>(null);
   const max = rows.reduce((sum, r) => sum + r.weight, 0);
   const current = rows.map((r) => ({ ...r, score: scores[r.id] ?? null }));
   const readOnly = mode !== "edit";
+  const block = blockedReason ?? (missingScoreReason !== undefined && current.some((r) => r.score === null) ? missingScoreReason : undefined);
 
   const total = (
     <p data-slot="sheet-total" className="flex items-baseline gap-2 text-base text-foreground">
@@ -110,8 +122,9 @@ export function DefenseForm({ rows, mode, onSave, blockedReason, submitLabel = "
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (pending || blockedReason !== undefined) return;
-        save(new FormData(e.currentTarget));
+        if (pending || block !== undefined) return;
+        if (confirm) setHeld(new FormData(e.currentTarget));
+        else save(new FormData(e.currentTarget));
       }}
     >
       <fieldset className="flex flex-col gap-2">
@@ -156,8 +169,8 @@ export function DefenseForm({ rows, mode, onSave, blockedReason, submitLabel = "
       {total}
       {children}
       <div className="flex flex-col gap-1">
-        {blockedReason !== undefined ? (
-          <BlockedAction type="submit" size="defense" reason={blockedReason}>
+        {block !== undefined ? (
+          <BlockedAction type="submit" size="defense" reason={block}>
             {submitLabel}
           </BlockedAction>
         ) : (
@@ -165,6 +178,20 @@ export function DefenseForm({ rows, mode, onSave, blockedReason, submitLabel = "
         )}
         <FormFeedback state={state} id={formId} lines={2} />
       </div>
+      {confirm ? (
+        <ConfirmDialog
+          {...confirm}
+          open={held !== null}
+          onOpenChange={(o) => !o && setHeld(null)}
+          onConfirm={async () => {
+            if (!held) return;
+            const res = await onSave(held).catch(() => ({ ok: false, error: NOT_SAVED }));
+            if (!res.ok) return { error: res.error ?? NOT_SAVED };
+            setHeld(null);
+            setState({ status: "done", message: SAVED_LINE });
+          }}
+        />
+      ) : null}
     </form>
   );
 }
