@@ -43,9 +43,13 @@ describe("complianceChecklist (FR-DOC-08, INV-13)", () => {
     expect(checklistComplete("pre_final", { ...full, officialReceipt: undefined })).toBe(false);
   });
 
-  it("counts a locked or verified scan as submitted, but not a returned or missing scan (BR-12, D-28)", () => {
+  it("counts a locked, verified or returned scan as submitted, but not a missing scan (BR-12, D-28)", () => {
     expect(checklistComplete("proposal", { ...full, documents: { ...full.documents, "TDW 07": "verified" } })).toBe(true);
-    expect(checklistComplete("proposal", { ...full, documents: { ...full.documents, "TDW 07": "returned" } })).toBe(false);
+    // BR-12: a Returned document does not stop a defense, so it still counts for the date confirmation.
+    for (const form of ["TDW 03", "TDW 07"]) {
+      expect(checklistComplete("proposal", { ...full, documents: { ...full.documents, [form]: "returned" } })).toBe(true);
+    }
+    expect(checklistComplete("pre_final", { ...full, documents: { ...full.documents, "TDW 09": "returned" } })).toBe(true);
     expect(checklistComplete("proposal", { ...full, documents: { ...full.documents, "TDW 07": "scan_uploaded" } })).toBe(false);
     expect(checklistComplete("pre_final", { ...full, documents: { ...full.documents, "TDW 09": undefined } })).toBe(false);
   });
