@@ -35,3 +35,6 @@ design/avatars/work/
 
 # Screenshots of the UI/UX retrofit (docs/ui-ux-audit/)
 ui-shots/
+
+# Local design review output (impeccable skill)
+.impeccable/
