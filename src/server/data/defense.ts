@@ -8,6 +8,7 @@ import {
   actionTakenWarnings,
   checkComment,
   checkScores,
+  checkSheetComplete,
   checkSheetEdit,
   evaluationFormFor,
   resultsVisible,
@@ -26,6 +27,7 @@ import { expectedEvaluatorsFor, loadMilestoneContext, type MilestoneContext } fr
 import { emitSafely } from "./recipients";
 import { checkTransition, disapproveToDraft, openMilestone, transitionMilestone } from "./milestones";
 import {
+  appUser,
   committeeMember,
   defenseAttempt,
   evaluationComment,
@@ -151,6 +153,7 @@ export type SheetInput = {
  * FR-DEF-05, FR-DEF-06, INV-14, BR-10: an evaluator saves their own sheet from the scheduled start until
  * the Coordinator verifies it. A mismatch reopens the sheet. TDW 08 and TDW 13 take scores that match the
  * rubric of the milestone template (INV-25). TDW 10 takes comments only. No grade equivalent (BR-15).
+ * UX-P-07b: the sheet must be complete (`checkSheetComplete`).
  */
 export async function saveSheet(
   ctx: DataContext,
@@ -184,6 +187,9 @@ export async function saveSheet(
     .where(eq(rubricIndicator.templateVersionId, mctx.milestone.templateVersionId));
   const scores = checkScores(form, rubric, input.scores);
   if (!scores.ok) throw new InputProblem(scores.reason);
+  // UX-P-07b (owner): no incomplete sheet: an Action Taken, and a score for every rubric line on TDW 08 and TDW 13.
+  const complete = checkSheetComplete(form, rubric, input.scores, input.actionTaken);
+  if (!complete.ok) throw new InputProblem(complete.reason);
   for (const c of input.comments) {
     const d = checkComment(form, c.section);
     if (!d.ok) throw new InputProblem(d.reason);
@@ -495,9 +501,13 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
     if (!d.ok) heldBlock = d.reason;
   }
   const sheets = await ctx.db.select().from(evaluationEntry).where(eq(evaluationEntry.defenseAttemptId, attempt.id));
-  const [pr] = await ctx.db.select({ id: submissionPr.id }).from(submissionPr).where(eq(submissionPr.milestoneInstanceId, mctx.milestone.id));
   // BR-11: a Student sees the verdict only when every expected sheet is verified, as in `listAttempts`.
   const hideVerdict = ctx.actor.role === "student" && !resultsVisible(expected, sheets);
+  // R6.9 (FR-DEF-07, BR-17): the verdict panel lists each expected member. R7a D-1 (FR-DEF-11, UX-P-07a): the Student
+  // of this thesis (checked by loadAttempt) reads the same rows on S5, only with the results (BR-11).
+  const membersShown = verdictSeat || (ctx.actor.role === "student" && !hideVerdict);
+  const members = membersShown ? await verdictMembers(ctx.db, mctx, expected, sheets, attempt.verdict) : [];
+  const [pr] = await ctx.db.select({ id: submissionPr.id }).from(submissionPr).where(eq(submissionPr.milestoneInstanceId, mctx.milestone.id));
   return {
     attempt: hideVerdict ? { ...attempt, verdict: null, verdictByUserId: null, verdictAt: null } : attempt,
     milestone: { id: mctx.milestone.id, code: mctx.code, status: mctx.milestone.status },
@@ -521,7 +531,54 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
     warnings: verdictSeat ? actionTakenWarnings(attempt.verdict, sheets) : [],
     sheetsSaved: sheets.length,
     sheetsExpected: expected.length,
+    /** The verdict seat (R6.9), and the Student after every sheet is verified (R7a D-1, BR-11): each expected member with the total (plain sum, BR-15) and Action Taken. */
+    members,
   };
+}
+
+const DESIGNATION = { lead_panel_member: "Lead Panel Member", panel_chair: "Panel Chair", none: "Panel Member" } as const;
+
+export type VerdictMemberRow = {
+  userId: string;
+  name: string;
+  designation: string;
+  /** null: no sheet saved yet (a flag on the screen, never a block: BR-17). */
+  total: number | null;
+  actionTaken: Verdict | null;
+  /** FR-DEF-07: the Action Taken differs from the recorded verdict. */
+  differs: boolean;
+};
+
+async function verdictMembers(
+  db: DataContext["db"],
+  mctx: MilestoneContext,
+  expected: string[],
+  sheets: (typeof evaluationEntry.$inferSelect)[],
+  verdict: Verdict | null,
+): Promise<VerdictMemberRow[]> {
+  if (expected.length === 0) return [];
+  const users = await db.select({ id: appUser.id, name: appUser.fullName }).from(appUser).where(inArray(appUser.id, expected));
+  const seats = mctx.committeeId
+    ? await db
+        .select({ userId: committeeMember.memberUserId, designation: committeeMember.designation })
+        .from(committeeMember)
+        .where(and(eq(committeeMember.committeeId, mctx.committeeId), inArray(committeeMember.memberUserId, expected)))
+    : [];
+  const ids = sheets.map((e) => e.id);
+  const scores = ids.length ? await db.select().from(evaluationScore).where(inArray(evaluationScore.evaluationEntryId, ids)) : [];
+  return expected.map((userId) => {
+    const entry = sheets.find((e) => e.memberUserId === userId);
+    const mine = entry ? scores.filter((x) => x.evaluationEntryId === entry.id).map((x) => ({ indicatorId: x.rubricIndicatorId, score: Number(x.score) })) : [];
+    const actionTaken = entry?.actionTaken ?? null;
+    return {
+      userId,
+      name: users.find((u) => u.id === userId)?.name ?? "Unknown member",
+      designation: userId === mctx.thesis.adviserUserId ? "Adviser" : DESIGNATION[seats.find((x) => x.userId === userId)?.designation ?? "none"],
+      total: mine.length ? rubricTotal(mine) : null,
+      actionTaken,
+      differs: verdict !== null && actionTaken !== null && actionTaken !== verdict,
+    };
+  });
 }
 
 // ---- Read ----

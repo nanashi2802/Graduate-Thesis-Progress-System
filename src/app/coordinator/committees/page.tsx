@@ -1,6 +1,7 @@
 // `/coordinator/committees` (C3): the appointment board (FR-CMT-01 to FR-CMT-04, BR-18).
 // Pick a Student, then work on the Evaluation Committee (Milestone 1) and the Final Panel (Milestone 3).
 import Link from "next/link";
+import { FlagBanner } from "@/components/banners";
 import { EmptyState } from "@/components/empty-state";
 import { milestoneStatusView } from "@/components/status";
 import { appointmentBoard, type AppointmentBoard } from "@/server/data/committees";
@@ -25,13 +26,13 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/com
   const selected = students.find((s) => s.thesisId === (Array.isArray(param) ? param[0] : param));
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-12 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex flex-col gap-12">
       <PageHeader
         title="Committees"
         detail="Propose Panel Members, record their answers, link the signed paper and mark the committee Appointed. The paper is the record (BR-01)."
       />
       {selected ? <Board student={selected} board={await appointmentBoard(ctx, selected.thesisId)} ctx={ctx} /> : <StudentPicker students={students} />}
-    </main>
+    </div>
   );
 }
 
@@ -62,7 +63,7 @@ function StudentPicker({ students }: { students: StudentRow[] }) {
                     <td className={td}>{s.adviserName}</td>
                     <td className={td}>{current ? `${MILESTONE_LABEL[current.code] ?? current.code} · ${milestoneStatusView(current.status, current.code as MilestoneCode).label}` : "None"}</td>
                     <td className={td}>
-                      <Link className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`/coordinator/committees?thesis=${s.thesisId}`}>
+                      <Link className="text-sm font-medium text-link underline-offset-4 hover:underline" href={`/coordinator/committees?thesis=${s.thesisId}`}>
                         Open the board<span className="sr-only"> of {s.studentName}</span>
                       </Link>
                     </td>
@@ -88,11 +89,16 @@ async function Board({ student, board, ctx }: { student: StudentRow; board: Appo
   return (
     <>
       <p className="text-sm">
-        <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/coordinator/committees">
+        <Link className="font-medium text-link underline-offset-4 hover:underline" href="/coordinator/committees">
           All Students
         </Link>
         <span className="text-muted-foreground"> / {student.studentName} · Adviser {student.adviserName}</span>
       </p>
+      {board.adviser.adviseeLimitFlag ? (
+        <FlagBanner>
+          {board.adviser.fullName} advises {board.adviser.activeAdvisees} active Students. This is over the advisee limit. This is information only (BR-17).
+        </FlagBanner>
+      ) : null}
       {sections.length === 0 ? (
         <EmptyState title="No milestone needs a committee yet." detail="The Evaluation Committee opens at Milestone 1." />
       ) : null}

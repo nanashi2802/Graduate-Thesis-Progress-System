@@ -15,7 +15,7 @@ import { AccessDeniedError, type DataContext } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
 import { threadPostBlock, workspaceFor } from "@/server/data/manuscript";
-import { checkTransition, gate1bBlock, gate2Block } from "@/server/data/milestones";
+import { checkTransition, gate1bBlock, gate1bLocksOnEndorse, gate2Block } from "@/server/data/milestones";
 import { listAttempts } from "@/server/data/defense";
 
 const MILESTONE_NAME = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" } as const;
@@ -25,7 +25,7 @@ const ROLE_LABEL = { student: "Student", adviser: "Adviser", panel_member: "Pane
 
 const when = (d: Date) => d.toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
 
-export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; prId: string; commit?: string }) {
+export async function PrWorkspace({ portal, prId, commit, page }: { portal: UserRole; prId: string; commit?: string; page?: string }) {
   const state = await getRoleState(portal);
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx: DataContext = { db: getDb(), actor: state.actor };
@@ -46,12 +46,16 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
         />
       );
     }
-    if (e instanceof InputProblem) return <main className="mx-auto max-w-[960px] px-4 py-8"><EmptyState title="This manuscript was not found." detail="Go back to your dashboard and open it from there." /></main>;
+    if (e instanceof InputProblem) return <div className="mx-auto max-w-[960px]"><EmptyState title="This manuscript was not found." detail="Go back to your dashboard and open it from there." /></div>;
     throw e;
   }
-  const { milestone, commits, pr, locked, threads } = ws;
+  const { milestone, commits, pr, locked, threads, identity } = ws;
+  // R5.9 (UX-P-05): the gate dialogs name the Student. The header identity line comes with the R7 screens (R5-e A).
+  const student = identity.studentName;
   const newest = commits.at(-1) ?? null;
   const selected = commits.find((c) => String(c.ordinal) === commit) ?? newest;
+  // FR-REV-04, D-26: `?page=` comes from the page link of a thread. The viewer clamps it to the last page.
+  const viewPage = page && /^\d{1,4}$/.test(page) ? Number(page) : undefined;
   const status = milestone.status;
   const gate1bOpen = milestone.milestoneCode === "pre_final" ? status === "ADVISER_ENDORSED" : status === "COMMITTEE_APPOINTED";
 
@@ -69,6 +73,8 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
   }
   let gate1bReason: string | undefined;
   if ((role === "adviser" || role === "panel_member") && gate1bOpen) gate1bReason = (await gate1bBlock(ctx, milestone.id)) ?? undefined;
+  // R3.10: the Gate 1b dialog body says the lock happens now only when this endorsement is the last one (BR-07).
+  const gate1bLocks = (role === "adviser" || role === "panel_member") && gate1bOpen && !gate1bReason ? await gate1bLocksOnEndorse(ctx, milestone.id) : false;
   const gate2Open = milestone.milestoneCode === "final" && status === "CLOSED" && role === "panel_member";
   const gate2Reason = gate2Open ? ((await gate2Block(ctx, milestone.id)) ?? undefined) : undefined;
   const postBlock = role === "adviser" || role === "panel_member" ? ((await threadPostBlock(ctx, milestone.id)) ?? undefined) : undefined;
@@ -79,7 +85,7 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
   const openOwn = threads.filter((t) => t.thread.state === "OPEN").map((t) => ({ id: t.thread.id, label: `v${t.commitOrdinal}: ${t.thread.body.slice(0, 80)}` }));
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{MILESTONE_NAME[milestone.milestoneCode]} manuscript</h1>
@@ -101,12 +107,12 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
         {role === "student" ? <ReadyButton milestoneId={milestone.id} commitId={newest?.id ?? null} moveToReady={status === "DRAFT"} blockedReason={readyBlock} /> : null}
         {role === "adviser" && status === "READY" ? (
           <>
-            <EndorseButton milestoneId={milestone.id} kind="gate1a" blockedReason={gate1aBlock} />
+            <EndorseButton milestoneId={milestone.id} kind="gate1a" blockedReason={gate1aBlock} student={student} />
             <ReturnForm milestoneId={milestone.id} />
           </>
         ) : null}
-        {gate2Open ? <EndorseButton milestoneId={milestone.id} kind="gate2" blockedReason={gate2Reason} /> : null}
-        {(role === "adviser" || role === "panel_member") && gate1bOpen ? <EndorseButton milestoneId={milestone.id} kind="gate1b" blockedReason={gate1bReason} /> : null}
+        {gate2Open ? <EndorseButton milestoneId={milestone.id} kind="gate2" blockedReason={gate2Reason} student={student} /> : null}
+        {(role === "adviser" || role === "panel_member") && gate1bOpen ? <EndorseButton milestoneId={milestone.id} kind="gate1b" blockedReason={gate1bReason} locks={gate1bLocks} student={student} /> : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -133,7 +139,7 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
                   v{selected.ordinal}, uploaded {when(selected.uploadedAt)}. {selected.changeNote ? `Change note: ${selected.changeNote}` : ""}
                 </p>
               ) : null}
-              {selected ? <PdfPane key={selected.id} commitId={selected.id} /> : null}
+              {selected ? <PdfPane key={selected.id} commitId={selected.id} page={viewPage} role={role} /> : null}
             </>
           )}
           {canUpload ? <CommitUploader milestoneId={milestone.id} openThreads={openOwn} /> : null}
@@ -154,6 +160,15 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
                     <span>{thread.authorRole === "adviser" ? "Adviser" : "Panel Member"}</span>
                     <span className="font-medium text-foreground">{thread.state === "OPEN" ? "Open" : "Resolved"}</span>
                     {outdated ? <span className="rounded-full border border-border px-2">Outdated</span> : null}
+                    {thread.page ? (
+                      <Link
+                        href={`?commit=${commitOrdinal}&page=${thread.page}`}
+                        className="font-mono text-foreground underline-offset-4 hover:underline"
+                        aria-label={`Show page ${thread.page} of v${commitOrdinal}`}
+                      >
+                        p. {thread.page}
+                      </Link>
+                    ) : null}
                   </p>
                   <p className="text-sm whitespace-pre-wrap">{thread.body}</p>
                   {addressedByOrdinals.length > 0 ? (
@@ -178,6 +193,6 @@ export async function PrWorkspace({ portal, prId, commit }: { portal: UserRole; 
         </section>
       </div>
       {itemsAttempt ? <RevisionPanel ctx={ctx} attemptId={itemsAttempt.attempt.id} commits={commits.map((c) => ({ id: c.id, ordinal: c.ordinal }))} /> : null}
-    </main>
+    </div>
   );
 }

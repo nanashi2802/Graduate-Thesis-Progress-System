@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccessDeniedError, type Actor } from "@/server/data/access";
 import type { Db } from "@/server/data/db";
 import { publishSlots, requestBooking } from "@/server/data/consultations";
+import { transitionMilestone } from "@/server/data/milestones";
 import { adviserDashboard, panelDashboard } from "@/server/data/queues";
 import * as s from "@/server/data/schema";
+import { makeUser } from "../../support/fixtures";
 import { seedMilestone1 } from "../../support/seed-m1";
 import { makeTestDb } from "../../support/test-db";
 
@@ -91,6 +93,29 @@ describe("adviserDashboard (A1)", () => {
     expect((await adviserDashboard(adviser())).advisees[0]).toMatchObject({ prId, attemptId: att!.id });
   });
 
+  // R7b D-7 (UX-P-07b): the two facts of each A1 advisee row. Read only, in the same Adviser-only read.
+  it("counts the open threads of the current milestone, and gives the defense date once it is set (D-7)", async () => {
+    const { commitId } = await readyCommit();
+    const post = (state: "OPEN" | "RESOLVED") =>
+      db.insert(s.critiqueThread).values({ commitId, authorUserId: seed.adviser.id, authorRole: "adviser", context: "iteration", body: "Fix Table 4.", state, resolvedAt: state === "RESOLVED" ? new Date() : null });
+    await post("OPEN");
+    await post("OPEN");
+    await post("RESOLVED");
+    const before = (await adviserDashboard(adviser())).advisees[0]!;
+    expect(before.openComments).toBe(2);
+    expect(before.defenseDate).toBeNull();
+    const start = new Date("2026-12-01T01:00:00Z");
+    await setStatus("DEFENSE_SCHEDULED");
+    await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "scheduled", scheduledStartAt: start });
+    expect((await adviserDashboard(adviser())).advisees[0]!.defenseDate).toEqual(start);
+  });
+
+  it("gives 0 open comments when the milestone has no manuscript yet (D-7)", async () => {
+    const row = (await adviserDashboard(adviser())).advisees[0]!;
+    expect(row.openComments).toBe(0);
+    expect(row.defenseDate).toBeNull();
+  });
+
   it("flags a Student past the target date as information only (FR-TRK-06, BR-17)", async () => {
     await setStatus("DRAFT", { targetDate: "2026-11-01" });
     const d = await adviserDashboard(adviser(), new Date("2026-11-20T00:00:00Z"));
@@ -101,7 +126,7 @@ describe("adviserDashboard (A1)", () => {
   it("shows only the Adviser's own advisees, and refuses other roles (NFR-01)", async () => {
     const [other] = await db.insert(s.appUser).values({ email: "adv2@example.test", fullName: "Other Adviser", role: "adviser", authUserId: "adv2-auth" }).returning();
     await setStatus("READY");
-    expect(await adviserDashboard({ db, actor: actorOf(other!) })).toEqual({ queue: [], advisees: [] });
+    expect(await adviserDashboard({ db, actor: actorOf(other!) })).toEqual({ queue: [], advisees: [], adviseeLimitFlag: false });
     for (const u of [seed.student, seed.coordinator, seed.panel[0]!]) {
       await expect(adviserDashboard({ db, actor: actorOf(u) })).rejects.toBeInstanceOf(AccessDeniedError);
     }
@@ -178,5 +203,46 @@ describe("panelDashboard (P1)", () => {
     for (const u of [seed.student, seed.adviser, seed.coordinator]) {
       await expect(panelDashboard({ db, actor: actorOf(u) })).rejects.toBeInstanceOf(AccessDeniedError);
     }
+  });
+});
+
+describe("advisee-limit flag on A1 (FR-TRK-06, BR-17, D-27)", () => {
+  const setLimit = (n: number | null) => db.update(s.templateVersion).set({ adviseeLimit: n }).where(eq(s.templateVersion.id, seed.versions.proposal.id));
+  async function secondAdvisee() {
+    const other = await makeUser(db, "student");
+    await db.insert(s.thesisInstance).values({
+      studentUserId: other.id,
+      adviserUserId: seed.adviser.id,
+      degreeLevel: "masters",
+      programStartTerm: "2025-1",
+      writing1Course: "RSH_641",
+      createdByUserId: seed.coordinator.id,
+    });
+    return other;
+  }
+
+  it("shows no flag while the limit is Off", async () => {
+    await secondAdvisee();
+    expect((await adviserDashboard(adviser())).adviseeLimitFlag).toBe(false);
+  });
+
+  it("flags an Adviser over the limit, and counts only active Students", async () => {
+    await setLimit(1);
+    expect((await adviserDashboard(adviser())).adviseeLimitFlag).toBe(false);
+    const other = await secondAdvisee();
+    expect((await adviserDashboard(adviser())).adviseeLimitFlag).toBe(true);
+    await db.update(s.appUser).set({ isActive: false }).where(eq(s.appUser.id, other.id));
+    expect((await adviserDashboard(adviser())).adviseeLimitFlag).toBe(false);
+  });
+
+  it("never blocks an action (BR-17)", async () => {
+    await setLimit(1);
+    await secondAdvisee();
+    await readyCommit();
+    await setStatus("READY");
+    expect((await adviserDashboard(adviser())).adviseeLimitFlag).toBe(true);
+    await transitionMilestone(adviser(), seed.milestone.id, "ADVISER_ENDORSED");
+    const [m] = await db.select().from(s.milestoneInstance).where(eq(s.milestoneInstance.id, seed.milestone.id));
+    expect(m!.status).toBe("ADVISER_ENDORSED");
   });
 });

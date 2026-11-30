@@ -17,6 +17,7 @@ import {
   critiqueThread,
   defenseAttempt,
   defenseSubstitute,
+  documentEvent,
   documentRecord,
   evaluationEntry,
   gateAction,
@@ -128,10 +129,24 @@ export async function loadMilestoneFacts(db: Db, ctx: MilestoneContext, now: Dat
       ).length
     : 0;
 
-  const docs = await db.select().from(documentRecord).where(eq(documentRecord.milestoneInstanceId, milestone.id));
+  // D-25: an optional copy never counts and never blocks (FR-DOC-12).
+  const docs = await db
+    .select()
+    .from(documentRecord)
+    .where(and(eq(documentRecord.milestoneInstanceId, milestone.id), eq(documentRecord.optional, false)));
   const docState = (form: string) => docs.find((d) => d.formCode === form)?.state as DocumentState | undefined;
   const documents: Record<string, DocumentState | undefined> = {};
   for (const d of docs) documents[formKey(d.formCode)] = d.state as DocumentState;
+  const returnedDocIds = new Set(
+    docs.length === 0
+      ? []
+      : (
+          await db
+            .selectDistinct({ id: documentEvent.documentRecordId })
+            .from(documentEvent)
+            .where(and(inArray(documentEvent.documentRecordId, docs.map((d) => d.id)), eq(documentEvent.toState, "returned")))
+        ).map((r) => r.id),
+  );
 
   // The appointment form and the NDA of each seat that is not declined: a proposed seat with no answer
   // blocks the record (FR-CMT-04). Gate 1b counts accepted seats only (`memberIds`).
@@ -239,7 +254,8 @@ export async function loadMilestoneFacts(db: Db, ctx: MilestoneContext, now: Dat
     verdict: (latestAttempt?.verdict ?? null) as Verdict | null,
     sheetsVerifiedAndMatched,
     minutesIssued,
-    documentInMismatch: docs.some((d) => d.state === "mismatch"),
+    // BR-12: a document that was ever returned blocks the close until the Coordinator verifies the corrected scan.
+    documentReturned: docs.some((d) => d.state === "returned" || (returnedDocIds.has(d.id) && d.state !== "verified")),
     revisionItemsAllAccepted,
     certificationVerified: docState("CERTIFICATION") === "verified",
     gate2Complete,
