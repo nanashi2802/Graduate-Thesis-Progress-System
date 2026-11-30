@@ -66,4 +66,5 @@ export const LAB_PAGES: LabPage[] = [
     ["S5", "Defense results"],
     ["S6", "Clearance"],
   ].map(([id, name]) => ({ path: `/lab/screens/${id}`, title: `Screen: ${id!.split("?")[0]} (${name})`, round: "R7a", gate: "UX-P-07a", built: true })),
+  { path: "/lab/screens/DENIED", title: "Screen: Access Denied (issue #94, option A)", round: "Issue #94", gate: "Issue #94", built: true },
 ];
