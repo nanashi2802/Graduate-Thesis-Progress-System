@@ -104,7 +104,7 @@ const MESSAGES: Record<BlockCode, string> = {
   no_verdict: "Record the verdict first.",
   sheet_not_verified: "A sheet is not verified.",
   minutes_missing: "Issue the Minutes first.",
-  document_returned: "A document was returned. The Student uploads a corrected scan first.",
+  document_returned: "A returned document is not verified yet. The Student uploads a corrected scan, and the Coordinator verifies it.",
   disapproved: "The verdict is Disapproved. The cycle starts again at review.",
   not_disapproved: "The verdict is not Disapproved.",
   revisions_not_accepted: "Every member must accept the revisions first.",
