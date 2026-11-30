@@ -1,6 +1,6 @@
 # UI/UX retrofit implementation plan
 
-**Status:** v1.9, 30 Nov 2026. R7a.11, the navigation quick fix, is planned before R7b (§11.4). R7a preview committed (`4b17a7d`, `d43139a`); R7a.10 integrated on `ui/r7-student`, not committed (§11.3); `DESIGN.md` is v0.9; R7b is written for a new session (§11, R7b.0). v1.8, 28 Nov 2026. R6 approved (UX-P-06), integrated and committed (`b02175b`, `d50f1f2`) on `ui/r6-forms`; R7a is written for a new session (§11, R7.0) on `ui/r7-student`. v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
+**Status:** v1.10, 30 Nov 2026. R7a.11 built, not committed (§11.6); #90 and #92 stay open until the owner reviews. v1.9, 30 Nov 2026. R7a.11, the navigation quick fix, is planned before R7b (§11.4). R7a preview committed (`4b17a7d`, `d43139a`); R7a.10 integrated and committed (`428f7a6`, §11.3); `DESIGN.md` is v0.9; R7b is written for a new session (§11, R7b.0). v1.8, 28 Nov 2026. R6 approved (UX-P-06), integrated and committed (`b02175b`, `d50f1f2`) on `ui/r6-forms`; R7a is written for a new session (§11, R7.0) on `ui/r7-student`. v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
 **Replaces:** `docs/superpowers/plans/2026-11-25-guided-ledger-ui.md`. This plan keeps its tasks and adds an audit, the `/lab` showcase, dark mode and a preview gate before each round.
 **Goal:** Make the app feel complete, consistent, accessible and easy to use in light and dark. Keep every screen, route, flow, role and data contract as it is. Usability first, consistency always, decoration last.
 
@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated 30 Nov 2026** (§11.3), not committed. **R7a.11 navigation quick fix planned 30 Nov 2026** (§11.4), before R7b. **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 still need the owner's approval. R7c and R7d not started. |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix planned and built 30 Nov 2026** (§11.4, §11.6), not committed, before R7b. **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 still need the owner's approval. R7c and R7d not started. |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -1328,7 +1328,7 @@ Sub-rounds: **R7a Student** (S1 to S6, PROCESS from R4), **R7b Adviser** (A1 to 
 - **C6 sheets:** label the existing `match_result` actions "Verify" (`matched`) and "Return" (`mismatch`, with a reason). No schema change.
 - **C10 (R7d.1):** `/coordinator/audit` (FR-RPT-01, FR-RPT-02, AS-06). If no data function lists audit rows with filters, add `listAudit(ctx, filters)` to `src/server/data/audit.ts` with a Coordinator-only access check (NFR-01). Write its tests first: a refused role gets `AccessDeniedError` and makes no query, and the filters work. Then build the page on `queue-table`, with the CSV export. Tell the owner about this data function in the R7d preview.
 - **S1 title edit, C2 title field, S3 advising copies, C8 advisee limit, A1 and C3 flags:** use the data functions from PR #81 (D-24 to D-28).
-- **LOGIN:** has the theme toggle. Keep the sign-in behavior and the error messages exactly as they are.
+- **LOGIN:** has the theme toggle. Keep the sign-in behavior (email and password, Google, D-23, the linking rules). The scope is issue #89. The error messages change only as issue #88 says: add `account_not_linked`, and add one general message for any other `error` value, so no sign-in error is silent. Decide UX-X-04 (`/login/reset`).
 - **SV:** one `view.tsx` for the four routes, with the role as a prop.
 
 **Commit for each sub-round (when told):** for example `feat: Student screens on the Guided Ledger patterns, light and dark (design/screens S1 to S6, PROCESS)`.
@@ -1510,7 +1510,7 @@ Read this before you start R7a. It holds what the R1 to R6 sessions learned.
 
 ### 11.3 R7a.10 as built (30 Nov 2026)
 
-**Branch:** `ui/r7-student`. The R7a preview is commit `4b17a7d` (owner: "commit"); `d43139a` (docs) records D-3 to D-6 as accepted. The R7a.10 changes below are not committed.
+**Branch:** `ui/r7-student`. The R7a preview is commit `4b17a7d` (owner: "commit"); `d43139a` (docs) records D-3 to D-6 as accepted. The R7a.10 changes below are commit `428f7a6`.
 
 | Step | As built | IDs |
 | :---- | :---- | :---- |
@@ -1529,7 +1529,7 @@ Read this before you start R7a. It holds what the R1 to R6 sessions learned.
 
 ### 11.4 R7a.11: navigation quick fix (issues #85, #90, #92)
 
-**Status:** planned 30 Nov 2026 (owner: "yes write them"). Not started. Estimate: 2 h.
+**Status:** planned 30 Nov 2026 (owner: "yes write them"). Built 30 Nov 2026, not committed (§11.6). Estimate: 2 h.
 
 **When:** after the R7a.10 commit and before R7b. Build it on `ui/r7-student`. Then make `ui/r7-adviser` from the result.
 
@@ -1537,31 +1537,96 @@ Read this before you start R7a. It holds what the R1 to R6 sessions learned.
 
 | Step | Work | Done when |
 | :---- | :---- | :---- |
-| 1. Measure | Production build (`pnpm build`, `pnpm start`, port 3100), Student test session. For each sidebar item: the requests for 1 click and for 5 fast clicks, and the time from click to skeleton with a throttled network. Check that each route gets its `loading.tsx` shell before the click. | The numbers are in §13 |
+| 1. Measure | Production build (`pnpm build`, `pnpm start`, port 3100), Student test session. For each sidebar item: the requests for 1 click and for 5 fast clicks, and the time from click to skeleton with a throttled network. Check that each route gets its `loading.tsx` shell before the click (the Next.js DevTools Navigation Inspector, if it is available on the build). Also (#92): the links outside the sidebar (the S1 Docket action, the queue-table row links, the commit list) and a change of `?commit=` or `?page=` in one route, where `loading.tsx` does not show again. Also (#85 "Done when"): one full load of each portal dashboard (Student, Adviser, Panel Member, Coordinator sessions): the shell shows before the notification and sidebar data. | The numbers are in §13 |
 | 2. Current page (#90) | Test first. A plain click on the exact current page starts no navigation and still closes the drawer. A click with Ctrl, Cmd or Shift, and a middle click, still work. A click on a section item from a child page still navigates. Change `patterns/sidebar` only. | The test passes. The decision is in `DESIGN_DECISIONS.md`. |
-| 3. Only if step 1 shows a delay | Fix the `<Suspense>` boundary that blocks. If repeated clicks still start repeated renders, or a click has no visible response, add a small pending mark with `useLinkStatus` (`next/link`) and ignore more clicks on that item. | Step 1 run again shows the fix. If step 1 shows no delay, record "not needed". |
+| 3. Only if step 1 shows a delay | Fix the `<Suspense>` boundary that blocks. If repeated clicks still start repeated renders, or a click has no visible response, add a small pending mark with `useLinkStatus` (`next/link`) and ignore more clicks on that item. Test first (#90): 5 fast clicks on one item start one navigation, and the pending mark shows (e2e, `E2E_PORT=3100`). | Step 1 run again shows the fix. If step 1 shows no delay, record "not needed". |
 | 4. Skeleton test (#92) | One Playwright test: delay the destination request, click a sidebar item, and see the skeleton before the response. No new dependency. | The test passes on the production build |
 | 5. Close #85 | Record the after numbers. Check that each link to an app route uses `<Link>`. Record the lab fallback decision. | Each box of #85 is done or has a recorded reason |
 | 6. Validate | `pnpm lint`, `pnpm typecheck`, the full `pnpm test`, `pnpm test:e2e` (`E2E_PORT=3100`), `pnpm build` | A §13 row is filled |
 
-**Not in this task:** a client-side skeleton that copies `loading.tsx`, `@next/playwright`, and `staleTimes.dynamic` (owner decision, UX-P-07a). If production does not show the skeleton before the server answers, fix the cause first. Ask the owner before you build a client skeleton.
+**Not in this task:** a client-side skeleton that copies `loading.tsx`, `@next/playwright`, and `staleTimes.dynamic` (owner decision, UX-P-07a). #92 proposes `instant()` from `@next/playwright`: it is a new package, so it needs a row in `DESIGN_DECISIONS.md` §4 and the owner's approval (UX-D-05). Step 4 uses plain Playwright (`page.route` with a delay) instead. Say this in #92. If production does not show the skeleton before the server answers, fix the cause first. Ask the owner before you build a client skeleton.
 
 **Issues:** close #90 and #92 only when their "Done when" or proposed fix is true or has a recorded reason. For #92, say in the issue that `pnpm dev` behaves differently.
 
 IDs: NFR-01, NFR-04, UX-D-15.
 
+### 11.5 Open GitHub issues and where they go (checked 30 Nov 2026)
+
+| Issue | Subject | Where | Note |
+| :---- | :---- | :---- | :---- |
+| #85 | Navigation speed and shell loading | R7a.11 step 5 | Shell streaming, `RoleGate` fallback, measurements and `staleTimes.dynamic` are done in R7a.8 (§11.1). The lab fallback and the `<Link>` check are left. |
+| #90 | Repeated sidebar clicks, late skeleton | R7a.11 steps 1 to 3 | — |
+| #92 | Destination skeleton at once | R7a.11 steps 1 and 4 | No `@next/playwright` (§11.4 "Not in this task") |
+| #83 | Title editor, account settings, preferences | Item 1: done in R7a (R7a.1, R7a.10), except the C2 `[CONFIRM]` (does the Coordinator correct the title?), which goes to R7d (C2). Items 2 and 3: R7d or later, after the owner decides | Tick the item 1 boxes in the issue when the owner says so |
+| #84 | Return on P2 | R7c | A rule question. P2 has no Return until the owner decides. |
+| #86 | Signed TDW forms back to the Student | — | A rule question. No change. |
+| #87 | Clearance start (UX-P-04 fact 2) | — | Deferred by the owner. PROCESS keeps `FINAL_APPROVED`. |
+| #88 | `account_not_linked` shows no message | R7d with LOGIN (#89) | A 1 h bug: a silent sign-in failure. The owner can move it earlier as a hotfix, like Round H. |
+| #89 | LOGIN revamp | R7d | §11 "LOGIN" note |
+| #82 | Notifications open the matter | Not the retrofit | A feature change (UX-P-02). It needs the owner's answers to its open points. |
+| #91 | Super Admin page | Not the retrofit | Opened by another account. A new role conflicts with BR-03 (four exclusive roles), and the password reset is FR-ACC-08. It needs an owner decision before any work. |
+
+### 11.6 R7a.11 as built (30 Nov 2026)
+
+**Branch:** `ui/r7-student`, on `428f7a6`. Not committed. Issues #90 and #92 stay open until the owner reviews them.
+
+**Method:** production build, `pnpm start -p 3100`, the saved sessions of `auth.setup.ts`, plain Playwright scripts outside the repository. "Skeleton" is the time from the click to the `loading.tsx` blocks (`main [aria-busy][data-page]`). "Content" is the time from the click until the blocks are gone. "Requests" counts the RSC requests that are not a prefetch. "Fast 3G" is the Chrome preset (562.5 ms latency). The Next.js DevTools Navigation Inspector is a dev-server tool, so it was not used on the build; the request log shows the prefetches instead.
+
+| Step | Result | IDs |
+| :---- | :---- | :---- |
+| 1. Measure | Numbers below. No sidebar item has a late skeleton. Two gaps: a click on the current page renders the page again on the server, and a query change in one route (`?commit=`, `?thesis=`) shows no mark while it waits. | NFR-04, UX-D-15 |
+| 2. Current page (#90) | `staysOnCurrentPage` in `patterns/sidebar/nav.ts`: a plain click on the exact current page (no query, no hash) cancels the navigation. A click with Ctrl, Cmd, Shift or Alt, a middle click, a hash link, a child page and a page with a query still navigate. **Change from the step (owner, 30 Nov 2026):** the drawer closed only on a path change, so it stayed open on this click before and after the sidebar change. The owner chose to edit `patterns/app-shell/nav-drawer.tsx`: a plain click on a link in the drawer closes it. Tests first: 7 unit tests (`sidebar.test.ts`) and 3 e2e tests (`shell.spec.ts`: no request for 3 clicks, Ctrl and middle click open a tab; the drawer closes with no request; C4 `?thesis=` to the list). All failed first, except the C4 test, which guards the query case. | UX-D-17, NFR-04 |
+| 3. Only if step 1 shows a delay | **Not needed for the sidebar.** The skeleton shows 7 to 54 ms after each click, also on Fast 3G. The repeated clicks no longer render again after step 2: after the first click the item is the current page. The repeated-click test of #90 is the step 2 test. Not built: a pending mark with `useLinkStatus`. | — |
+| 4. Skeleton test (#92) | `shell.spec.ts` "shows the destination skeleton before the server answers, for each sidebar item": `page.route` holds each navigation request for 2 s; the test clicks each open Student item and sees the blocks while the request is held. No new package. **Check that it can fail:** with the prefetches blocked (a cold cache), the skeleton shows only after the answer (2.4 s), so the assertion fails. | UX-D-15 |
+| 5. #85 | See the box list below | NFR-01 |
+
+**Numbers, before (the `428f7a6` code) and after (step 2):**
+
+| Measure | Before | After |
+| :---- | :---- | :---- |
+| Full load, shell (2 runs each role) | 33 to 130 ms | 37 to 221 ms |
+| Full load, top-bar data | 127 to 469 ms | 131 to 517 ms |
+| Full load, sidebar facts | Student 1155 to 1689 ms, Adviser 645, Panel Member 654 to 655, Coordinator 344 to 351 | Student 1131 to 1591 ms, Adviser 649 to 670, Panel Member 647 to 660, Coordinator 354 to 355 |
+| Full load on Fast 3G | All parts at 1.6 to 2.1 s: the stream ends before the CSS arrives, so the first paint shows all | Not run again (step 2 changes no server code) |
+| Sidebar click to skeleton (17 items, 4 roles) | 7 to 54 ms; Fast 3G (Student) 11 to 14 ms | 8 to 14 ms; Fast 3G 9 to 14 ms |
+| Sidebar click to content | Student 1.4 to 2.5 s, Panel Manuscript 2.4 s, Adviser 0.6 to 0.7 s, Coordinator 0.4 to 0.8 s (from the 5-click runs) | Student 1.2 to 2.3 s, Panel Manuscript 2.5 s, Adviser 0.3 to 0.4 s, Coordinator 0.3 to 0.55 s; Fast 3G Student 1.3 to 2.9 s |
+| 5 fast clicks on one item | 5 requests on each item | **1 request** on each item |
+| 1 and 5 clicks on the current page | 1 and 5 requests, no skeleton (a silent render on the server) | **0 and 0** |
+| S1 Docket "Open the manuscript" | Not measured before (step 2 does not change it) | Skeleton 21 ms (Fast 3G 18 ms), content 1.6 s (2.3 s) |
+| A1 and P1 queue row links | Not measured before | Skeleton 15 ms, content 0.8 s (A1) and 2.4 s (P1); Fast 3G 14 ms, 1.5 s and 2.6 s |
+| C1 queue rows | — | No row link in the dev data (every count is 0) |
+| C4 `?thesis=` (one route) | — | 0.53 to 0.58 s (Fast 3G 0.66 s), 1 request, **no mark while it waits** |
+| P2 `?commit=` (one route) | — | 2.47 to 2.5 s (Fast 3G 2.6 s), 1 request, **no mark while it waits**. The dev Student has no commit, so S2 was not measured. |
+| Cold cache (prefetch blocked) | — | Skeleton at 2.4 s, after the answer: **no response at the click** |
+
+**#85 boxes:**
+
+| Box | State |
+| :---- | :---- |
+| Stream the shell | Done in R7a.8 (§11.1) |
+| `RoleGate` shell fallback | Done in R7a.8 |
+| Measure the portal pages with a signed-in account, full load and client navigation, before and after | Done: R7a.8 (§11.1) and the table above |
+| Measure client navigation in the browser | Done: Playwright, the table above |
+| The same in a production build | Done: every number above is on the production build |
+| `staleTimes.dynamic` | Decided: not set (UX-P-07a) |
+| Lab `<Suspense>` fallback | The R7a lab screens have one. 9 older pattern pages (`app-shell`, `commit-selector`, `dialog`, `gate-box`, `inbox`, `kpi-strip`, `pdf-viewer`, `queue-table`, `side-sheet`) have none. **Proposal: not needed** (`DESIGN_DECISIONS.md` UX-P-07a, R7a.11 line). `/lab` is a 404 in production, it reads only the query, and its wait in `pnpm dev` is the route compile. |
+| Every app-route link uses `<Link>` | Done: each `<a>` in `src/` is a hash link, a download, an outside meeting link or the skip link |
+| "Done when": the shell shows before the notification and sidebar data | True for the 4 portal dashboards (table above) |
+
+**Open for the owner:** the two "no mark" cases (a query change in one route, and a cold cache). A small pending mark with `useLinkStatus` on the clicked link covers both, with no client skeleton. Not built (owner instruction: step 3 only after a measured delay in the sidebar; no client skeleton without asking).
+
 ### R7b.0 Brief for R7b (new session)
 
 Read this before you start R7b. It holds what the R7a sessions learned.
 
-**State on 30 Nov 2026:** branch `ui/r7-student`. `4b17a7d` holds the R7a preview. R7a.10 (§11.3) is not committed: ask the owner to commit it first. UX-P-07a is approved and integrated. `DESIGN.md` is v0.9. PR #81 is still open. Issue #84 (Return on P2), issue #86 (paper custody) and issue #87 (the PROCESS Clearance start, UX-P-04 fact 2) are open questions. Commit `d43139a` (28 Nov 2026) recorded D-3 to D-6 as accepted and built.
+**State on 30 Nov 2026:** branch `ui/r7-student`. `4b17a7d` holds the R7a preview; `428f7a6` holds R7a.10 (§11.3). UX-P-07a is approved and integrated. `DESIGN.md` is v0.9. PR #81 is still open. Issue #84 (Return on P2), issue #86 (paper custody) and issue #87 (the PROCESS Clearance start, UX-P-04 fact 2) are open questions. Commit `d43139a` (28 Nov 2026) recorded D-3 to D-6 as accepted and built.
 
-**Branch:** make `ui/r7-adviser` from `ui/r7-student` after the R7a.10 commit and R7a.11 (§11.4). Commit and push only when the owner says so (AGENTS.md §2).
+**Branch:** make `ui/r7-adviser` from `ui/r7-student` after R7a.11 (§11.4) is approved and committed. Commit and push only when the owner says so (AGENTS.md §2).
 
 **Reading order for the build session:**
 
 1. `AGENTS.md`: §2, §5, §7 (BR-01, BR-05, BR-07, BR-10, BR-15, BR-17, BR-18, BR-19), §8, §9.
-2. This file: §1, §2 (the page and `view.tsx` layer rule), §3, §4, §10.7, §11 (R7.0, §11.1, §11.3, §11.4 and this brief), §13.
+2. This file: §1, §2 (the page and `view.tsx` layer rule), §3, §4, §10.7, §11 (R7.0, §11.1, §11.3, §11.4, §11.5 and this brief), §13.
 3. `docs/ui-ux-audit/DESIGN_DECISIONS.md`: UX-P-05 (gate box, issue #84), UX-P-06 (`defense-form`, `verdict`), UX-P-07a.
 4. `DESIGN.md` v0.9: §2, §2.1, §5.2, §5.3 (gate box), §5.4 (densities, Defense Day), §7.4, §8.3, §8.4, §8.8, §8.9, §8.10, §8.11, §10.
 5. `design/screens/README.md`, then `A1.md` to `A5.md` and `P4.md` (A5 follows P4).
@@ -1670,7 +1735,9 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 28 Nov 2026 | R7a feedback pass 1 | Uncommitted (`ui/r7-student`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 110 files, 1268 tests). The PROCESS checklist, `pdf-viewer` scroll, `loading` color and caption, and `reveal` tests failed first; the `tabs` scroll-bar test is a guard written after the fix. | Pass (32, `E2E_PORT=3100`) | Pass (inside `test:e2e`) | No batch. Text checks on the dev server; a browser check of the S2 viewer (12-page mock: scroll to half gives page 7, End gives page 12 after a fix, Home 1, 2× Page Down 3, no page buttons), the S4 tab list (no overflow), the S4 request form (it grows in about 200 ms; Escape returns focus); shots of PROCESS, S4, S2 viewer and the dark loading blocks that I looked at. | Not run (the new `--skeleton` token is a block color, checked by `loading-visible.test.ts`) | See the browser check | Not run | Not run (package not approved) | The End bug (the last pages never reach the top of the region) was found in the browser check and fixed. |
 | 28 Nov 2026 | R7a feedback pass 2 and the PROCESS records | Uncommitted (`ui/r7-student`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 110 files, 1270 tests). The records tests failed first. | Not run again (last run passed in feedback pass 1) | Not run again | Browser check: the wheel at the last PDF page scrolls the page down, at the first page up. Text check of `/lab/screens/PROCESS?at=3` and `at=4`: HTTP 200, ticks shown, no error. | Not run | Not run | Not run | Not run | GitHub issue #86 opened (paper custody). |
 | 30 Nov 2026 | Baseline R7a.10 (§1 step 5) | `4b17a7d` (`ui/r7-student`, the R7a preview, committed by the owner's instruction) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 110 files, 1280 tests) | Not run | Not run | — | — | — | — | — | Before any R7a.10 change. PR #81 still open. The runner was not started (`scripts/agents.sh` with an unknown argument only made the worktrees, which existed). |
-| 30 Nov 2026 | R7a.10 (DESIGN.md v0.9, title lock option A, integrate) | Uncommitted (`ui/r7-student`, on `4b17a7d`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 111 files, 1289 tests).** Failed first: the 4 title-lock tests (`students`, `tracker`), the S1 lock text, the S2 revision slot, the 2 `ScanUploader` contract tests. Written as guards and passed at once (the preview had built the code): the S1 Docket form link in the view (D-5), the S3 History tab (D-3). | Pass (32, `E2E_PORT=3100` on the production build) | Pass | No batch. Live on the production build with the saved student session: S1, PROCESS, S2, S3, S4, S6 HTTP 200, no console error, no error text, the expected texts; S5 has no defense in the dev data (`/lab` only). One light shot each of S1 and S3 that I looked at: one maroon action on S1, "Edit title" open (manuscript unlocked), S3 History tab and closed groups. | Not run (no color token changed) | Not run again on the live pages (the R7a `/lab` walk covers the same controls) | Not run | Not run (package not approved) | §4.4 check found the S2 revision items (`RevisionPanel`, FR-REV-13) missing from the new loader: restored. `ScanUploader` is also on A1: it now shows the same pending button and slot there. |
+| 30 Nov 2026 | R7a.10 (DESIGN.md v0.9, title lock option A, integrate) | `428f7a6` (`ui/r7-student`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 111 files, 1289 tests).** Failed first: the 4 title-lock tests (`students`, `tracker`), the S1 lock text, the S2 revision slot, the 2 `ScanUploader` contract tests. Written as guards and passed at once (the preview had built the code): the S1 Docket form link in the view (D-5), the S3 History tab (D-3). | Pass (32, `E2E_PORT=3100` on the production build) | Pass | No batch. Live on the production build with the saved student session: S1, PROCESS, S2, S3, S4, S6 HTTP 200, no console error, no error text, the expected texts; S5 has no defense in the dev data (`/lab` only). One light shot each of S1 and S3 that I looked at: one maroon action on S1, "Edit title" open (manuscript unlocked), S3 History tab and closed groups. | Not run (no color token changed) | Not run again on the live pages (the R7a `/lab` walk covers the same controls) | Not run | Not run (package not approved) | §4.4 check found the S2 revision items (`RevisionPanel`, FR-REV-13) missing from the new loader: restored. `ScanUploader` is also on A1: it now shows the same pending button and slot there. |
+| 30 Nov 2026 | Baseline R7a.11 (§1 step 5) | `428f7a6` (`ui/r7-student`) + the R7a.11 plan (docs only) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 111 files, 1289 tests) | Not run | Not run | — | — | — | — | — | Before any R7a.11 change. PR #81 still open. The runner was not started. |
+| 30 Nov 2026 | R7a.11 (navigation quick fix) | Uncommitted (`ui/r7-student`, on `428f7a6`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 111 files, 1296 tests).** The 7 `staysOnCurrentPage` tests failed first. | **Pass (36, `E2E_PORT=3100` on the production build)**, 4 new in `shell.spec.ts`. A first run had 35: an edit had cut the C4 confirm-dialog test; it is restored and the full run is repeated. The current-page and drawer tests failed first on the old build; the C4 query test is a guard. The skeleton test fails with the prefetches blocked (checked by a script). | Pass | No shots (no look changed). Measurements on the production build: §11.6. | Not run (no color token changed) | Not run (no control changed; Ctrl and middle click are in the e2e tests) | Not run | Not run (package not approved) | Step 3 not needed for the sidebar. The drawer change in `nav-drawer.tsx` is the owner's choice (UX-D-17). |
 
 ---
 

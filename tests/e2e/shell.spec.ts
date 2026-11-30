@@ -1,9 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { AUTH_FILE } from "./roles";
 
 // R2.8 (DESIGN.md §5.1, §10, BR-18): the app shell. Skip link first, the sidebar marks the current page,
 // a locked item names its reason, the drawer and the sheets close with Escape and give focus back.
 test.skip(!process.env.DEV_SEED_PASSWORD || !process.env.NEON_AUTH_BASE_URL, "needs .env.local and pnpm db:seed-dev");
+
+// A navigation request of the App Router to one path: an RSC request that is not a prefetch.
+function navRequests(page: Page, path: string) {
+  const seen: string[] = [];
+  page.on("request", (r) => {
+    const h = r.headers();
+    if (h["rsc"] !== "1" || h["next-router-prefetch"] || h["next-router-segment-prefetch"]) return;
+    if (new URL(r.url()).pathname === path) seen.push(r.url());
+  });
+  return seen;
+}
 
 test.describe("shell", () => {
   test.use({ storageState: AUTH_FILE("student") });
@@ -29,6 +40,62 @@ test.describe("shell", () => {
     }
   });
 
+  // R7a.11 step 2 (issue #90, UX-D-17): a plain click on the current page starts no server render.
+  test("a click on the current page starts no navigation; Ctrl and middle click still open it", async ({ page, context }) => {
+    await page.goto("/student/dashboard");
+    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
+    const current = nav.getByRole("link", { name: "Dashboard" });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await page.waitForLoadState("networkidle");
+    const seen = navRequests(page, "/student/dashboard");
+    for (let i = 0; i < 3; i++) await current.click();
+    await page.waitForTimeout(800);
+    expect(seen).toHaveLength(0);
+    await expect(page).toHaveURL(/\/student\/dashboard$/);
+    for (const click of [() => current.click({ modifiers: ["ControlOrMeta"] }), () => current.click({ button: "middle" })]) {
+      const [tab] = await Promise.all([context.waitForEvent("page"), click()]);
+      await tab.waitForLoadState("domcontentloaded");
+      expect(new URL(tab.url()).pathname).toBe("/student/dashboard");
+      await tab.close();
+    }
+  });
+
+  // R7a.11 step 4 (issue #92, UX-D-15, NFR-04): the destination skeleton shows before the server answers. The test
+  // holds each navigation request for 2 s (plain `page.route`, no `@next/playwright`), clicks each open sidebar
+  // item, and sees the loading.tsx blocks while the request is still held. Production build only: `pnpm dev` does
+  // not prefetch, so there the skeleton waits for the server.
+  test("shows the destination skeleton before the server answers, for each sidebar item", async ({ page }) => {
+    test.setTimeout(120_000); // 5 items, each held for 2 s, then rendered
+    let held = 0;
+    let answered = 0;
+    await page.route(/\/student\//, async (route) => {
+      const h = route.request().headers();
+      const nav = h["rsc"] === "1" && !h["next-router-prefetch"] && !h["next-router-segment-prefetch"];
+      if (!nav) return route.continue();
+      held++;
+      await new Promise((r) => setTimeout(r, 2000));
+      answered++;
+      await route.continue();
+    });
+    await page.goto("/student/dashboard");
+    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
+    await expect(nav.getByRole("link").first()).toBeVisible();
+    const hrefs = (await nav.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))).filter((h) => h !== "/student/dashboard" && !h.includes("#"));
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      await page.goto("/student/dashboard");
+      await expect(nav.getByRole("link").first()).toBeVisible();
+      await page.waitForLoadState("networkidle"); // the prefetches are done
+      const before = answered;
+      await nav.locator(`a[href="${href}"]`).click();
+      await expect(page.locator("main [aria-busy='true'][data-page]"), href).toBeVisible({ timeout: 1000 });
+      expect(answered, `${href}: the skeleton came after the answer`).toBe(before);
+      await expect(page.locator("main [aria-busy='true'][data-page]")).toHaveCount(0, { timeout: 30000 });
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
+    }
+    expect(held).toBeGreaterThanOrEqual(hrefs.length);
+  });
+
   test("closes the notification sheet with Escape and returns focus to the bell", async ({ page }) => {
     await page.goto("/student/dashboard");
     const bell = page.getByRole("button", { name: /^Notifications/ });
@@ -52,6 +119,19 @@ test.describe("shell", () => {
       await page.keyboard.press("Escape");
       await expect(drawer).toBeHidden();
       await expect(open).toBeFocused();
+    });
+
+    // R7a.11 step 2 (issue #90): the click on the current page still closes the drawer.
+    test("closes the drawer on a click on the current page, with no navigation", async ({ page }) => {
+      await page.goto("/student/dashboard");
+      await page.waitForLoadState("networkidle");
+      const seen = navRequests(page, "/student/dashboard");
+      await page.getByRole("button", { name: "Open menu" }).click();
+      const drawer = page.getByRole("dialog", { name: "Student menu" });
+      await drawer.getByRole("link", { name: "Dashboard" }).click();
+      await expect(drawer).toBeHidden();
+      await page.waitForTimeout(800);
+      expect(seen).toHaveLength(0);
     });
   });
 });
@@ -105,5 +185,24 @@ test.describe("confirm dialog on C4 Verify", () => {
     }
     expect(checkedBlocked, "the dev data has no Verify on C4").toBe(true);
     info.annotations.push({ type: "gap", description: "No open Verify in the dev data: the dialog path did not run (R3.10 notes)." });
+  });
+});
+
+// R7a.11 step 2 (issue #90): the item still navigates when the page is not exactly the item. No sidebar item has a
+// child route today (the unit test covers that case); C4 with `?thesis=` is the live case of the same kind.
+test.describe("sidebar item on its route with a query", () => {
+  test.use({ storageState: AUTH_FILE("coordinator") });
+
+  test("Documents on one Student's documents goes back to the list", async ({ page }) => {
+    await page.goto("/coordinator/documents");
+    const first = page.getByRole("link", { name: /^Review documents/ }).first();
+    await expect(first).toBeVisible();
+    await page.goto((await first.getAttribute("href"))!);
+    await expect(page).toHaveURL(/\/coordinator\/documents\?thesis=/);
+    const item = page.locator('aside nav[aria-label="Coordinator menu"]:not([aria-busy])').getByRole("link", { name: "Documents" });
+    await expect(item).toHaveAttribute("aria-current", "page");
+    await item.click();
+    await expect(page).toHaveURL(/\/coordinator\/documents$/);
+    await expect(page.getByRole("link", { name: /^Review documents/ }).first()).toBeVisible();
   });
 });

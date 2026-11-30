@@ -5,13 +5,15 @@
 // Look (decision R2-a): "brand" = card-white sidebar, the active item on a maroon-50 fill with maroon text and a
 // 3 px maroon left marker (option A, recommended). "neutral" = the v0.2 muted sidebar (option B).
 // Brand rule: 20 px glyphs in the navigation, a label with each glyph.
+// R7a.11 (issue #90, UX-D-17): a plain click on the exact current page starts no navigation (no second server
+// render). It still closes the drawer. `next/link` skips a click whose default is prevented.
 import { Tooltip } from "@base-ui/react/tooltip";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { Glyph } from "@/components/patterns/glyphs";
 import { cn } from "@/lib/utils";
-import { isActive, type NavItem } from "./nav";
+import { isActive, staysOnCurrentPage, type NavItem } from "./nav";
 
 export type SidebarLook = "brand" | "neutral";
 
@@ -90,7 +92,10 @@ export function Sidebar({ items, activeHref, label, look = "brand", onNavigate }
               <li key={item.label}>
                 <Link
                   href={item.href}
-                  onClick={onNavigate}
+                  onClick={(e) => {
+                    if (staysOnCurrentPage(item.href!, { pathname: activeHref, search: window.location.search }, e)) e.preventDefault();
+                    onNavigate?.();
+                  }}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     ROW,

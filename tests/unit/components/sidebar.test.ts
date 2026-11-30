@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Sidebar } from "@/components/patterns/sidebar";
-import { LOCKED, NO_FACTS, isActive, navFor, type NavFacts } from "@/components/patterns/sidebar/nav";
+import { LOCKED, NO_FACTS, isActive, navFor, staysOnCurrentPage, type NavFacts } from "@/components/patterns/sidebar/nav";
 
 const M3: NavFacts = {
   ...NO_FACTS,
@@ -127,5 +127,43 @@ describe("Sidebar (R2.1)", () => {
     expect(html).toMatch(/data-look="brand"/);
     const b = renderToStaticMarkup(createElement(Sidebar, { items: navFor("coordinator", NO_FACTS), activeHref: "/coordinator/dashboard", label: "Coordinator menu", look: "neutral" }));
     expect(b).toMatch(/data-look="neutral"/);
+  });
+});
+
+// R7a.11 step 2 (issue #90, UX-D-17, NFR-04): a plain click on the exact current page starts no navigation, so no
+// server render. A click with a modifier key still works, and a section item still navigates from a child page.
+describe("staysOnCurrentPage (R7a.11, #90)", () => {
+  const plain = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+  const here = { pathname: "/student/documents", search: "" };
+
+  it("stops a plain click on the exact current page", () => {
+    expect(staysOnCurrentPage("/student/documents", here, plain)).toBe(true);
+  });
+
+  it("lets a click with Ctrl, Cmd, Shift or Alt through (new tab, new window, download)", () => {
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"] as const) {
+      expect(staysOnCurrentPage("/student/documents", here, { ...plain, [key]: true })).toBe(false);
+    }
+  });
+
+  it("lets a middle or right click through", () => {
+    expect(staysOnCurrentPage("/student/documents", here, { ...plain, button: 1 })).toBe(false);
+    expect(staysOnCurrentPage("/student/documents", here, { ...plain, button: 2 })).toBe(false);
+  });
+
+  it("navigates from a child page to its section item", () => {
+    expect(staysOnCurrentPage("/coordinator/documents", { pathname: "/coordinator/documents/s-1", search: "" }, plain)).toBe(false);
+  });
+
+  it("navigates to another page", () => {
+    expect(staysOnCurrentPage("/student/schedule", here, plain)).toBe(false);
+  });
+
+  it("navigates when the current page has a query, so the item clears it (for example ?commit=3)", () => {
+    expect(staysOnCurrentPage("/student/pr/pr-1", { pathname: "/student/pr/pr-1", search: "?commit=3" }, plain)).toBe(false);
+  });
+
+  it("lets a hash link through (Review queue scrolls to its section)", () => {
+    expect(staysOnCurrentPage("/adviser/dashboard#queue", { pathname: "/adviser/dashboard", search: "" }, plain)).toBe(false);
   });
 });

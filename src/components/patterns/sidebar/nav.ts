@@ -126,3 +126,15 @@ export function isActive(href: string | null, pathname: string): boolean {
   if (!href || href.includes("#")) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+export type ClickKeys = { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean };
+
+/**
+ * R7a.11 (issue #90, UX-D-17): true for a plain click on the exact current page. The sidebar then cancels the
+ * navigation, because it would only render the same page on the server again. A click with a modifier key, a
+ * middle or right click, a hash link, a child page of the item, or a page with a query still navigates.
+ */
+export function staysOnCurrentPage(href: string, here: { pathname: string; search: string }, e: ClickKeys): boolean {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return false;
+  return !href.includes("#") && here.search === "" && here.pathname === href;
+}
