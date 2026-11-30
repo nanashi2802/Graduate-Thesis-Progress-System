@@ -342,3 +342,37 @@ describe("optional copies of the advising forms (FR-DOC-12, D-25)", () => {
     ).rejects.toThrow();
   });
 });
+
+// BR-12: the stage cannot close until a returned document has a corrected scan that the Coordinator verified.
+describe("stage close after a Return (BR-12, INV-16)", () => {
+  async function returnedThenRelocked() {
+    const [doc] = await db
+      .insert(s.documentRecord)
+      .values({ milestoneInstanceId: seed.milestone.id, formCode: "TDW_07", state: "locked_as_submitted" })
+      .returning();
+    const by = seed.coordinator.id;
+    await db.insert(s.documentEvent).values([
+      { documentRecordId: doc!.id, fromState: "locked_as_submitted", toState: "returned", reason: "The scan is not readable.", actorUserId: by },
+      { documentRecordId: doc!.id, fromState: "returned", toState: "scan_uploaded", actorUserId: seed.student.id },
+      { documentRecordId: doc!.id, fromState: "scan_uploaded", toState: "locked_as_submitted", actorUserId: seed.student.id },
+    ]);
+    return doc!.id;
+  }
+  const facts = async () => loadMilestoneFacts(db, (await loadMilestoneContext(db, seed.milestone.id))!);
+
+  it("blocks the close while the corrected scan waits for verification", async () => {
+    await returnedThenRelocked();
+    expect((await facts()).documentReturned).toBe(true);
+  });
+
+  it("allows the close after the Coordinator verifies the corrected scan", async () => {
+    const id = await returnedThenRelocked();
+    await db.update(s.documentRecord).set({ state: "verified" }).where(eq(s.documentRecord.id, id));
+    expect((await facts()).documentReturned).toBe(false);
+  });
+
+  it("does not block for a locked document that was never returned", async () => {
+    await db.insert(s.documentRecord).values({ milestoneInstanceId: seed.milestone.id, formCode: "TDW_07", state: "locked_as_submitted" });
+    expect((await facts()).documentReturned).toBe(false);
+  });
+});
