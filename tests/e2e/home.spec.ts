@@ -22,6 +22,19 @@ test("landing page has no horizontal scroll on a phone", async ({ page }) => {
   expect(overflow).toBe(0);
 });
 
+// The landing page is light only. Under a dark theme it keeps the light status tones, so text on its white cards stays readable (UX-D-01).
+test("landing page keeps the light tokens under a dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  const landing = page.locator(".landing");
+  const tokens = await landing.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { done: s.getPropertyValue("--tone-done-fg").trim().toLowerCase(), scheme: s.colorScheme };
+  });
+  expect(tokens).toEqual({ done: "#15803d", scheme: "light" });
+});
+
 test("role pills switch the role tile", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("tabpanel");

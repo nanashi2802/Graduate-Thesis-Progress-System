@@ -148,7 +148,8 @@ function SignInButton({ className, build = false }: { className?: string; build?
 
 export default function Home() {
   return (
-    <div id="top" className={cn(serif.variable, "landing flex flex-1 flex-col")}>
+    // The landing page is light only: `light` keeps the light tokens under a dark theme (UX-D-01, DESIGN.md §5.7).
+    <div id="top" className={cn(serif.variable, "landing light flex flex-1 flex-col [color-scheme:light]")}>
       {/* Header */}
       <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-4 py-5 sm:px-8">
         <Link
