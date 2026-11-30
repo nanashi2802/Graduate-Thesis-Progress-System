@@ -2,16 +2,12 @@
 import { Suspense } from "react";
 import { BrandMark } from "@/components/patterns/brand-mark";
 import { ThemeToggle } from "@/components/patterns/theme-toggle";
+import { loginErrorMessage } from "./errors";
 import { LoginForm } from "./login-form";
-
-const ERRORS: Record<string, string> = {
-  no_account: "This sign-in has no account. Only the Coordinator makes accounts. Ask the Coordinator.",
-  deactivated: "Your account is deactivated. Ask the Coordinator.",
-};
 
 async function ErrorBanner({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const { error } = await searchParams;
-  const message = typeof error === "string" ? ERRORS[error] : undefined;
+  const message = loginErrorMessage(error);
   if (!message) return null;
   return (
     <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
