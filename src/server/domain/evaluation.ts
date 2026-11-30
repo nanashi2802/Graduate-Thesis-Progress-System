@@ -39,7 +39,9 @@ export type EvaluationBlockCode =
   | "no_scores_on_form"
   | "unknown_indicator"
   | "score_out_of_range"
-  | "wrong_comment_box";
+  | "wrong_comment_box"
+  | "no_action_taken"
+  | "missing_score";
 
 export type EvaluationDecision = { ok: true } | { ok: false; code: EvaluationBlockCode; reason: string };
 
@@ -53,6 +55,8 @@ const MESSAGES: Record<EvaluationBlockCode, string> = {
   unknown_indicator: "Each score must match one rubric line, once.",
   score_out_of_range: "Each score must be from 0 to the weight of its line.",
   wrong_comment_box: "This form has one comments box only.",
+  no_action_taken: "Choose the Action Taken first.",
+  missing_score: "Enter a score for each indicator.",
 };
 
 const ok: EvaluationDecision = { ok: true };
@@ -117,6 +121,20 @@ export function checkScores(form: EvaluationForm, indicators: readonly Indicator
     if (weight === undefined || seen.has(s.indicatorId)) return block("unknown_indicator");
     seen.add(s.indicatorId);
     if (!Number.isFinite(s.score) || s.score < 0 || s.score > weight) return block("score_out_of_range");
+  }
+  return ok;
+}
+
+/**
+ * UX-P-07b (owner, 30 Nov 2026): a sheet is saved only when it is complete. Every form needs the Action Taken (the
+ * Coordinator cannot verify a sheet without one). TDW 08 and TDW 13 need a score for every rubric line; 0 is a score.
+ * Call it after `checkScores`, which checks the range and the lines.
+ */
+export function checkSheetComplete(form: EvaluationForm, indicators: readonly Indicator[], scores: readonly Score[], actionTaken: Verdict | null): EvaluationDecision {
+  if (actionTaken === null) return block("no_action_taken");
+  if (isRubricForm(form)) {
+    const scored = new Set(scores.map((s) => s.indicatorId));
+    if (indicators.some((i) => !scored.has(i.id))) return block("missing_score");
   }
   return ok;
 }

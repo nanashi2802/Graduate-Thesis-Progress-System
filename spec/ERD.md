@@ -59,7 +59,7 @@
 | `member_status` | `proposed`, `accepted`, `declined` | FR-CMT-03 |
 | `gate_kind` | `gate_1a`, `gate_1b`, `certification`, `gate_2`, `date_confirmation`, `stage_close`, `clearance_close`, `data_gathering` | FR-WFL-03 to 11 |
 | `gate_result` | `endorsed`, `returned`, `accepted`, `approved`, `recorded` | FR-WFL-14 |
-| `document_state` | `not_started`, `prepared`, `scan_uploaded`, `locked_as_submitted`, `verified`, `returned` | FR-DOC-02 |
+| `document_state` | `not_started`, `prepared`, `scan_uploaded`, `locked_as_submitted`, `verified`, `returned`. The database type keeps `physical_received` and `mismatch` for old history rows (INV-08). No live row and no new event may use them (D-28). | FR-DOC-02 |
 | `form_code` | `TDW_01` to `TDW_13`, `OR`, `ETHICS_CERT`, `CERTIFICATION`, `SIGNED_FINAL_MANUSCRIPT`, `MINUTES`, `FINAL_COPY`, `CONFERENCE_CERT`, `JOURNAL_PUB`, `SUPPORTING` | Unified App. A, Guidelines B.16, C.23, C.25 |
 | `outside_kind` | `ethics`, `ipmo`, `rpo`, `copyright` | BR-14 |
 | `outside_value` | Ethics: `NOT_SUBMITTED`, `UNDER_REVIEW`, `CHANGES_REQUIRED`, `APPROVED`. IPMO: `NOT_SUBMITTED`, `UNDER_CHECK`, `FAILED`, `PASSED`. RPO: `NOT_SUBMITTED`, `UNDER_EDITING`, `DONE`. Copyright: `NOT_APPLIED`, `APPLIED`, `REGISTERED`. | FR-WFL-10 |
@@ -120,6 +120,7 @@
 | `notification` | One in-app event for one user | D13 | NTF-01 |
 | `email_log` | One email send attempt | D13 | NTF-07 |
 | `notification_preference` | A user turns an optional event off | D13 | NTF-05, 09 |
+| `sign_in_attempt` | One email sign-in attempt, for the login rate limit (issue #57). It holds only a sha256 hash of the email address or the client address. It is not an audit record: rows older than 15 minutes are deleted. | D1 | ACC-01, NFR-01 |
 
 ## 4. Diagram
 
@@ -463,6 +464,11 @@ erDiagram
         text error
         timestamptz created_at
     }
+    sign_in_attempt {
+        uuid id PK
+        text bucket "sha256 of email or client address"
+        timestamptz created_at
+    }
     notification_preference {
         uuid user_id PK,FK
         event_code event_code PK "optional events only (FR-NTF-05)"
@@ -640,6 +646,8 @@ The data layer applies this on every read and write (NFR-01, FR-ACC-03).
 | Coordinator | All rows | Accounts, templates, committees, documents, outside statuses, schedule, sheets, Minutes, closes, clearance |
 
 No role reads another user's `notification`, `notification_preference` or `saved_filter` rows.
+
+`sign_in_attempt` has no role scope. Only the email sign-in action reads and writes it, before any user is known (`src/server/data/sign-in-limit.ts`).
 
 ## 9. Open points
 

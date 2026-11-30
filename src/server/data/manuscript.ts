@@ -3,7 +3,7 @@
 // The browser sends the bytes straight to storage (NFR-12). The server never gets them.
 // Context C (Defense Day, FR-REV-12) comes with P3-E02.
 import "server-only";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, ne } from "drizzle-orm";
 import { uploadProblem } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
@@ -24,11 +24,13 @@ import {
   milestoneInstance,
   submissionPr,
   threadAddressTag,
+  thesisInstance,
   threadReply,
   type MilestoneStatusValue,
   type UserRole,
 } from "./schema";
 import { requireManuscriptRead, requireThesisRead } from "./scope";
+import { committeeKindFor } from "@/server/domain/committee";
 
 type Tx = DataContext["db"];
 type Context = "iteration" | "committee_review" | "defense_day";
@@ -279,14 +281,16 @@ async function openContext(ctx: DataContext, m: typeof milestoneInstance.$inferS
   return null;
 }
 
-// FR-REV-04: the Adviser or a Panel Member posts a general thread on a commit.
+// FR-REV-04: the Adviser or a Panel Member posts a thread on a commit, with an optional page number (D-26).
 export async function postThread(
   ctx: DataContext,
-  input: { commitId: string; body: string },
+  input: { commitId: string; body: string; page?: number | null },
 ): Promise<{ threadId: string }> {
   requireActive(ctx.actor);
   const body = input.body.trim();
   if (!body) throw new InputProblem("Write the comment first.");
+  const page = input.page ?? null;
+  if (page !== null && !(Number.isInteger(page) && page >= 1 && page <= 9999)) throw new InputProblem("Write a page number from 1 to 9999.");
   const [row] = await ctx.db
     .select({ milestone: milestoneInstance })
     .from(manuscriptCommit)
@@ -308,6 +312,7 @@ export async function postThread(
         authorRole: ctx.actor.role,
         context,
         body,
+        page,
       })
       .returning();
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "thread.post", targetTable: "critique_thread", targetId: t!.id, detail: { context } });
@@ -440,10 +445,33 @@ export async function threadPostBlock(ctx: DataContext, milestoneId: string): Pr
 }
 
 // Everything the PR workspace screen shows: the milestone, the commits, the Ready mark, the lock and the threads.
+// R5.9 (UX-P-05, UX-030): also the thesis title and the Student name, so the screen and the gate dialogs name the
+// thesis before a gate action. Read only. It runs after `submissionFor` and `listThreads`, which check access first.
 export async function workspaceFor(ctx: DataContext, prId: string) {
   const { milestoneId } = await milestoneOfPr(ctx, prId);
   const milestone = await loadMilestone(ctx, milestoneId);
   const view = await submissionFor(ctx, milestoneId);
   const threads = await listThreads(ctx, milestoneId);
-  return { milestone, ...view, threads };
+  const [row] = await ctx.db
+    .select({ title: thesisInstance.title, studentName: appUser.fullName, degreeLevel: thesisInstance.degreeLevel })
+    .from(thesisInstance)
+    .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
+    .where(eq(thesisInstance.id, milestone.thesisInstanceId));
+  if (!row) throw new InputProblem("The thesis of this manuscript was not found.");
+  // R7b D-4b (UX-P-07b, UX-030): the committee of this milestone (Evaluation Committee at Milestones 1 and 2, Final
+  // Panel at Milestone 3, FR-CMT-01), with no declined member. Read only, after the same access checks.
+  const kind = committeeKindFor(milestone.milestoneCode) ?? "evaluation_committee";
+  const committeeRows = await ctx.db
+    .select({ name: appUser.fullName, designation: committeeMember.designation })
+    .from(committeeMember)
+    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
+    .where(and(eq(committee.thesisInstanceId, milestone.thesisInstanceId), eq(committee.kind, kind), ne(committeeMember.status, "declined")))
+    .orderBy(asc(appUser.fullName));
+  return {
+    milestone,
+    ...view,
+    threads,
+    identity: { title: row.title, studentName: row.studentName, degreeLevel: row.degreeLevel, committee: committeeRows },
+  };
 }

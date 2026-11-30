@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccessDeniedError, type Actor, type DataContext } from "@/server/data/access";
 import { EVIDENCE_FORM, readClearance, verifyClearanceItem } from "@/server/data/clearance";
 import type { Db } from "@/server/data/db";
+import { reviewDocument } from "@/server/data/documents";
 import { transitionMilestone } from "@/server/data/milestones";
 import { setOutsideStatus } from "@/server/data/outside";
 import { manuscriptAccessEnded } from "@/server/data/scope";
@@ -72,8 +73,8 @@ describe("Clearance checklist (FR-CLR-01 to 04)", () => {
     await expect(verifyClearanceItem(as(w.coordinator), { milestoneId: w.m3.id, kind: "final_copy" })).rejects.toThrow(/approved manuscript/);
     await expect(verifyClearanceItem(as(w.coordinator), { milestoneId: w.m3.id, kind: "ipmo" as "final_copy" })).rejects.toThrow(/another record/);
     await expect(verifyClearanceItem(as(w.coordinator), { milestoneId: w.m3.id, kind: "final_copy", matchesApproved: true })).rejects.toThrow(/evidence/);
-    // A returned or mismatched scan is not evidence (FR-CLR-02).
-    for (const state of ["returned", "mismatch"] as const) {
+    // A returned or unlocked scan is not evidence (FR-CLR-02).
+    for (const state of ["returned", "scan_uploaded"] as const) {
       const [r] = await db.insert(s.documentRecord).values({ milestoneInstanceId: w.m3.id, formCode: "FINAL_COPY", state }).returning();
       await expect(verifyClearanceItem(as(w.coordinator), { milestoneId: w.m3.id, kind: "final_copy", matchesApproved: true })).rejects.toThrow(/evidence/);
       await db.delete(s.documentRecord).where(eq(s.documentRecord.id, r!.id));
@@ -97,6 +98,23 @@ describe("Clearance checklist (FR-CLR-01 to 04)", () => {
     expect(await manuscriptAccessEnded(as(w.coordinator), w.thesis.id)).toBe(false);
     await verify(w, "final_copy", true);
     expect(await manuscriptAccessEnded(as(w.coordinator), w.thesis.id)).toBe(true);
+  });
+
+  // R7a D-2 (UX-P-07a, FR-CLR-02, S6): each evidence item shows its document stamp and the Return reason word for word.
+  it("gives each evidence item its document state and the Coordinator's Return reason", async () => {
+    const w = await world();
+    const [cert] = await db.insert(s.documentRecord).values({ milestoneInstanceId: w.m3.id, formCode: "CONFERENCE_CERT", state: "locked_as_submitted" }).returning();
+    const res = await reviewDocument(as(w.coordinator), { documentId: cert!.id, to: "returned", reason: "The scan cuts off page 2." });
+    expect(res.ok).toBe(true);
+    const rows = Object.fromEntries((await readClearance(as(w.student), w.m3.id, true)).map((r) => [r.kind, r]));
+    expect(rows.conference_cert!.evidence).toEqual({ formCode: "CONFERENCE_CERT", state: "returned", returnReason: "The scan cuts off page 2." });
+    // No record yet: not started, no reason.
+    expect(rows.journal_pub!.evidence).toEqual({ formCode: "JOURNAL_PUB", state: "not_started", returnReason: null });
+    expect(rows.final_copy!.evidence).toEqual({ formCode: "FINAL_COPY", state: "not_started", returnReason: null });
+    // Items from their own records have no evidence document.
+    for (const k of ["ipmo", "rpo", "gate_2", "copyright"]) expect(rows[k]!.evidence).toBeNull();
+    // A stranger still gets no rows.
+    await expect(readClearance(as(await makeUser(db, "student")), w.m3.id, true)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
   it("sets CLEARED only when every item is done, and only by the Coordinator (FR-CLR-04, BR-02)", async () => {

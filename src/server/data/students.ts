@@ -1,15 +1,16 @@
 // Student accounts with their Thesis Instance and Milestone 1 (FR-ACC-04, FR-ACC-07, C2). Server only.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { DataContext } from "./access";
+import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { afterAccountCreated, type AfterCreate, type CreateAuthUser } from "./accounts";
 import { DuplicateEmailError } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import {
   appUser,
+  submissionPr,
   milestoneInstance,
   thesisInstance,
   type DegreeLevelValue,
@@ -26,12 +27,19 @@ export type NewStudent = {
   comprehensiveExamDate: string | null;
   writing1Course: Writing1CourseValue;
   adviserUserId: string;
+  /** FR-ACC-04, D-24: the working thesis title. The Student can edit it while the manuscript is unlocked (FR-ACC-09). */
+  title: string;
 };
 
 export type CreatedStudent = { userId: string; thesisId: string; milestoneId: string };
 
+const TITLE_MAX = 300;
+const TITLE_PROBLEM = `Write a thesis title of 1 to ${TITLE_MAX} characters.`;
+const titleOk = (title: string) => title.trim().length > 0 && title.trim().length <= TITLE_MAX;
+
 function inputProblem(input: NewStudent): string | null {
   if (!input.fullName.trim()) return "Enter the Student's name.";
+  if (!titleOk(input.title)) return TITLE_PROBLEM;
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.email.trim())) return "Enter a valid email address.";
   if (!input.programStartTerm.trim()) return "Enter the program start term.";
   if (input.comprehensiveExamDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.comprehensiveExamDate)) {
@@ -76,6 +84,7 @@ export async function createStudent(
         programStartTerm: input.programStartTerm.trim(),
         comprehensiveExamDate: input.comprehensiveExamDate,
         writing1Course: input.writing1Course,
+        title: input.title.trim(),
         createdByUserId: ctx.actor.userId,
       })
       .returning();
@@ -96,6 +105,44 @@ export async function createStudent(
   });
   await afterAccountCreated(ctx, created.userId, email, after);
   return created;
+}
+
+/**
+ * FR-ACC-09, BR-07, D-24: the Student edits the working title of their own thesis.
+ * The title follows the manuscript lock: it locks at each Gate 1b and opens when that defense closes (`titleLocked`).
+ * Only the Student edits it. The Coordinator sets it only in `createStudent`.
+ */
+export async function updateThesisTitle(ctx: DataContext, input: { title: string }): Promise<void> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "student") throw new AccessDeniedError("only the Student edits the thesis title");
+  if (!titleOk(input.title)) throw new InputProblem(TITLE_PROBLEM);
+  const title = input.title.trim();
+  await ctx.db.transaction(async (tx) => {
+    const [thesis] = await tx.select().from(thesisInstance).where(eq(thesisInstance.studentUserId, ctx.actor.userId));
+    if (!thesis) throw new AccessDeniedError("the Student has no thesis");
+    if (await titleLocked(tx, thesis.id)) throw new InputProblem(TITLE_LOCKED);
+    await tx.update(thesisInstance).set({ title }).where(eq(thesisInstance.id, thesis.id));
+    await recordAudit(
+      { db: tx, actor: ctx.actor },
+      { action: "thesis.title", targetTable: "thesis_instance", targetId: thesis.id, detail: { from: thesis.title, to: title } },
+    );
+  });
+}
+
+export const TITLE_LOCKED = "The title is locked while the manuscript is locked. It opens when the defense closes.";
+
+/**
+ * D-24 "locks with the manuscript", title lock option A (UX-P-07a): true while the manuscript of any milestone of the
+ * thesis is locked (`submission_pr.locked_at`, BR-07). Gate 1b sets the lock, the defense close or a Return clears it.
+ */
+export async function titleLocked(db: DataContext["db"], thesisId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: submissionPr.id })
+    .from(submissionPr)
+    .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
+    .where(and(eq(milestoneInstance.thesisInstanceId, thesisId), isNotNull(submissionPr.lockedAt)))
+    .limit(1);
+  return row !== undefined;
 }
 
 export type StudentRow = {

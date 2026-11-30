@@ -2,7 +2,7 @@
 // FR-TRK-02, FR-TRK-03, FR-TRK-06, NFR-01, NFR-04, BR-08, BR-17, BR-18. Server only.
 // Each role reads its own rows only (ERD §8). A pacing flag is information only (BR-17).
 import "server-only";
-import { and, asc, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Designation, MilestoneCode, MilestoneStatus, PstDate } from "@/server/domain/milestone";
 import { pstDate } from "@/server/notify/time";
@@ -13,17 +13,20 @@ import {
   appUser,
   committee,
   committeeMember,
+  critiqueThread,
   defenseAttempt,
   defenseSubstitute,
   documentRecord,
   evaluationEntry,
   gateAction,
+  manuscriptCommit,
   milestoneInstance,
   submissionPr,
   templateRequiredItem,
   thesisInstance,
 } from "./schema";
 import { canReadManuscript } from "./scope";
+import { adviseeLoad } from "./templates";
 
 const DAY_MS = 86_400_000;
 // A pacing flag shows while the milestone is before its close and the target date has passed (FR-TRK-06).
@@ -71,9 +74,18 @@ export type AdviseeRow = {
   status: MilestoneStatus;
   targetDate: PstDate | null;
   pacingFlag: boolean;
+  /** R7b D-7 (UX-P-07b): the open threads on the manuscript of the current milestone. */
+  openComments: number;
+  /** R7b D-7: the start of the scheduled or held defense of the current milestone, or null before the date is set. */
+  defenseDate: Date | null;
 };
 
-export type AdviserDashboard = { queue: AdviserQueueItem[]; advisees: AdviseeRow[] };
+export type AdviserDashboard = {
+  queue: AdviserQueueItem[];
+  advisees: AdviseeRow[];
+  /** FR-TRK-06, D-27: the Adviser has more active Students than the advisee limit. A flag only (BR-17). */
+  adviseeLimitFlag: boolean;
+};
 
 const PRE_DEFENSE: MilestoneStatus[] = ["READY", "ADVISER_ENDORSED", "COMMITTEE_APPOINTED", "COMMITTEE_ENDORSED", "DATE_PROPOSED"];
 
@@ -109,7 +121,13 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
   const ids = rows.map((r) => r.milestoneId);
   const gates = ids.length ? await ctx.db.select().from(gateAction).where(inArray(gateAction.milestoneInstanceId, ids)) : [];
   const lastGateAt = (id: string, fallback: Date) => gates.filter((g) => g.milestoneInstanceId === id).reduce<Date>((a, g) => (g.createdAt > a ? g.createdAt : a), fallback);
-  const docs = ids.length ? await ctx.db.select().from(documentRecord).where(inArray(documentRecord.milestoneInstanceId, ids)) : [];
+  // D-25: an optional copy never shows in a queue (FR-DOC-12).
+  const docs = ids.length
+    ? await ctx.db
+        .select()
+        .from(documentRecord)
+        .where(and(inArray(documentRecord.milestoneInstanceId, ids), eq(documentRecord.optional, false)))
+    : [];
 
   for (const r of rows) {
     const since = lastGateAt(r.milestoneId, r.openedAt);
@@ -158,14 +176,27 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
   for (const r of rows) latest.set(r.thesisId, r);
   const open = ids.length
     ? await ctx.db
-        .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId })
+        .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId, startsAt: defenseAttempt.scheduledStartAt })
         .from(defenseAttempt)
         .where(and(inArray(defenseAttempt.milestoneInstanceId, ids), inArray(defenseAttempt.status, ["scheduled", "held"])))
         .orderBy(desc(defenseAttempt.attemptNo))
     : [];
   const attemptOf = (milestoneId: string) => open.find((a) => a.milestoneId === milestoneId)?.id ?? null;
+  // R7b D-7: one count read for the open threads of the advisees' current manuscripts (not one read for each advisee).
+  const prIds = [...latest.values()].map((r) => r.prId).filter((x): x is string => x !== null);
+  const threadCounts = prIds.length
+    ? await ctx.db
+        .select({ prId: manuscriptCommit.submissionPrId, n: count() })
+        .from(critiqueThread)
+        .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
+        .where(and(inArray(manuscriptCommit.submissionPrId, prIds), eq(critiqueThread.state, "OPEN")))
+        .groupBy(manuscriptCommit.submissionPrId)
+    : [];
+  const openOf = (prId: string | null) => threadCounts.find((t) => t.prId === prId)?.n ?? 0;
+  const load = (await adviseeLoad(ctx.db, [ctx.actor.userId])).get(ctx.actor.userId);
   return {
     queue,
+    adviseeLimitFlag: load?.overLimit ?? false,
     advisees: [...latest.values()].map((r) => ({
       thesisId: r.thesisId,
       studentName: r.studentName,
@@ -175,6 +206,8 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
       status: r.status,
       targetDate: r.targetDate,
       pacingFlag: !!r.targetDate && r.targetDate < today && !FLAG_DONE.includes(r.status),
+      openComments: Number(openOf(r.prId)),
+      defenseDate: open.find((a) => a.milestoneId === r.milestoneId)?.startsAt ?? null,
     })),
   };
 }

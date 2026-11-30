@@ -7,6 +7,7 @@ import {
   OutsideChip,
   StatusPill,
   documentStateView,
+  documentHistoryLabel,
   milestoneStatusView,
   outsideStatusView,
   type DocumentState,
@@ -49,8 +50,18 @@ describe("milestoneStatusView (DESIGN.md §3.4)", () => {
 });
 
 describe("documentStateView and outsideStatusView", () => {
-  it("shows a Mismatch as a flag (pending), not as a block (BR-17)", () => {
-    expect(documentStateView("mismatch").tone).toBe("pending");
+  it("shows six document states, and a Return as returned (FR-DOC-02, D-28)", () => {
+    const states = ["not_started", "prepared", "scan_uploaded", "locked_as_submitted", "verified", "returned"] as const;
+    expect(states.map((x) => documentStateView(x).label)).toEqual([
+      "Not started", "Prepared", "Scan uploaded", "Locked as submitted", "Verified", "Returned",
+    ]);
+    expect(documentStateView("returned").tone).toBe("returned");
+  });
+
+  it("labels the removed states in old history rows (INV-08, D-28)", () => {
+    expect(documentHistoryLabel("mismatch")).toBe("Mismatch");
+    expect(documentHistoryLabel("physical_received")).toBe("Physical received");
+    expect(documentHistoryLabel("verified")).toBe("Verified");
   });
 
   it("maps outside values as DESIGN.md §3.4 says", () => {
@@ -70,6 +81,19 @@ describe("status shapes (DESIGN.md §7.1)", () => {
       expect(html).toContain('aria-hidden="true"');
       expect(html).toContain(">Label</span>");
     }
+  });
+
+  // D-06 (UX-P-02): the pills use the domain glyphs, not Lucide. Active, pending, achieved are the new glyphs.
+  it("uses the domain glyph set in every pill, with no Lucide icon", () => {
+    for (const tone of ALL_TONES) {
+      const html = renderToStaticMarkup(createElement(StatusPill, { tone, label: "Label" }));
+      expect(html).not.toContain("lucide");
+      expect(html).toMatch(/stroke-width="1.75"/);
+    }
+    const pending = renderToStaticMarkup(createElement(StatusPill, { tone: "pending", label: "Label" }));
+    expect(pending).toContain("M7 3h10M7 21h10"); // hourglass (D-06 option A)
+    const achieved = renderToStaticMarkup(createElement(StatusPill, { tone: "achieved", label: "Label" }));
+    expect(achieved).toContain("M8 4h8v5"); // trophy (D-06 option B)
   });
 
   it("renders the milestone label in the pill", () => {

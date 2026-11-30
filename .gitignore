@@ -32,3 +32,6 @@ __pycache__/
 
 # Avatar work files (design/avatars/BRIEF.md §7)
 design/avatars/work/
+
+# Screenshots of the UI/UX retrofit (docs/ui-ux-audit/)
+ui-shots/

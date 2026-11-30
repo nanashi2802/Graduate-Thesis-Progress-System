@@ -7,6 +7,7 @@ import { FlagBanner } from "@/components/banners";
 import { EmptyState } from "@/components/empty-state";
 import { InputProblem } from "@/server/data/coordinator";
 import { defenseDetail } from "@/server/data/defense-view";
+import { evaluationFormFor } from "@/server/domain/evaluation";
 import { RevisionItemsForm } from "@/app/_components/revision-panel";
 import { sessionContext } from "../../_lib/action";
 import { PageHeader, Section, td, th } from "../../_lib/page-header";
@@ -27,13 +28,13 @@ export default async function Page({ params }: PageProps<"/coordinator/defense/[
   const mismatches = d.sheets.filter((s) => s.sheetMatch === "mismatch" && !s.verified);
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-12 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex flex-col gap-12">
       <PageHeader
         title={`${d.studentName} · ${MILESTONE_LABEL[d.milestone] ?? d.milestone} Defense, attempt ${d.attemptNo}`}
         detail={`${d.scheduledStartAt ? new Intl.DateTimeFormat("en-PH", PST).format(d.scheduledStartAt) : "No start time"} · ${d.roomOrLink ?? "No room"}`}
       />
       <p className="text-sm">
-        <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/coordinator/schedule">
+        <Link className="font-medium text-link underline-offset-4 hover:underline" href="/coordinator/schedule">
           Back to the schedule
         </Link>
       </p>
@@ -78,7 +79,7 @@ export default async function Page({ params }: PageProps<"/coordinator/defense/[
                       </div>
                     </td>
                     <td className={td}>
-                      <VerifySheetForm entryId={s.entryId} blockedReason={s.verifyBlockedReason} />
+                      <VerifySheetForm entryId={s.entryId} blockedReason={s.verifyBlockedReason} form={evaluationFormFor(d.milestone)} student={d.studentName} />
                     </td>
                   </tr>
                 ))}
@@ -107,9 +108,9 @@ export default async function Page({ params }: PageProps<"/coordinator/defense/[
 
       <Section title="Close the stage">
         <p className="max-w-[72ch] text-sm text-muted-foreground">
-          The stage closes after the verdict, each verified sheet and the Minutes. A document Mismatch also needs a look.
+          The stage closes after the verdict, each verified sheet and the Minutes. A returned document also blocks the close (BR-12).
         </p>
-        <CloseForm milestoneId={d.milestoneId} blockedReason={d.closeBlockedReason} />
+        <CloseForm milestoneId={d.milestoneId} blockedReason={d.closeBlockedReason} student={d.studentName} />
       </Section>
 
       {d.showCertify ? (
@@ -120,6 +121,6 @@ export default async function Page({ params }: PageProps<"/coordinator/defense/[
           <CertifyForm milestoneId={d.milestoneId} blockedReason={d.certifyBlockedReason} />
         </Section>
       ) : null}
-    </main>
+    </div>
   );
 }

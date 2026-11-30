@@ -10,22 +10,30 @@ import { emitSafely } from "./recipients";
 import { InputProblem } from "./coordinator";
 import { commonFree, expandWeekly, slotProblem, type Interval, type SlotInput } from "./schedule-rules";
 import {
+  appUser,
   booking,
   bookingThreadLink,
   committee,
   committeeMember,
   consultationLogEntry,
   critiqueThread,
+  documentRecord,
   manuscriptCommit,
   milestoneInstance,
   slot,
   submissionPr,
+  templateRequiredItem,
   thesisInstance,
+  type DocumentState,
 } from "./schema";
 import { requireThesisRead } from "./scope";
 
 type Slot = typeof slot.$inferSelect;
-export type SlotView = Omit<Slot, "meetingLink"> & { meetingLink: string | null };
+export type SlotView = Omit<Slot, "meetingLink"> & {
+  meetingLink: string | null;
+  /** R6.9 (UX-039): the Student of a pending or confirmed booking, for the slot owner only. Else null. */
+  studentName: string | null;
+};
 
 // ---- Publish ----
 
@@ -109,9 +117,22 @@ async function withLinkRule(ctx: DataContext, rows: Slot[]): Promise<SlotView[]>
       );
     for (const m of mine) confirmedFor.add(m.slotId);
   }
+  // The owner sees who requested or holds each own slot (UX-039). A declined booking names nobody.
+  const owned = rows.filter((r) => r.ownerUserId === ctx.actor.userId).map((r) => r.id);
+  const names = new Map<string, string>();
+  if (owned.length > 0) {
+    const held = await ctx.db
+      .select({ slotId: booking.slotId, name: appUser.fullName })
+      .from(booking)
+      .innerJoin(thesisInstance, eq(thesisInstance.id, booking.thesisInstanceId))
+      .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
+      .where(and(inArray(booking.slotId, owned), inArray(booking.status, ["pending", "confirmed"])));
+    for (const h of held) names.set(h.slotId, h.name);
+  }
   return rows.map((r) => ({
     ...r,
     meetingLink: r.ownerUserId === ctx.actor.userId || confirmedFor.has(r.id) ? r.meetingLink : null,
+    studentName: names.get(r.id) ?? null,
   }));
 }
 
@@ -388,6 +409,47 @@ export async function listLogEntries(ctx: DataContext, milestoneId: string) {
     .from(consultationLogEntry)
     .where(eq(consultationLogEntry.milestoneInstanceId, milestoneId))
     .orderBy(asc(consultationLogEntry.heldAt));
+}
+
+/**
+ * R7b D-8 (UX-P-07b, FR-SCH-05, FR-SCH-06): the A3 log of one milestone in one read: the phase (milestone code and
+ * status), the Student name, the entries, and the TDW 03 record state with its template item (for "Upload scan").
+ * The same access check as `listLogEntries`: no Panel Member, and only a reader of the thesis (NFR-01). Read only.
+ */
+export async function logBook(ctx: DataContext, milestoneId: string) {
+  requireActive(ctx.actor);
+  if (ctx.actor.role === "panel_member") throw new AccessDeniedError("the consultation log is not for Panel Members");
+  const [m] = await ctx.db.select().from(milestoneInstance).where(eq(milestoneInstance.id, milestoneId));
+  if (!m) throw new InputProblem("This milestone does not exist.");
+  await requireThesisRead(ctx, m.thesisInstanceId);
+  const [who] = await ctx.db
+    .select({ name: appUser.fullName })
+    .from(thesisInstance)
+    .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
+    .where(eq(thesisInstance.id, m.thesisInstanceId));
+  const entries = await ctx.db.select().from(consultationLogEntry).where(eq(consultationLogEntry.milestoneInstanceId, milestoneId)).orderBy(asc(consultationLogEntry.heldAt));
+  const [item] = await ctx.db
+    .select({ id: templateRequiredItem.id })
+    .from(templateRequiredItem)
+    .where(and(eq(templateRequiredItem.templateVersionId, m.templateVersionId), eq(templateRequiredItem.formCode, "TDW_03"), eq(templateRequiredItem.uploaderRole, "adviser")));
+  // D-25: an optional copy is not the record (FR-DOC-12). One TDW 03 record for each milestone.
+  const [doc] = item
+    ? await ctx.db
+        .select({ state: documentRecord.state })
+        .from(documentRecord)
+        .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), eq(documentRecord.formCode, "TDW_03"), eq(documentRecord.optional, false)))
+        .limit(1)
+    : [];
+  return {
+    milestoneId: m.id,
+    thesisId: m.thesisInstanceId,
+    milestoneCode: m.milestoneCode,
+    milestoneStatus: m.status,
+    studentName: who?.name ?? "",
+    entries,
+    /** Null when the template of this milestone has no TDW 03 item. */
+    tdw03: item ? { requiredItemId: item.id, state: (doc?.state ?? "not_started") as DocumentState } : null,
+  };
 }
 
 // ---- Defense availability (FR-SCH-08) ----

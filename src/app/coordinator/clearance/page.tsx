@@ -10,7 +10,7 @@ import { pageContext } from "../_lib/action";
 import { PageHeader, Section } from "../_lib/page-header";
 import { CloseForm, VerifyForm } from "./forms";
 
-const link = "text-sm font-medium text-primary underline-offset-4 hover:underline";
+const link = "text-sm font-medium text-link underline-offset-4 hover:underline";
 
 export default async function Page({ searchParams }: PageProps<"/coordinator/clearance">) {
   const ctx = await pageContext();
@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/cle
   const closeBlock = final && view && view.status !== "CLEARED" ? await checkTransition(ctx, final.id, "CLEARED") : null;
 
   return (
-    <main className="mx-auto flex max-w-[960px] flex-col gap-10 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex max-w-[960px] flex-col gap-10">
       <PageHeader title="Clearance" detail="Verify the evidence of each item. Close the thesis as Cleared when every item is done." />
       {!student || !final || !view ? (
         students.length === 0 ? (
@@ -72,6 +72,6 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/cle
           </Section>
         </>
       )}
-    </main>
+    </div>
   );
 }

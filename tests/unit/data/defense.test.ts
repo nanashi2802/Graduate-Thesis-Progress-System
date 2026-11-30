@@ -58,7 +58,7 @@ async function setup(opts: { withChecklist?: boolean } = {}) {
   const chair = await makeUser(db, "panel_member");
   const [com] = await db.insert(s.committee).values({ thesisInstanceId: t.thesis.id, kind: "evaluation_committee" }).returning();
   const [item] = await db.select().from(s.templateRequiredItem).where(eq(s.templateRequiredItem.templateVersionId, t.version.id));
-  const doc = async (formCode: s.FormCode, state: s.DocumentState, subject: string | null = null) =>
+  const doc = async (formCode: s.FormCode, state: s.LiveDocumentState, subject: string | null = null) =>
     (
       await db
         .insert(s.documentRecord)
@@ -192,6 +192,10 @@ describe("sheets (FR-DEF-05, FR-DEF-06, INV-14, BR-10, BR-15)", () => {
     const bad = { ...input, scores: [{ indicatorId: input.scores[0]!.indicatorId, score: 999 }] };
     await expect(saveSheet(as(w.lead), w.attempt.id, bad, new Date())).rejects.toThrow(/0 to the weight/);
     await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, comments: [{ section: "chapter_1" as never, body: "x" }] }, new Date())).rejects.toThrow();
+    // UX-P-07b (owner): an incomplete sheet is refused, and nothing is written.
+    await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, actionTaken: null }, new Date())).rejects.toThrow(/Choose the Action Taken first/);
+    await expect(saveSheet(as(w.lead), w.attempt.id, { ...input, scores: input.scores.slice(1) }, new Date())).rejects.toThrow(/score for each indicator/);
+    expect(await db.select().from(s.evaluationEntry).where(eq(s.evaluationEntry.defenseAttemptId, w.attempt.id))).toHaveLength(0);
     const saved = await saveSheet(as(w.lead), w.attempt.id, input, new Date());
     expect(saved.total).toBe(100);
     // A second save replaces the first.
@@ -265,15 +269,15 @@ describe("verdict, held, Minutes and close (FR-DEF-07 to 10, INV-15, INV-16)", (
     expect(pr!.lockedAt).toBeNull();
   });
 
-  it("refuses to close while a document is in Mismatch (BR-12, INV-16)", async () => {
+  it("refuses to close while a document is returned (BR-12, INV-16, D-28)", async () => {
     const w = await scheduled();
     await allSheets(w);
     await recordVerdict(as(w.lead), w.milestone.id, "approved");
     await markDefenseHeld(as(w.lead), w.milestone.id);
     await verifyAll(w);
     await issueMinutes(as(w.coordinator), w.attempt.id, "Minutes");
-    await db.update(s.documentRecord).set({ state: "mismatch" }).where(eq(s.documentRecord.formCode, "TDW_07"));
-    await expect(closeDefense(as(w.coordinator), w.milestone.id)).rejects.toMatchObject({ code: "document_mismatch" });
+    await db.update(s.documentRecord).set({ state: "returned" }).where(eq(s.documentRecord.formCode, "TDW_07"));
+    await expect(closeDefense(as(w.coordinator), w.milestone.id)).rejects.toMatchObject({ code: "document_returned" });
   });
 
   it("sends a Disapproved defense back to DRAFT with the manuscript unlocked, and a new attempt follows (FR-WFL-09, FR-DEF-12)", async () => {
@@ -364,6 +368,45 @@ describe("defensePage (A5, P4, BR-18)", () => {
     await markDefenseHeld(as(w.lead), w.milestone.id);
     await verifyAll(w);
     expect((await defensePage(as(w.student), w.attempt.id)).attempt.verdict).toBe("approved");
+  });
+});
+
+describe("defensePage members for the verdict panel (R6.9, FR-DEF-07, BR-17, NFR-01)", () => {
+  it("gives the verdict seat each expected member with the name, designation, total, Action Taken and the differs flag", async () => {
+    const w = await scheduled();
+    await saveSheet(as(w.adviser), w.attempt.id, await sheet(w, "approved"), new Date());
+    await saveSheet(as(w.lead), w.attempt.id, await sheet(w, "approved_with_revisions"), new Date());
+    await recordVerdict(as(w.lead), w.milestone.id, "approved_with_revisions");
+    const page = await defensePage(as(w.lead), w.attempt.id);
+    const byId = Object.fromEntries(page.members.map((m) => [m.userId, m]));
+    expect(page.members).toHaveLength(3);
+    const [adviser] = await db.select().from(s.appUser).where(eq(s.appUser.id, w.adviser.id));
+    expect(byId[w.adviser.id]).toMatchObject({ name: adviser!.fullName, designation: "Adviser", total: 100, actionTaken: "approved", differs: true });
+    expect(byId[w.lead.id]).toMatchObject({ designation: "Lead Panel Member", total: 100, actionTaken: "approved_with_revisions", differs: false });
+    // The Panel Chair has not saved a sheet: no total, no Action Taken (a flag on the screen, never a block).
+    expect(byId[w.chair.id]).toMatchObject({ designation: "Panel Member", total: null, actionTaken: null, differs: false });
+  });
+
+  it("gives no members to anyone but the verdict seat before the sheets are verified", async () => {
+    const w = await scheduled();
+    await allSheets(w);
+    for (const u of [w.chair, w.adviser, w.student]) expect((await defensePage(as(u), w.attempt.id)).members).toEqual([]);
+  });
+
+  // R7a D-1 (UX-P-07a): S5 names each member. The Student sees the rows only with the results (BR-11).
+  it("gives the Student the members after every sheet is verified, and never to the other members", async () => {
+    const w = await scheduled();
+    await allSheets(w, "approved_with_revisions");
+    await recordVerdict(as(w.lead), w.milestone.id, "approved_with_revisions");
+    await markDefenseHeld(as(w.lead), w.milestone.id);
+    expect((await defensePage(as(w.student), w.attempt.id)).members).toEqual([]);
+    await verifyAll(w);
+    const rows = (await defensePage(as(w.student), w.attempt.id)).members;
+    expect(rows.map((m) => m.designation).sort()).toEqual(["Adviser", "Lead Panel Member", "Panel Member"]);
+    expect(rows.every((m) => m.total === 100 && m.actionTaken === "approved_with_revisions")).toBe(true);
+    for (const u of [w.chair, w.adviser]) expect((await defensePage(as(u), w.attempt.id)).members).toEqual([]);
+    const stranger = await makeUser(db, "student");
+    await expect(defensePage(as(stranger), w.attempt.id)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
 

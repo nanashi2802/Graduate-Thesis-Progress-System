@@ -14,6 +14,7 @@ import {
   requestCommitUpload,
   resolveThread,
   submissionFor,
+  workspaceFor,
 } from "@/server/data/manuscript";
 import * as s from "@/server/data/schema";
 import { makeThesisChain, makeUser } from "../../support/fixtures";
@@ -159,6 +160,37 @@ describe("markCommitReady (FR-REV-07)", () => {
   });
 });
 
+describe("thread page numbers (FR-REV-04, D-26)", () => {
+  it("stores an optional page number on a thread", async () => {
+    const t = await setup();
+    const { threadId } = await postThread(as(t.adviser), { commitId: t.commit.id, body: "See the method.", page: 14 });
+    expect((await listThreads(as(t.adviser), t.milestone.id)).find((v) => v.thread.id === threadId)?.thread.page).toBe(14);
+  });
+
+  it("stores no page when none is given", async () => {
+    const t = await setup();
+    const { threadId } = await postThread(as(t.adviser), { commitId: t.commit.id, body: "General point." });
+    const second = await postThread(as(t.adviser), { commitId: t.commit.id, body: "Also general.", page: null });
+    const views = await listThreads(as(t.adviser), t.milestone.id);
+    expect(views.find((v) => v.thread.id === threadId)?.thread.page).toBeNull();
+    expect(views.find((v) => v.thread.id === second.threadId)?.thread.page).toBeNull();
+  });
+
+  it("refuses a page below 1 or above 9999, or not a whole number", async () => {
+    const t = await setup();
+    for (const page of [0, -1, 10000, 2.5, Number.NaN]) {
+      await expect(postThread(as(t.adviser), { commitId: t.commit.id, body: "x", page })).rejects.toThrow("Write a page number from 1 to 9999.");
+    }
+    expect(await listThreads(as(t.adviser), t.milestone.id)).toHaveLength(0);
+  });
+
+  it("refuses a page out of range in the database too", async () => {
+    const t = await setup();
+    const { threadId } = await postThread(as(t.adviser), { commitId: t.commit.id, body: "x", page: 1 });
+    await expect(db.update(s.critiqueThread).set({ page: 0 }).where(eq(s.critiqueThread.id, threadId))).rejects.toThrow();
+  });
+});
+
 describe("threads (FR-REV-04 to 06, BR-05, BR-06, INV-07)", () => {
   it("lets the Adviser post in context A and the Student reply", async () => {
     const t = await setup();
@@ -251,5 +283,56 @@ describe("events of the manuscript (C1, C2, C3, C4)", () => {
     expect(await who("C3", threadId)).toEqual([t.adviser.id]);
     await resolveThread(as(t.adviser), threadId);
     expect(await who("C4", threadId)).toEqual([t.student.id]);
+  });
+});
+
+// Task R5.9 (UX-P-05, UX-030): the workspace names the thesis and the Student before a gate action. Read only, after
+// the same access checks as the rest of the workspace.
+describe("workspaceFor identity (R5.9)", () => {
+  it("gives the thesis title and the Student name to the Student, the Adviser and a member with access", async () => {
+    const t = await setup();
+    await giveAccess(t);
+    await db.update(s.thesisInstance).set({ title: "Edge scheduling for campus networks" }).where(eq(s.thesisInstance.id, t.thesis.id));
+    const [student] = await db.select().from(s.appUser).where(eq(s.appUser.id, t.student.id));
+    for (const who of [t.student, t.adviser, t.member]) {
+      const ws = await workspaceFor(as(who), t.pr.id);
+      expect(ws.identity).toMatchObject({ title: "Edge scheduling for campus networks", studentName: student!.fullName });
+    }
+  });
+
+  // R7b D-4b (UX-P-07b, UX-030): A2 (and P2 in R7c) name the degree level and the committee in the identity line.
+  it("gives the degree level and the committee of the milestone, with no declined member (D-4b)", async () => {
+    const t = await setup();
+    await giveAccess(t);
+    const declined = await makeUser(db, "panel_member");
+    await db.insert(s.committeeMember).values({ committeeId: t.committee.id, memberUserId: declined.id, status: "declined" });
+    await db.update(s.committeeMember).set({ designation: "lead_panel_member" }).where(eq(s.committeeMember.memberUserId, t.member.id));
+    const [member] = await db.select().from(s.appUser).where(eq(s.appUser.id, t.member.id));
+    for (const who of [t.student, t.adviser, t.member]) {
+      const ws = await workspaceFor(as(who), t.pr.id);
+      expect(ws.identity.degreeLevel).toBe("masters");
+      expect(ws.identity.committee).toEqual([{ name: member!.fullName, designation: "lead_panel_member" }]);
+    }
+  });
+
+  it("gives an empty committee before the committee is set (D-4b)", async () => {
+    const t = await makeThesisChain(db);
+    const ws = await workspaceFor(as(t.adviser), t.pr.id);
+    expect(ws.identity.committee).toEqual([]);
+    expect(ws.identity.degreeLevel).toBe("masters");
+  });
+
+  it("gives a null title when the record has none", async () => {
+    const t = await setup();
+    const ws = await workspaceFor(as(t.adviser), t.pr.id);
+    expect(ws.identity.title).toBeNull();
+    expect(ws.identity.studentName.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a member without access and another thesis's Adviser, so no identity leaks (NFR-01, BR-08)", async () => {
+    const t = await setup();
+    const other = await setup();
+    await expect(workspaceFor(as(t.member), t.pr.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(workspaceFor(as(other.adviser), t.pr.id)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });

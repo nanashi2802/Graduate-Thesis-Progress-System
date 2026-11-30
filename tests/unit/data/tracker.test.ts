@@ -21,7 +21,7 @@ beforeEach(async () => {
 describe("studentTracker", () => {
   it("gives the regions for a new Student: DRAFT, an upload next action and an empty checklist", async () => {
     const t = (await studentTracker(asStudent()))!;
-    expect(t.identity).toMatchObject({ degreeLevel: seed.thesis.degreeLevel, committeeNames: [] });
+    expect(t.identity).toMatchObject({ degreeLevel: seed.thesis.degreeLevel, committeeNames: [], titleEditable: true });
     expect(t.identity.adviserName).toBe(seed.adviser.fullName);
     expect(t.stepper.map((x) => x.code)).toEqual(["proposal"]);
     expect(t.current).toMatchObject({ milestoneId: seed.milestone.id, code: "proposal", status: "DRAFT" });
@@ -31,6 +31,13 @@ describe("studentTracker", () => {
     expect(t.outside).toMatchObject({ ethics: "NOT_SUBMITTED", ipmo: "NOT_SUBMITTED" });
     expect(t.defense).toBeNull();
     expect(t.keyDates).toMatchObject({ earliestDefenseDate: null, printedCopiesDue: null });
+  });
+
+  it("makes the title editable only while the manuscript is unlocked (FR-ACC-09, BR-07, D-24)", async () => {
+    const [pr] = await db.insert(s.submissionPr).values({ milestoneInstanceId: seed.milestone.id, lockedAt: new Date() }).returning();
+    expect((await studentTracker(asStudent()))!.identity.titleEditable).toBe(false);
+    await db.update(s.submissionPr).set({ lockedAt: null }).where(eq(s.submissionPr.id, pr!.id));
+    expect((await studentTracker(asStudent()))!.identity.titleEditable).toBe(true);
   });
 
   it("marks a checklist item done once its scan is locked", async () => {

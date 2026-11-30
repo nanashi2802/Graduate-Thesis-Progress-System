@@ -36,13 +36,13 @@ export default async function Page() {
   const groups = o.kpis.filter((k) => k.count > 0);
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-12 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex flex-col gap-12">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="max-w-[72ch] text-sm text-muted-foreground">Each count opens its queue below. The oldest request comes first.</p>
       </header>
 
-      <section aria-label="Queue counts" className="flex flex-col gap-4 rounded-panel border border-border bg-card p-6">
+      <section aria-label="Queue counts" className="flex flex-col gap-4 rounded-card border border-border bg-card p-6">
         <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {o.kpis.map((k) => (
             <li key={k.kind} className="flex items-baseline gap-3">
@@ -150,6 +150,6 @@ export default async function Page() {
           </div>
         )}
       </DashSection>
-    </main>
+    </div>
   );
 }
