@@ -13,7 +13,7 @@ import { formatPhtDate } from "@/lib/date";
 import { getRoleState } from "@/server/auth/session";
 import type { DataContext } from "@/server/data/access";
 import { getDb } from "@/server/data/db";
-import { AdviserReviewView, type A2Gate } from "./view";
+import { ReviewView, type ReviewGate } from "@/app/_components/review-view";
 
 const MILESTONE_NAME = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" } as const;
 const ROLE_WORD = { student: "Student", adviser: "Adviser", panel_member: "Panel Member", coordinator: "Coordinator" } as const;
@@ -34,7 +34,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const status = milestone.status;
   const readyOrdinal = commits.find((c) => c.id === pr.readyCommitId)?.ordinal ?? commits.at(-1)?.ordinal ?? 1;
 
-  let gate: A2Gate = { kind: "none" };
+  let gate: ReviewGate = { kind: "none" };
   if (load.gate1a.open) gate = { kind: "gate1a", reason: load.gate1a.reason };
   else if (load.gate1b.open && load.gate1b.reason === ALREADY) gate = { kind: "waiting", text: `You endorsed v${readyOrdinal}. The manuscript locks after the last endorsement.` };
   else if (load.gate1b.open) gate = { kind: "gate1b", reason: load.gate1b.reason, locks: load.gate1b.locks };
@@ -42,7 +42,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   else if (status !== "DRAFT" && status !== "RETURNED" && commits.length > 0) gate = { kind: "waiting", text: "No gate is open for you now." };
 
   return (
-    <AdviserReviewView
+    <ReviewView
+      role="adviser"
       identity={{
         title: identity.title ?? "Thesis title not set",
         student: identity.studentName,

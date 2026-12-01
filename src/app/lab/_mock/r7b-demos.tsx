@@ -5,9 +5,9 @@
 import { useId, useState, type ComponentProps } from "react";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { AdviserDashboardView } from "@/app/adviser/dashboard/view";
-import { AdviserReviewView } from "@/app/adviser/pr/[prId]/view";
+import { ReviewView } from "@/app/_components/review-view";
 import { ConsultationsView } from "@/app/adviser/consultations/view";
-import { AvailabilityView } from "@/app/adviser/availability/view";
+import { AvailabilityView } from "@/app/_components/availability";
 import { AdviserDefenseView } from "@/app/adviser/defense/[defenseId]/view";
 import { LabPdf } from "./r5-demos";
 import { wait } from "./r7-demos";
@@ -43,10 +43,10 @@ export function MockScanUpload({ label = "Upload scan" }: { label?: string }) {
   );
 }
 
-type A2Props = ComponentProps<typeof AdviserReviewView>;
+type A2Props = ComponentProps<typeof ReviewView>;
 
 /** A2 with the R5 lab PDF and mock actions. The commit and page links keep the lab query (`base`). */
-export function A2Demo(props: Omit<A2Props, "viewer" | "onGate1a" | "onGate1b" | "onReturn" | "onPost" | "onReply" | "onResolve" | "hrefFor" | "pageHref"> & { base: string; page?: number }) {
+export function A2Demo(props: Omit<A2Props, "role" | "viewer" | "onGate1a" | "onGate1b" | "onReturn" | "onPost" | "onReply" | "onResolve" | "hrefFor" | "pageHref"> & { base: string; page?: number }) {
   const { base, page, ...rest } = props;
   const sep = base.includes("?") ? "&" : "?";
   const done = async () => {
@@ -54,7 +54,8 @@ export function A2Demo(props: Omit<A2Props, "viewer" | "onGate1a" | "onGate1b" |
     return { ok: true as const };
   };
   return (
-    <AdviserReviewView
+    <ReviewView
+      role="adviser"
       {...rest}
       hrefFor={(n) => `${base}${sep}commit=${n}`}
       pageHref={(pg, n) => `${base}${sep}commit=${n}&page=${pg}`}
@@ -76,11 +77,11 @@ export function A3Demo(props: Omit<A3Props, "onDraft" | "onConfirm" | "renderUpl
   return <ConsultationsView {...props} onDraft={saved} onConfirm={saved} renderUpload={() => <MockScanUpload />} />;
 }
 
-type A4Props = ComponentProps<typeof AvailabilityView>;
+type A4Props = Extract<ComponentProps<typeof AvailabilityView>, { role: "adviser" }>;
 
 /** A4 with mock actions. */
-export function A4Demo(props: Omit<A4Props, "onDecide" | "onWithdraw" | "onPublish">) {
-  return <AvailabilityView {...props} onDecide={saved} onWithdraw={saved} onPublish={{ consultation: saved, defense: saved }} />;
+export function A4Demo(props: Omit<A4Props, "role" | "onDecide" | "onWithdraw" | "onPublish">) {
+  return <AvailabilityView role="adviser" {...props} onDecide={saved} onWithdraw={saved} onPublish={{ consultation: saved, defense: saved }} />;
 }
 
 type A5Props = ComponentProps<typeof AdviserDefenseView>;

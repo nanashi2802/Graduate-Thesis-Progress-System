@@ -1,5 +1,5 @@
 "use client";
-// The editable A5 rubric sheet (TDW 08, TDW 13) on `defense-form` through `DefenseSheet` (FR-DEF-05, BR-18, Task R7b.5).
+// The editable rubric sheet of A5 and P4 (TDW 08, TDW 13, R7c-c A: shared by both routes) on `defense-form` through `DefenseSheet` (FR-DEF-05, BR-18, Task R7b.5).
 // UX-P-07b feedback (owner): Save stays blocked until an Action Taken is chosen and every indicator has a score. The Coordinator cannot verify a sheet
 // with no Action Taken (`verifySheet`: "The sheet has no Action Taken."), so the screen asks for it before the save.
 // The field names are the old form's (`comment_general_observations`, `actionTaken`), so `saveSheetAction` is the same.

@@ -4,12 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-const { AvailabilityView, A4_TEXT } = await import("@/app/adviser/availability/view");
-type Props = Parameters<typeof AvailabilityView>[0];
+const { AvailabilityView, AVAILABILITY_TEXT: A4_TEXT } = await import("@/app/_components/availability");
+type Props = Extract<Parameters<typeof AvailabilityView>[0], { role: "adviser" }>;
 
 const saved = async () => ({ ok: true as const });
 const at = (day: number, h = 9) => new Date(Date.UTC(2027, 0, day, h - 8));
-const firstDay: Props = { requests: [], slots: [], onDecide: saved, onWithdraw: saved, onPublish: { consultation: saved, defense: saved } };
+const firstDay: Props = { role: "adviser", requests: [], slots: [], onDecide: saved, onWithdraw: saved, onPublish: { consultation: saved, defense: saved } };
 const html = (p: Props) => renderToStaticMarkup(createElement(AvailabilityView, p));
 const request = { bookingId: "b1", student: "Juan Dela Cruz", startsAt: at(12), endsAt: at(12, 10), agenda: "Chapter 3 method" };
 const slot = (over: Partial<Props["slots"][number]> = {}): Props["slots"][number] => ({ id: "s1", kind: "consultation", startsAt: at(14), endsAt: at(14, 10), mode: "online", meetingLink: "https://meet.example.test/abc", status: "available", student: null, ...over });

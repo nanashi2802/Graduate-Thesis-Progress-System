@@ -194,7 +194,7 @@ Copy this block for each round. Fill it after the owner reviews.
 | UX-P-04 | Student path: task list, step-by-step, Thesis process | **Approved 26 Nov 2026** |
 | UX-P-05 | Manuscript workspace | **Approved 26 Nov 2026** |
 | UX-P-06 | Forms and Defense Day | **Approved 27 Nov 2026** |
-| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed), preview committed (`4b17a7d`), integrated 30 Nov 2026 (R7a.10, `428f7a6`). **07b approved 30 Nov 2026**, preview committed (`ac83e9b`); integrated 1 Dec 2026 (R7b.7); the A3 picker stays as built. 07c and 07d not shown. |
+| UX-P-07a to 07d | Screens by role: Student, Adviser, Panel Member, Coordinator (with SV and LOGIN) | **07a approved 28 Nov 2026** (all points closed), preview committed (`4b17a7d`), integrated 30 Nov 2026 (R7a.10, `428f7a6`). **07b approved 30 Nov 2026**, preview committed (`ac83e9b`); integrated 1 Dec 2026 (R7b.7); the A3 picker stays as built. 07c brief approved 1 Dec 2026, preview built and committed (not shown). 07d not shown. |
 
 ### UX-P-07a: Student screens (R7a)
 
@@ -252,6 +252,15 @@ Copy this block for each round. Fill it after the owner reviews.
 - **What the approval covers:** the R7b preview at `ac83e9b` after feedback passes 1 to 5 (`IMPLEMENTATION_PLAN.md` §11.7): the A1 to A5 views and loaders, the shared workspace loader (R7b-b A), D-4b, D-7, D-8 (`logBook`), the `loading` presets, the `defense-form` props `missingScoreReason` and `confirm`, `SAVE_SHEET_COPY`, and the `saveSheet` complete-sheet rule. The 4 points shown at the gate (A2 rows after a failing check, A2 Return at READY only, no A5 tab list, the maroon A1 stepper) are taken as built.
 - **A3 picker, closed:** 1 Dec 2026. The owner asked in pass 2 whether the name chips scale. The proposal was the overview table as the only picker. Owner's words: "stay with what is built." R7b-e A stays: name chips, and a select above 8 advisees. No change to `design/screens/A3.md`.
 - **Integrated:** 1 Dec 2026 (R7b.7, `IMPLEMENTATION_PLAN.md` §11.9). One change after the approval, for the owner to check: the A3 overview shows "Last meeting" as a date with no time, because the table cut the TDW 03 column at 1280 px.
+
+### UX-P-07c: Panel Member screens (R7c)
+
+- **Brief:** 1 Dec 2026, `IMPLEMENTATION_PLAN.md` §11 R7c.0. Build on `ui/r7c-panel`, from `origin/dev` after the R7b.7 pull request merges, else from `ui/r7b-integrate`.
+- **Decision points approved before the build:** 1 Dec 2026. Owner's words: "yes, approve with the recommended option" (to "Do you approve the R7c brief with the recommended options?"). R7c-a A (P4 on `tabs`: My evaluation, Manuscript and comments at the Final, Verdict for the verdict seat), R7c-b A (one view each for A2 and P2, and for A4 and P3, in `src/app/_components/` with role props), R7c-c A (the A5 and P4 sheet parts in `src/app/_components/defense-sheet/`), R7c-d A (one fake defense today in `scripts/seed-dev.mjs`, written to the Neon dev branch), R7c-e A (delete `PrWorkspace`, `AvailabilityPage`, `DefenseDay` and `SlotPublishForm` at R7c.6 when no page uses them).
+- **Data gaps approved before the build:** 1 Dec 2026, the recommended options. D-9 B (no "since" field: the P1 queue is ordered by the defense date, then the Student name). D-10 A (`panelDashboard` also reads the last closed attempt, so P1 shows the held date). D-11 A (`defensePage` adds `identity` and `isSubstitute` after its own access check). Each is read only, with tests first.
+- **Date shown:** —
+- **Preview:** built 1 Dec 2026 on `ui/r7c-panel` (`IMPLEMENTATION_PLAN.md` §11.10), committed. Not shown yet.
+- **Result:** Brief approved. The round still needs the gate (UX-P-07c).
 
 ### Notes for UX-P-07 (from Task R1.5, 26 Nov 2026)
 

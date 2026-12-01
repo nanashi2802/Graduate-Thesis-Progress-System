@@ -1,9 +1,9 @@
-// /lab/screens/A2 (Task R7b.2): the real A2 view (src/app/adviser/pr/[prId]/view.tsx) with mock slots and actions.
+// /lab/screens/A2 (Task R7b.2): the real A2 view (src/app/_components/review-view.tsx, role adviser) with mock slots and actions.
 // Query: ?state=first-day|not-met|met|locked, ?m=proposal|pre_final|final (the extra gate row), ?commit=n, ?page=n.
-// R7b-a A: P2 stays on PrWorkspace.
+// R7c-b A: P2 uses the same view with the Panel Member role (/lab/screens/P2).
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
-import type { A2Gate } from "@/app/adviser/pr/[prId]/view";
+import type { ReviewGate } from "@/app/_components/review-view";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
 import { commitsFor, threadsFor } from "../../_mock/r5-data";
 import { A2Demo } from "../../_mock/r7b-demos";
@@ -34,7 +34,7 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/A2">) {
   // Gate 1a at Proposal and Pre-Final (READY); Gate 1b at the Final (the Adviser is on the Final Panel's gate too).
   const gate1b = m === "final";
   const reason = state === "not-met" ? "You have open threads. Resolve them first." : state === "met" && m === "pre_final" && q.ipmo === "fail" ? "The IPMO check has not passed." : undefined;
-  const gate: A2Gate = first
+  const gate: ReviewGate = first
     ? { kind: "none" }
     : state === "locked"
       ? { kind: "waiting", text: "Your Evaluation Committee endorsed v4. The manuscript is locked until the defense closes." }

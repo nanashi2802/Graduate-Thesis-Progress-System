@@ -168,12 +168,39 @@ describe("panelDashboard (P1)", () => {
     const now = new Date("2026-11-21T00:00:00Z");
     const first = (await panelDashboard(panel(), now)).assignments[0]!;
     expect(first.actionRequired).toBe("Save your evaluation sheet.");
-    expect(first.defense).toEqual({ startsAt: new Date("2026-11-20T01:00:00Z"), roomOrLink: "Room 2" });
+    expect(first.defense).toEqual({ startsAt: new Date("2026-11-20T01:00:00Z"), roomOrLink: "Room 2", status: "scheduled" });
     expect(first.attemptId).toBe(att!.id);
     await db.insert(s.evaluationEntry).values({ defenseAttemptId: att!.id, memberUserId: seed.panel[0]!.id, form: "TDW_08", actionTaken: "approved" });
     expect((await panelDashboard(panel(), now)).assignments[0]!.actionRequired).toBe("Record the verdict.");
     // Before the defense date nothing is due (INV-15).
     expect((await panelDashboard(panel(), new Date("2026-11-19T00:00:00Z"))).assignments[0]!.actionRequired).toBeNull();
+  });
+
+  // R7c D-10 (UX-028): after the close, P1 still shows the defense, as held, with its link to P4 (read only).
+  it("keeps the defense date after the defense closes, marked closed", async () => {
+    await seat(seed.panel[0]!.id, "lead_panel_member", true);
+    await setStatus("CLOSED");
+    const [att] = await db
+      .insert(s.defenseAttempt)
+      .values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "closed", scheduledStartAt: new Date("2026-11-20T01:00:00Z"), roomOrLink: "Room 2" })
+      .returning();
+    const [a] = (await panelDashboard(panel(), new Date("2026-11-25T00:00:00Z"))).assignments;
+    expect(a!.defense).toEqual({ startsAt: new Date("2026-11-20T01:00:00Z"), roomOrLink: "Room 2", status: "closed" });
+    expect(a!.attemptId).toBe(att!.id);
+    expect(a!.actionRequired).toBeNull();
+  });
+
+  it("prefers an open re-defense over an earlier closed attempt", async () => {
+    await seat(seed.panel[0]!.id, "lead_panel_member", true);
+    await setStatus("DEFENSE_SCHEDULED");
+    await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "closed", scheduledStartAt: new Date("2026-10-20T01:00:00Z") });
+    const [second] = await db
+      .insert(s.defenseAttempt)
+      .values({ milestoneInstanceId: seed.milestone.id, attemptNo: 2, status: "scheduled", scheduledStartAt: new Date("2026-11-20T01:00:00Z") })
+      .returning();
+    const [a] = (await panelDashboard(panel(), new Date("2026-11-21T00:00:00Z"))).assignments;
+    expect(a!.attemptId).toBe(second!.id);
+    expect(a!.defense?.status).toBe("scheduled");
   });
 
   it("tells a member with a proposed seat to answer the Coordinator", async () => {
