@@ -1,34 +1,20 @@
-// `/login` (SITEMAP §3, FR-ACC-01, D-23).
+// `/login` (SITEMAP §3, FR-ACC-01, D-23). R7d (issue #89): the split brand panel; #88 adds the new messages.
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BrandMark } from "@/components/patterns/brand-mark";
-import { ThemeToggle } from "@/components/patterns/theme-toggle";
 import { loginErrorMessage } from "./errors";
-import { LoginForm } from "./login-form";
+import { LoginView } from "./view";
 
-async function ErrorBanner({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+export const metadata: Metadata = { title: "Sign in · ThesIsko" };
+
+async function Login({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const { error } = await searchParams;
-  const message = loginErrorMessage(error);
-  if (!message) return null;
-  return (
-    <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
-      {message}
-    </p>
-  );
+  return <LoginView redirectError={loginErrorMessage(error)} />;
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-6 px-4">
-      {/* UX-D-01: the theme switch on LOGIN. UX-D-11 item 6: the full brand mark (text treatment until the artwork arrives). */}
-      <div className="fixed top-4 right-4 sm:right-6">
-        <ThemeToggle compact />
-      </div>
-      <BrandMark variant="full" descriptor />
-      <h1 className="text-2xl font-semibold">Sign in</h1>
-      <Suspense fallback={null}>
-        <ErrorBanner searchParams={searchParams} />
-      </Suspense>
-      <LoginForm />
-    </main>
+    <Suspense fallback={<LoginView redirectError={null} />}>
+      <Login searchParams={searchParams} />
+    </Suspense>
   );
 }

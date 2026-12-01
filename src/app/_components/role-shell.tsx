@@ -5,7 +5,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { cache, Suspense, type ReactNode } from "react";
-import { signOut } from "@/app/(auth)/login/actions";
+import { endSession } from "@/app/(auth)/login/actions";
 import { ROLE_LABEL, ShellTopBarFallback, SidebarFallback } from "@/app/_components/shell-fallback";
 import { ShellTopBar } from "@/app/_components/shell-top-bar";
 import { markAllReadAction, markReadAction, savePreferencesAction } from "@/app/_lib/notification-actions";
@@ -71,7 +71,7 @@ async function TopBarWithData({ label }: { label: string }) {
       notifications={notifications}
       unread={unread}
       preferences={preferences}
-      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut }}
+      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut: endSession }}
     />
   );
 }

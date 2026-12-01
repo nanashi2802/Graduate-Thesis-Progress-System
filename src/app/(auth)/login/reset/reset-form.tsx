@@ -1,25 +1,22 @@
 "use client";
+// `/login/reset` form (FR-ACC-08). R7d: on FormField, FormFeedback and PendingButton.
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { FormFeedback, PendingButton } from "@/components/patterns/form-feedback";
+import { control, FormField } from "@/components/patterns/form-field";
+import { cn } from "@/lib/utils";
 import { setNewPassword, type SignInState } from "../actions";
+import { resetFeedback } from "../messages";
 
 export function ResetForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(setNewPassword, {});
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col gap-1">
       <input type="hidden" name="token" value={token} />
-      <label className="flex flex-col gap-1 text-sm">
-        New password
-        <input name="password" type="password" autoComplete="new-password" minLength={8} required className="rounded-md border px-3 py-2" />
-      </label>
-      {state.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
-        </p>
-      )}
-      <Button type="submit" disabled={pending}>
-        Save password
-      </Button>
+      <FormField label="New password" id="new-password">
+        <input name="password" type="password" autoComplete="new-password" minLength={8} required className={cn(control.input, "lg:h-11")} />
+      </FormField>
+      <FormFeedback id="set-password" state={resetFeedback(state, pending)} />
+      <PendingButton pending={pending} label="Set password" pendingLabel="Saving…" className="mt-1 h-11 w-full" />
     </form>
   );
 }

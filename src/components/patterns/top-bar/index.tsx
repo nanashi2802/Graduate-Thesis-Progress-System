@@ -26,7 +26,11 @@ export type TopBarActions = {
   markRead: (form: FormData) => Promise<void>;
   markAllRead: () => Promise<void>;
   savePreferences: (form: FormData) => Promise<void>;
-  signOut: () => Promise<void>;
+  /**
+   * Ends the session. When it returns a path, the menu loads that page in full, so no state of the old session (a
+   * form message, a cached page) stays in the browser. A mock returns nothing and the page stays.
+   */
+  signOut: () => Promise<string | void>;
 };
 
 const ICON_BUTTON =
@@ -185,7 +189,11 @@ export function UserMenu({
                 <Glyph name="bell" size={20} />
                 Email preferences
               </Menu.Item>
-              <Menu.Item className={MENU_ITEM} onClick={() => void actions.signOut()}>
+              <Menu.Item className={MENU_ITEM} onClick={async () => {
+                  const next = await actions.signOut();
+                  if (next) window.location.replace(next);
+                }}
+              >
                 <Glyph name="export" size={20} className="rotate-90" />
                 Sign out
               </Menu.Item>

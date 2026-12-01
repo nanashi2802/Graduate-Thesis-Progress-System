@@ -26,10 +26,18 @@ const html = (p: Props) => renderToStaticMarkup(createElement(ScheduleView, p));
 describe("S4 schedule view (R7a.5)", () => {
   it("first day: the spec texts for no booking and no open slots", () => {
     const out = html(base);
-    expect(S4_TEXT.noBooking).toBe("No consultation booked. Pick one of your Adviser's open slots.");
-    expect(S4_TEXT.noSlots).toBe("Your Adviser has no open slots yet.");
+    expect(`${S4_TEXT.noBooking.title} ${S4_TEXT.noBooking.body}`).toBe("No consultation booked. Pick one of your Adviser's open slots.");
+    expect(S4_TEXT.noSlots.title).toBe("Your Adviser has no open slots yet.");
     expect(out).toContain("No consultation booked.");
-    expect(out).toContain(S4_TEXT.noSlots);
+    expect(out).toContain(S4_TEXT.noSlots.title);
+  });
+
+  it("first day: each region after the first has a divider, and the empty regions use one framed empty state", () => {
+    const out = html(base);
+    expect(out.match(/<section[^>]*border-t/g)?.length).toBeGreaterThanOrEqual(4);
+    // Next booking, Open slots and My requests are framed; the log sits in the queue-table frame.
+    expect(out.match(/data-slot="empty-state"[^>]*border-dashed/g)).toHaveLength(3);
+    expect(out).toContain(S4_TEXT.hint.openSlots);
   });
 
   it("has the two tabs of the spec: Consultations and Defense date (R7a-b A)", () => {

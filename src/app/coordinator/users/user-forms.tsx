@@ -37,8 +37,15 @@ export function EditUserForm({
 }) {
   const id = (k: string) => `${k}-${user.id}`;
   return (
-    <div className="flex flex-col gap-4">
-      <ActionForm action={updateUserAction} submit="Save" variant="outline" className="grid gap-4 sm:grid-cols-[1fr_1fr_12rem_auto] sm:items-end">
+    <div className="flex flex-col gap-1">
+      {/* The Save button sits level with the fields; a message takes the full row under them. */}
+      <ActionForm
+        action={updateUserAction}
+        submit="Save"
+        inline
+        buttonClassName="h-11 min-w-24 lg:h-9"
+        className="grid gap-x-4 gap-y-2 sm:grid-cols-[1fr_1fr_12rem_auto] sm:items-end"
+      >
         <input type="hidden" name="userId" value={user.id} />
         <Field label="Name" htmlFor={id("name")}>
           <input id={id("name")} name="fullName" defaultValue={user.fullName} required className={fieldClass} />
@@ -56,7 +63,13 @@ export function EditUserForm({
           </select>
         </Field>
       </ActionForm>
-      <ActionForm action={setActiveAction} submit={user.isActive ? "Deactivate" : "Reactivate"} variant="link" className="flex">
+      <ActionForm
+        action={setActiveAction}
+        submit={user.isActive ? "Deactivate" : "Reactivate"}
+        variant="link"
+        buttonClassName="h-auto px-0"
+        className="flex flex-col gap-1"
+      >
         <input type="hidden" name="userId" value={user.id} />
         <input type="hidden" name="active" value={user.isActive ? "false" : "true"} />
       </ActionForm>

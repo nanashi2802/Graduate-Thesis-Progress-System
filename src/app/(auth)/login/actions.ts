@@ -32,6 +32,15 @@ export async function signOut(): Promise<void> {
   redirect("/login");
 }
 
+/**
+ * Ends the session and gives the page to load, with no redirect. The top-bar menu then loads /login in full, so the
+ * client router drops every kept page and its state (a form message of the old session stays otherwise).
+ */
+export async function endSession(): Promise<string> {
+  await getAuth().signOut();
+  return "/login";
+}
+
 const SENT = "If this address has an account, an email with a reset link is on its way.";
 
 // The same message for a known and an unknown address (FR-ACC-08). Neon Auth sends the email.

@@ -8,6 +8,7 @@ import { ActionButton } from "@/components/action-button";
 import { ConfirmDialog, type ConfirmCopy } from "@/components/patterns/dialog";
 import { FormFeedback, PendingButton, type FeedbackLines, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { FormField, control, type FormFieldProps } from "@/components/patterns/form-field";
+import { cn } from "@/lib/utils";
 
 export type FormState = { ok?: string; error?: string };
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
@@ -40,6 +41,8 @@ export function ActionForm({
   className,
   variant = "default",
   feedbackLines = 2,
+  inline = false,
+  buttonClassName,
 }: {
   action: Action;
   submit: string;
@@ -47,15 +50,29 @@ export function ActionForm({
   className?: string;
   variant?: "default" | "outline" | "link";
   feedbackLines?: FeedbackLines;
+  /**
+   * A one-row form in a grid (`className` sets the columns): the button takes its own cell, level with the fields,
+   * and the message slot takes a full row under them. So a long error never pushes the button up.
+   */
+  inline?: boolean;
+  buttonClassName?: string;
 }) {
   const [state, run, pending] = useActionState(action, {});
   const formId = useId();
   return (
     <form action={run} className={className ?? "flex max-w-[640px] flex-col gap-4"}>
       {children}
-      <div className="flex flex-col gap-2">
-        <PendingButton pending={pending} label={submit} pendingLabel="Saving…" variant={variant} className="self-start" />
-        <FormFeedback state={feedbackOf(state, pending)} id={formId} lines={feedbackLines} />
+      <div className={inline ? "contents" : "flex flex-col gap-2"}>
+        <PendingButton
+          pending={pending}
+          label={submit}
+          pendingLabel="Saving…"
+          variant={variant}
+          className={cn(inline ? "self-end" : "self-start", buttonClassName)}
+        />
+        <div className={inline ? "col-span-full" : undefined}>
+          <FormFeedback state={feedbackOf(state, pending)} id={formId} lines={feedbackLines} />
+        </div>
       </div>
     </form>
   );

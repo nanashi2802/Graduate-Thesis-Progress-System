@@ -1,6 +1,10 @@
-// `/login/reset`: the page a reset link opens (FR-ACC-08). The token comes from Neon Auth.
+// `/login/reset`: the page a reset link opens (FR-ACC-08). The token comes from Neon Auth. R7d: the LOGIN shell.
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthShell } from "@/app/(auth)/_components/auth-shell";
 import { ResetForm } from "./reset-form";
+
+export const metadata: Metadata = { title: "Set a password · ThesIsko" };
 
 async function Form({ searchParams }: { searchParams: PageProps<"/login/reset">["searchParams"] }) {
   const { token } = await searchParams;
@@ -9,11 +13,13 @@ async function Form({ searchParams }: { searchParams: PageProps<"/login/reset">[
 
 export default function ResetPage({ searchParams }: PageProps<"/login/reset">) {
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold">Set a password</h1>
-      <Suspense fallback={null}>
-        <Form searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <AuthShell>
+      <h1 className="font-serif text-2xl font-semibold text-foreground">Set a password</h1>
+      <div className="mt-8">
+        <Suspense fallback={null}>
+          <Form searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </AuthShell>
   );
 }
