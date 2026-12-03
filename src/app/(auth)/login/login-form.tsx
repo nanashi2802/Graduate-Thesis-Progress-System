@@ -1,18 +1,24 @@
 "use client";
 // Sign-in form: email and password, or Google (FR-ACC-01, D-23).
-import { useActionState } from "react";
+import { useActionState, useSyncExternalStore } from "react";
 import { createAuthClient } from "@neon/auth/next";
 import { Button } from "@/components/ui/button";
 import { requestReset, signInWithEmail, type SignInState } from "./actions";
+import { googleCallbackURL, nextFromSearch } from "./next-link";
 
 const authClient = createAuthClient();
+// The address does not change while the page is open.
+const noSubscribe = () => () => {};
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<SignInState, FormData>(signInWithEmail, {});
   const [reset, resetAction, resetPending] = useActionState<SignInState, FormData>(requestReset, {});
+  // Issue #93: the link the user opened. Null on the server, so the static page and the first render match.
+  const next = useSyncExternalStore(noSubscribe, () => nextFromSearch(window.location.search), () => null);
   return (
     <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-3">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <label className="flex flex-col gap-1 text-sm">
           Email address
           <input name="email" type="email" autoComplete="email" required className="rounded-md border border-input px-3 py-2" />
@@ -39,7 +45,7 @@ export function LoginForm() {
       <Button
         type="button"
         variant="outline"
-        onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/auth/after-sign-in" })}
+        onClick={() => authClient.signIn.social({ provider: "google", callbackURL: googleCallbackURL(next) })}
       >
         Sign in with Google
       </Button>

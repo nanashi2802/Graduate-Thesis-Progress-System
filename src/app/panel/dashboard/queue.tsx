@@ -3,6 +3,7 @@
 // of the route: the column renders are functions, so they stay on this side. D-9 B (UX-P-07c): no days-waiting column;
 // the view orders the rows by the defense date, then the Student name. One action for each row.
 import Link from "next/link";
+import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { QueueTable } from "@/components/patterns/queue-table";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,8 +18,8 @@ export type P1QueueRow = {
   gate: string | null;
   /** The defense start in PHT words, or null. */
   defense: string | null;
-  /** The action of the row, or null (a proposed seat: the member answers the Coordinator). */
-  link: { label: string; href: string } | null;
+  /** R7d.5 (BR-18): a link, a blocked action with its reason, or a note that names the next step. */
+  action: { kind: "link"; label: string; href: string } | { kind: "blocked"; label: string; reason: string } | { kind: "note"; text: string };
 };
 
 export function PanelQueue({ rows, empty }: { rows: readonly P1QueueRow[]; empty: { title: string; body: string } }) {
@@ -51,13 +52,17 @@ export function PanelQueue({ rows, empty }: { rows: readonly P1QueueRow[]; empty
           width: "200px",
           align: "end",
           render: (r) =>
-            r.link ? (
-              <Link href={r.link.href as never} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-(--row-action-h) w-44 justify-center")}>
-                {r.link.label}
+            r.action.kind === "link" ? (
+              <Link href={r.action.href as never} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-(--row-action-h) w-44 justify-center")}>
+                {r.action.label}
                 <span className="sr-only"> of {r.student}</span>
               </Link>
+            ) : r.action.kind === "blocked" ? (
+              <BlockedAction variant="text" reason={r.action.reason}>
+                {r.action.label}
+              </BlockedAction>
             ) : (
-              <span className="text-sm text-muted-foreground">Answer the Coordinator</span>
+              <span className="text-sm text-muted-foreground">{r.action.text}</span>
             ),
         },
       ]}

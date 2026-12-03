@@ -39,6 +39,7 @@ const seat = {
   recorded: null,
   closed: false,
   heldReason: "Record the verdict first.",
+  updatedAt: new Date("2027-02-01T06:05:00Z"),
 };
 const html = (p: Props) => renderToStaticMarkup(createElement(PanelDefenseView, p));
 
@@ -70,6 +71,12 @@ describe("P4 view (R7c.4)", () => {
     expect(out).not.toMatch(/aria-disabled="true"[^>]*>[^<]*Record verdict/);
     expect(out).toContain("Mark the defense held");
     expect(out).toContain("Record the verdict first.");
+  });
+
+  // R7d.4 (PR #100 review note, FR-DEF-07): "Updated" is the time of the last sheet save or verdict, not the render time.
+  it("the verdict panel shows the last change time from the data, and no time before any change", () => {
+    expect(html({ ...member, verdict: seat })).toContain("Updated 14:05 PHT");
+    expect(html({ ...member, verdict: { ...seat, updatedAt: null } })).not.toContain("Updated");
   });
 
   it("scores are ink numbers: no grade word and no color on the total (F4, BR-15)", () => {

@@ -392,6 +392,22 @@ describe("defensePage identity and substitute (R7c D-11, NFR-01)", () => {
   });
 });
 
+// R7d.4 (PR #100 review note, FR-DEF-07): the verdict panel shows the time of the last change, not the render time.
+describe("defensePage lastChangeAt (R7d.4, FR-DEF-07)", () => {
+  it("is null before any sheet, then the latest sheet save, then the verdict time", async () => {
+    const w = await scheduled();
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt).toBeNull();
+    const t1 = new Date(Date.now() - 60_000);
+    const t2 = new Date(Date.now() - 30_000);
+    await saveSheet(as(w.adviser), w.attempt.id, await sheet(w, "approved"), t2);
+    await saveSheet(as(w.lead), w.attempt.id, await sheet(w, "approved"), t1);
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt?.getTime()).toBe(t2.getTime());
+    await recordVerdict(as(w.lead), w.milestone.id, "approved");
+    const [attempt] = await db.select().from(s.defenseAttempt).where(eq(s.defenseAttempt.id, w.attempt.id));
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt?.getTime()).toBe(attempt!.verdictAt!.getTime());
+  });
+});
+
 describe("defensePage members for the verdict panel (R6.9, FR-DEF-07, BR-17, NFR-01)", () => {
   it("gives the verdict seat each expected member with the name, designation, total, Action Taken and the differs flag", async () => {
     const w = await scheduled();
