@@ -1,7 +1,7 @@
 // `/adviser/pr/[prId]` (A2) (R7b.2): the Adviser's review and gates (FR-REV-01 to 08, FR-WFL-03, FR-WFL-04,
 // FR-WFL-05, BR-05 to BR-07, BR-18).
-// R7b-a A: only the Adviser route leaves `PrWorkspace`; P2 keeps it until UX-P-07c. R7b-b A: the reads come from the
-// shared workspace loader (the reads of the old `PrWorkspace`). D-4b: the degree level and the committee come from
+// R7c-b A: the shared review view with the Adviser role. R7b-b A: the reads come from the shared workspace loader
+// (the reads of the old shared workspace, deleted at R7c.6). D-4b: the degree level and the committee come from
 // `workspaceFor().identity`. The same server actions, bound to the milestone or the commit here.
 import { AccessDenied } from "@/app/_components/access-denied";
 import { PdfPane } from "@/app/_components/pdf-pane";

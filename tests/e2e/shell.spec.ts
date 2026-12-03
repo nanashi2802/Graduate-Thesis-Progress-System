@@ -20,9 +20,11 @@ function navRequests(page: Page, path: string) {
 // holds each navigation request for 2 s (plain `page.route`, no `@next/playwright`), clicks each open sidebar
 // item, and sees the loading.tsx blocks while the request is still held. Production build only: `pnpm dev` does
 // not prefetch, so there the skeleton waits for the server.
-async function skeletonForEachItem(page: Page, role: "student" | "adviser") {
+const MENU = { student: "Student menu", adviser: "Adviser menu", panel: "Panel Member menu" } as const;
+
+async function skeletonForEachItem(page: Page, role: keyof typeof MENU) {
   const home = `/${role}/dashboard`;
-  const menu = role === "student" ? "Student menu" : "Adviser menu";
+  const menu = MENU[role];
   test.setTimeout(120_000); // each item is held for 2 s, then rendered
   let held = 0;
   let answered = 0;
@@ -215,4 +217,10 @@ test.describe("sidebar item on its route with a query", () => {
 test.describe("shell, Adviser", () => {
   test.use({ storageState: AUTH_FILE("adviser") });
   test("shows the destination skeleton before the server answers, for each sidebar item", ({ page }) => skeletonForEachItem(page, "adviser"));
+});
+
+// R7c.6: the same check on the Panel Member menu, for the 4 R7c loading shapes.
+test.describe("shell, Panel Member", () => {
+  test.use({ storageState: AUTH_FILE("panel") });
+  test("shows the destination skeleton before the server answers, for each sidebar item", ({ page }) => skeletonForEachItem(page, "panel"));
 });

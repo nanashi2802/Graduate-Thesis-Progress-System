@@ -1,6 +1,5 @@
 // `/adviser/defense/[defenseId]` (A5) (R7b.5): the Adviser's Defense Day sheet (FR-DEF-05, FR-DEF-06, BR-01, BR-10,
-// BR-15, INV-14). R7b-a A: P4 keeps the
-// shared `DefenseDay` until UX-P-07c. defenseId is the defense attempt id.
+// BR-15, INV-14). R7c-c A: A5 and P4 share the sheet parts in `src/app/_components/defense-sheet/`. defenseId is the defense attempt id.
 // The data calls: `defensePage` (as the old page) and `workspaceFor` (existing, its own access check) for the
 // identity line (title, Student, degree level), through the defense's Submission PR. The same server action.
 import { AccessDenied } from "@/app/_components/access-denied";

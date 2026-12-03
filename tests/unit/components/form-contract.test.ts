@@ -104,8 +104,11 @@ describe("permanent actions ask once more (R3-h A, UX-010, BR-19)", () => {
   });
 
   it("Record verdict asks once more: A5 and P4 use the verdict pattern, which opens the ConfirmDialog with the verdict copy (R6.9)", () => {
-    const page = read("src/app/_components/defense-day.tsx");
-    expect(page).toMatch(/<VerdictPanel[\s\S]{0,400}record=\{recordVerdictAction\.bind\(null, milestone\.id\)\}/);
+    // R7c.6 (R7c-e A): P4 binds the action in its page and hands it to the VerdictPanel in its view.
+    const page = read("src/app/panel/defense/[defenseId]/page.tsx");
+    expect(page).toMatch(/onRecord=\{recordVerdictAction\.bind\(null, milestone\.id\)\}/);
+    const view = read("src/app/panel/defense/[defenseId]/view.tsx");
+    expect(view).toMatch(/<VerdictPanel[\s\S]{0,400}record=\{onRecord\}/);
     const verdict = read("src/components/patterns/verdict/index.tsx");
     expect(verdict).toMatch(/confirmCopy\(\{ kind: "verdict"/);
     expect(verdict).toMatch(/<ConfirmDialog[\s\S]{0,200}onConfirm=/);

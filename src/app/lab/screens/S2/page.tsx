@@ -1,6 +1,6 @@
 // /lab/screens/S2 (Task R7a.3): the real S2 view (src/app/student/pr/[prId]/view.tsx) with mock slots and data.
-// Query: ?state=first-day|working|ready|returned|locked, ?pdf=error, ?commit=n, ?page=n. R7a-a A: P2 stays on
-// PrWorkspace until its gate.
+// Query: ?state=first-day|working|ready|returned|locked, ?pdf=error, ?commit=n, ?page=n. R7a-a A: each role has
+// its own view; P2 is on the shared review view (R7c-b A).
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

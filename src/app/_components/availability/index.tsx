@@ -36,7 +36,7 @@ export type AvailabilityViewProps =
       requests: A4Request[];
       /** `decideBookingAction` (bound in the view to the booking and the answer). */
       onDecide: (bookingId: string, decision: "confirm" | "decline") => Result;
-      /** `publishConsultation` and `publishDefense` (the form fields of the old `SlotPublishForm`). */
+      /** `publishConsultation` and `publishDefense` (the form fields of the old publish form, deleted at R7c.6). */
       onPublish: { consultation: Publish; defense: Publish };
     })
   | (Common & {

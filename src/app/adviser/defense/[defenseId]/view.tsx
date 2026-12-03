@@ -3,7 +3,7 @@
 // /lab renders this view with mock props. This file composes patterns and the route's own parts. It imports nothing
 // from src/server except types (IMPLEMENTATION_PLAN.md §2).
 // A5 differences from P4: My evaluation only, no Verdict tab; no sheet at the Final Defense (FR-DEF-06), only the
-// results. R7b-a A: P4 keeps the shared `DefenseDay` until UX-P-07c. R7b-d B: TDW 10 on form-field (`Tdw10Form`).
+// results. R7c-c A: the sheet parts are shared with P4. R7b-d B: TDW 10 on form-field (`Tdw10Form`).
 // Scores are ink numbers: no grade, no grade word, no color on a score (F4, BR-15).
 import { ACTION_TAKEN, CHOOSE_ACTION, MISSING_SCORE, MySheet, type ActionTaken, type SheetForm } from "@/app/_components/defense-sheet";
 import { IdentityLine } from "@/components/patterns/identity-line";

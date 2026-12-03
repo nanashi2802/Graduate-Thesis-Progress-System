@@ -2,7 +2,7 @@
 export const ROLES = [
   { name: "student", email: "student@example.test", home: "/student/dashboard", heading: "Dashboard" },
   { name: "adviser", email: "adviser@example.test", home: "/adviser/dashboard", heading: "Advisees" },
-  { name: "panel", email: "panel@example.test", home: "/panel/dashboard", heading: "Dashboard" },
+  { name: "panel", email: "panel@example.test", home: "/panel/dashboard", heading: "Assignments" },
   { name: "coordinator", email: "coordinator@example.test", home: "/coordinator/dashboard", heading: "Dashboard" },
 ] as const;
 
