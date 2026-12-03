@@ -265,6 +265,14 @@ Copy this block for each round. Fill it after the owner reviews.
 - **Result:** **Approved 1 Dec 2026.** Owner's words: "Approve the adviser and panel screen". UX-P-07b was approved on 30 Nov 2026 and stays approved.
 - **Integrated:** 2 Dec 2026 (R7c.6, `IMPLEMENTATION_PLAN.md` §11.12), committed `c6d76b0`. P1 to P4 are live; the 4 old shared parts and `_components/slot-list.tsx` are deleted (R7c-e A); the seed has one fake defense today (R7c-d A, run with the owner's "proceed"). Found: A5 shows "Thesis title not set" on a defense with no Submission PR (only the seeded one). Fixed 3 Dec 2026 (owner: "Proceed with the fix"): A5 reads `defensePage().identity` (D-11), as P4 does.
 
+### UX-P-07d: Coordinator screens, SV and LOGIN (R7d)
+
+- **Brief:** 3 Dec 2026, `IMPLEMENTATION_PLAN.md` §11 R7d.0. Build on `ui/r7d-coordinator`, made from `origin/dev` after PR #100 merged (`a08b492`).
+- **Decision points approved before the build:** 3 Dec 2026. Owner's words: "proceed with recommended and approve." (to "Do you approve R7d-a to R7d-g and D-12 to D-15 with the recommended options?"). R7d-a A (2 gates: UX-P-07d1 for LOGIN, C1, C2, C9, C10; UX-P-07d2 for C4 to C7, C3, C8, SV), R7d-b A (one `inbox` pattern for C4 to C7), R7d-c A (C8 builds Templates and Parameters only; one issue for the Forms and Emails tabs), R7d-d A (issue #93 is fixed with R7d.2 in `src/proxy.ts`; #94 stays after R7), R7d-e A (delete each old shared part when no file imports it), R7d-f A (no new seed; `/lab` shows the scan and sheet states), R7d-g A (`/login/reset` stays as part of LOGIN, FR-ACC-08, and goes into `spec/SITEMAP.md` as a LOGIN sub-route).
+- **Data gaps approved before the build:** 3 Dec 2026, the recommended options. D-12 A (`scanInbox(ctx)`, one Coordinator-only read for C4). D-13 A (each member's availability for the proposed date on C5). D-14 A (`submissionView` adds `identity` and the actor of each gate). D-15 A (`StudentRow` adds `residency`). Each is read only, after the same access checks, with tests first. `listAudit` (R7d.1) was already approved (§2 exception).
+- **Fixes in R7d before the gates:** R7d.2 (session refresh, with #93), R7d.3 to R7d.5 (the PR #100 review notes).
+- **Result:** gates UX-P-07d1 and UX-P-07d2 not shown yet.
+
 ### Notes for UX-P-07 (from Task R1.5, 26 Nov 2026)
 
 These old components have props that differ from their patterns, so R1.5 did not re-export them. R7 moves their screens onto the patterns.
