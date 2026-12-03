@@ -1,6 +1,5 @@
 // /lab/screens/A5 (Task R7b.5): the real A5 view (src/app/adviser/defense/[defenseId]/view.tsx) with mock props.
-// Query: ?state=before|open|verified|final, ?form=TDW_08|TDW_10. R7b-d B: TDW 10 on form-field. The live page keeps
-// its old markup until gate UX-P-07b.
+// Query: ?state=before|open|verified|final, ?form=TDW_08|TDW_10. R7b-d B: TDW 10 on form-field.
 import { Suspense } from "react";
 import type { AdviserDefenseViewProps } from "@/app/adviser/defense/[defenseId]/view";
 import { PageLoadingBlocks } from "@/components/patterns/loading";

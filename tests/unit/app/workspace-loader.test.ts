@@ -51,6 +51,10 @@ describe("loadWorkspace (R7b-b A)", () => {
     if (out.kind !== "ok") throw new Error("expected ok");
     expect(out.gate1a.open).toBe(false);
     expect(out.gate1b.open).toBe(false);
+    // S2 (R7b.7): no reviewer reason for the Student, and the identity line has the degree level (D-4b).
+    expect(out.gate2.open).toBe(false);
+    expect(out.postBlock).toBeUndefined();
+    expect(out.ws.identity.degreeLevel).toBe("masters");
     expect(out.selected?.id).toBe(t.commit.id);
     expect(out.viewPage).toBe(14);
     expect((await loadWorkspace(as(t.student), t.pr.id, { page: "abc" })).kind === "ok").toBe(true);

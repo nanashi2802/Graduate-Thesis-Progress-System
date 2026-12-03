@@ -1,5 +1,5 @@
 // /lab/screens/A3 (Task R7b.3): the real A3 view (src/app/adviser/consultations/view.tsx) with mock props and actions.
-// Query: ?state=first-day|one|all|many, ?student=<id> (a chip). The live page keeps its old markup until gate UX-P-07b.
+// Query: ?state=first-day|one|all|many, ?student=<id> (a chip).
 import { Suspense } from "react";
 import type { A3Advisee } from "@/app/adviser/consultations/view";
 import { PageLoadingBlocks } from "@/components/patterns/loading";

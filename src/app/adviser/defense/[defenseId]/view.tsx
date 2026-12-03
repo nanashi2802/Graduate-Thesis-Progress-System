@@ -3,14 +3,12 @@
 // /lab renders this view with mock props. This file composes patterns and the route's own parts. It imports nothing
 // from src/server except types (IMPLEMENTATION_PLAN.md §2).
 // A5 differences from P4: My evaluation only, no Verdict tab; no sheet at the Final Defense (FR-DEF-06), only the
-// results. R7b-a A: P4 keeps the shared `DefenseDay` until UX-P-07c. R7b-d B: TDW 10 on form-field (`Tdw10Form`).
+// results. R7c-c A: the sheet parts are shared with P4. R7b-d B: TDW 10 on form-field (`Tdw10Form`).
 // Scores are ink numbers: no grade, no grade word, no color on a score (F4, BR-15).
-import { DefenseSheet } from "@/app/_components/defense-panels";
+import { ACTION_TAKEN, CHOOSE_ACTION, MISSING_SCORE, MySheet, type ActionTaken, type SheetForm } from "@/app/_components/defense-sheet";
 import { IdentityLine } from "@/components/patterns/identity-line";
 import { MilestoneStatusPill, StatusPill, type Tone } from "@/components/patterns/status";
 import type { MilestoneStatus } from "@/server/domain/milestone";
-import { RubricSheet } from "./rubric-sheet";
-import { ACTION_TAKEN, CHOOSE_ACTION, MISSING_SCORE, Tdw10Form, type ActionTaken } from "./tdw10-form";
 
 type Action = (form: FormData) => Promise<{ ok?: true; error?: string }>;
 
@@ -23,7 +21,6 @@ export const A5_TEXT = {
   missingScore: MISSING_SCORE,
 } as const;
 
-const FORM_NAME = { TDW_08: "TDW 08 Proposal evaluation", TDW_10: "TDW 10 Pre-Final evaluation", TDW_13: "TDW 13 Final evaluation" } as const;
 const VERDICT_TONE: Record<ActionTaken, Tone> = { approved: "done", approved_with_revisions: "active", disapproved: "returned" };
 
 export type AdviserDefenseViewProps = {
@@ -34,7 +31,7 @@ export type AdviserDefenseViewProps = {
    * closed: the defense is closed. final: the Final Defense (no sheet for the Adviser). none: no sheet for this user.
    */
   phase: "before" | "open" | "verified" | "closed" | "final" | "none";
-  form: keyof typeof FORM_NAME;
+  form: SheetForm;
   rows: { id: string; code: string; name: string; weight: number; score: number | null }[];
   comments: Record<string, string>;
   actionTaken: ActionTaken | null;
@@ -62,30 +59,6 @@ function Results({ verdict, sheets }: { verdict: ActionTaken | null; sheets: Adv
         {sheets.saved} of {sheets.expected} sheets are saved.
       </p>
     </section>
-  );
-}
-
-function Sheet(p: AdviserDefenseViewProps) {
-  const mode = p.phase === "verified" ? "verified" : p.phase === "closed" ? "closed" : "edit";
-  if (p.form === "TDW_10") {
-    return <Tdw10Form comments={p.comments} actionTaken={p.actionTaken} mode={mode} blockedReason={mode === "edit" ? p.blockedReason : undefined} onSave={p.onSave} />;
-  }
-  if (mode === "edit") {
-    return <RubricSheet rows={p.rows} legend={FORM_NAME[p.form]} observations={p.comments.general_observations ?? ""} actionTaken={p.actionTaken} editBlock={p.blockedReason} onSave={p.onSave} />;
-  }
-  return (
-    <DefenseSheet rows={p.rows} mode={mode} legend={FORM_NAME[p.form]} save={p.onSave}>
-      <dl className="flex flex-col gap-3 text-sm">
-        <div>
-          <dt className="font-medium text-foreground">General observations</dt>
-          <dd className="m-0 max-w-[65ch] text-foreground">{p.comments.general_observations || "None."}</dd>
-        </div>
-        <div>
-          <dt className="font-medium text-foreground">Action Taken</dt>
-          <dd className="m-0 text-foreground">{p.actionTaken ? ACTION_TAKEN[p.actionTaken] : "Not chosen"}</dd>
-        </div>
-      </dl>
-    </DefenseSheet>
   );
 }
 
@@ -117,7 +90,7 @@ export function AdviserDefenseView(p: AdviserDefenseViewProps) {
           ) : p.phase === "none" ? (
             <p className="text-sm text-muted-foreground">{A5_TEXT.notEvaluator}</p>
           ) : (
-            <Sheet {...p} />
+            <MySheet phase={p.phase} form={p.form} rows={p.rows} comments={p.comments} actionTaken={p.actionTaken} blockedReason={p.blockedReason} onSave={p.onSave} />
           )}
         </section>
       )}

@@ -1,5 +1,5 @@
 // /lab/screens/A1 (Task R7b.1): the real A1 view (src/app/adviser/dashboard/view.tsx) with mock props and actions.
-// Query: ?state=first-day|working. The live page keeps its old markup until gate UX-P-07b.
+// Query: ?state=first-day|working.
 import { Suspense } from "react";
 import { PageLoadingBlocks } from "@/components/patterns/loading";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

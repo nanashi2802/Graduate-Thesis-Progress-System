@@ -1,5 +1,6 @@
 // Task R7b.5 (design/screens/A5.md, P4.md, FR-DEF-05, FR-DEF-06, BR-01, BR-10, BR-15, F4, decisions R7b-a A,
 // R7b-d B): the A5 view.
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -100,5 +101,20 @@ describe("A5 view (R7b.5)", () => {
     const { SAVE_SHEET_COPY } = await import("@/components/patterns/dialog/copy");
     expect(SAVE_SHEET_COPY).toEqual({ title: "Save your evaluation?", body: "You can change it until the Coordinator verifies it. Then sign the paper sheet.", confirmLabel: "Save" });
     expect(SAVE_SHEET_COPY.body).not.toMatch(/cannot be changed|lock/i);
+  });
+});
+
+// R7c.6 A5 finding: the A5 identity line comes from `defensePage().identity` (D-11), as on P4. It does not go through
+// the Submission PR and `workspaceFor`, so a defense with no PR still shows its title, and the sheet does not depend
+// on manuscript access (BR-21).
+describe("A5 page identity (R7c.6)", () => {
+  const page = readFileSync("src/app/adviser/defense/[defenseId]/page.tsx", "utf8");
+  it("reads the title, Student and degree level from defensePage().identity", () => {
+    expect(page).toMatch(/title: page\.identity\.title \?\? "Thesis title not set"/);
+    expect(page).toMatch(/student: page\.identity\.student/);
+    expect(page).toMatch(/degreeLevel: page\.identity\.degreeLevel/);
+  });
+  it("does not load the manuscript workspace", () => {
+    expect(page).not.toMatch(/workspaceFor/);
   });
 });

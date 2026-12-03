@@ -30,6 +30,7 @@ import {
   appUser,
   committeeMember,
   defenseAttempt,
+  defenseSubstitute,
   evaluationComment,
   evaluationEntry,
   evaluationScore,
@@ -38,6 +39,7 @@ import {
   rubricIndicator,
   submissionPr,
   templateVersion,
+  thesisInstance,
 } from "./schema";
 import { requireThesisRead } from "./scope";
 
@@ -508,7 +510,20 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
   const membersShown = verdictSeat || (ctx.actor.role === "student" && !hideVerdict);
   const members = membersShown ? await verdictMembers(ctx.db, mctx, expected, sheets, attempt.verdict) : [];
   const [pr] = await ctx.db.select({ id: submissionPr.id }).from(submissionPr).where(eq(submissionPr.milestoneInstanceId, mctx.milestone.id));
+  // R7c D-11 (UX-P-07c): the P4 identity line and the substitute banner, after the access check of `loadAttempt`, so
+  // the page does not depend on manuscript access (a Panel Member's access can end, BR-21).
+  const [who] = await ctx.db
+    .select({ title: thesisInstance.title, student: appUser.fullName, degreeLevel: thesisInstance.degreeLevel })
+    .from(thesisInstance)
+    .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
+    .where(eq(thesisInstance.id, mctx.milestone.thesisInstanceId));
+  const [sub] = await ctx.db
+    .select({ id: defenseSubstitute.id })
+    .from(defenseSubstitute)
+    .where(and(eq(defenseSubstitute.defenseAttemptId, attempt.id), eq(defenseSubstitute.substituteUserId, ctx.actor.userId)));
   return {
+    identity: { title: who?.title ?? null, student: who?.student ?? "", degreeLevel: who?.degreeLevel ?? "masters" },
+    isSubstitute: !!sub,
     attempt: hideVerdict ? { ...attempt, verdict: null, verdictByUserId: null, verdictAt: null } : attempt,
     milestone: { id: mctx.milestone.id, code: mctx.code, status: mctx.milestone.status },
     /** The Submission PR of the milestone, for the "Manuscript and comments" tab at the Final (FR-DEF-05). */
