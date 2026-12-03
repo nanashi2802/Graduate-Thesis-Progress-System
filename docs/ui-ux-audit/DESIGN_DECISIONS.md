@@ -263,7 +263,7 @@ Copy this block for each round. Fill it after the owner reviews.
 - **Shown:** `/lab/screens/{P1,P2,P3,P4}`, light and dark. No screenshot batch: text checks, one shot of each screen, a keyboard walk, a smoke check of the 4 loaders with the Panel session.
 - **Points shown for the owner to check:** the 5 points in `IMPLEMENTATION_PLAN.md` §11.10 (P2 blocked gate button with no gate open; the P4 verdict reason in the data layer's words; no Gate 2 queue item on P1; the closed comment window text on P2; no manuscript button after the access ends on P1). The owner approved with no change.
 - **Result:** **Approved 1 Dec 2026.** Owner's words: "Approve the adviser and panel screen". UX-P-07b was approved on 30 Nov 2026 and stays approved.
-- **Integrated:** 2 Dec 2026 (R7c.6, `IMPLEMENTATION_PLAN.md` §11.12), not committed. P1 to P4 are live; the 4 old shared parts and `_components/slot-list.tsx` are deleted (R7c-e A); the seed has one fake defense today (R7c-d A, run with the owner's "proceed"). Found: A5 shows "Thesis title not set" on a defense with no Submission PR (only the seeded one); not changed.
+- **Integrated:** 2 Dec 2026 (R7c.6, `IMPLEMENTATION_PLAN.md` §11.12), committed `c6d76b0`. P1 to P4 are live; the 4 old shared parts and `_components/slot-list.tsx` are deleted (R7c-e A); the seed has one fake defense today (R7c-d A, run with the owner's "proceed"). Found: A5 shows "Thesis title not set" on a defense with no Submission PR (only the seeded one). Fixed 3 Dec 2026 (owner: "Proceed with the fix"): A5 reads `defensePage().identity` (D-11), as P4 does.
 
 ### Notes for UX-P-07 (from Task R1.5, 26 Nov 2026)
 
