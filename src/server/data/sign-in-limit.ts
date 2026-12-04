@@ -87,17 +87,12 @@ async function withLimit<U>(
   const ids = rows.map((r) => r.id);
   const release = () => db.delete(signInAttempt).where(inArray(signInAttempt.id, ids));
 
-  let limited = false;
   for (const c of counters) {
     if ((await attemptsSince(db, purpose, c.bucket, now)) > c.max) {
-      limited = true;
-      break;
+      // A refused attempt does not count, so a user who waits is not locked out longer.
+      await release();
+      return { kind: "limited" };
     }
-  }
-  if (limited) {
-    // A refused attempt does not count, so a user who waits is not locked out longer.
-    await release();
-    return { kind: "limited" };
   }
 
   let result: AttemptResult<U>;

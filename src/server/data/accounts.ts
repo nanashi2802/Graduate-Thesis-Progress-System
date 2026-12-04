@@ -61,8 +61,6 @@ export async function createAccount(
 // This check reads the role, so the screens show the reason before any Neon Auth call (BR-18).
 export type AccountRights = { canManage: true } | { canManage: false; reason: string };
 
-const isAdmin = sql`'admin' = any(string_to_array(coalesce(nu.role, ''), ','))`;
-
 export async function accountRights(ctx: DataContext): Promise<AccountRights> {
   requireActive(ctx.actor);
   if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator manages accounts");
@@ -71,7 +69,7 @@ export async function accountRights(ctx: DataContext): Promise<AccountRights> {
     const result = await ctx.db.execute(sql`
       select au.id, au.full_name from app.app_user au
       join neon_auth."user" nu on nu.id::text = au.auth_user_id
-      where au.role = 'coordinator' and au.is_active and ${isAdmin}
+      where au.role = 'coordinator' and au.is_active and 'admin' = any(string_to_array(coalesce(nu.role, ''), ','))
       order by au.created_at`);
     managers = (result as unknown as { rows: { id: string; full_name: string }[] }).rows;
   } catch (e) {

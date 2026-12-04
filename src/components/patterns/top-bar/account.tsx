@@ -69,7 +69,8 @@ export function AccountBody({
       </section>
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h3 className="text-sm font-semibold">Change password</h3>
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        {/* method="post": a submit before hydration never puts the passwords in the URL. */}
+        <form method="post" onSubmit={submit} className="flex flex-col gap-3">
           <FormField label="Current password" id="currentPassword" error={fieldError("currentPassword")} reserve={false}>
             <input name="currentPassword" type="password" autoComplete="current-password" required className={control.input} />
           </FormField>

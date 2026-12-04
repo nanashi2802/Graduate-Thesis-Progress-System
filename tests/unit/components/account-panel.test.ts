@@ -55,6 +55,7 @@ describe("AccountBody keeps the typed passwords after an error (issue 11)", () =
   it("does not use a React form action", () => {
     expect(html).toMatch(/<form[^>]*>/);
     expect(html.match(/<form[^>]*>/)?.[0]).not.toMatch(/action=/);
+    expect(html.match(/<form[^>]*>/)?.[0]).toMatch(/method="post"/);
   });
 
   it("clears only after a success, and focuses the named field after an error", () => {
