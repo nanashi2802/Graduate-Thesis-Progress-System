@@ -163,7 +163,9 @@ export function InboxDemo({ initial, selectedId = "d2" }: { initial: InboxState;
   const item = INBOX_ITEMS.find((i) => i.id === selectedId) ?? INBOX_ITEMS[1]!;
   const empty = state === "empty";
   const docState = state === "verified" ? "verified" : state === "returned" ? "returned" : "scan_uploaded";
-  const copy = confirmCopy({ kind: "verify", form: item.form, student: item.student });
+  // Each mock item is a document scan, so it has a form.
+  const form = item.form!;
+  const copy = confirmCopy({ kind: "verify", form, student: item.student });
   return (
     <>
       <Inbox
@@ -181,16 +183,16 @@ export function InboxDemo({ initial, selectedId = "d2" }: { initial: InboxState;
             <div className="h-full" />
           ) : (
             <div className="p-3">
-              <LabPdf fileName={`${item.form.replace("_", "-")}_${item.student.split(" ")[1]}.pdf`} />
+              <LabPdf fileName={`${form.replace("_", "-")}_${item.student.split(" ")[1]}.pdf`} />
             </div>
           )
         }
         record={
           empty ? null : (
             <InboxRecord
-              form={item.form}
+              form={form}
               state={docState}
-              name={SCAN_NAMES[item.form] ?? item.form}
+              name={SCAN_NAMES[form] ?? form}
               student={item.student}
               milestone={item.milestone}
               steps={STEPS[state]}

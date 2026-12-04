@@ -69,7 +69,7 @@ const LAB_ROUNDS: Record<string, LabPage[]> = {
     { id: "workspace-identity", path: "/lab/patterns/workspace?identity=proposed" },
   ],
   r6: ["slot-list", "date-picker", "defense-form", "verdict", "consultation-log"].map((p) => ({ id: p, path: `/lab/patterns/${p}` })),
-  // R7d gate 1 (UX-P-07d1). Add each screen when it is built.
+  // R7d gates 1 and 2 (UX-P-07d1, UX-P-07d2). Add each screen when it is built.
   r7d: [
     ...["default", "not-linked", "unknown-error", "forgot", "reset", "reset-no-token"].map((s) => ({ id: `LOGIN-${s}`, path: `/lab/screens/LOGIN?state=${s}` })),
     { id: "C1-first-day", path: "/lab/screens/C1?state=first-day" },
@@ -79,6 +79,10 @@ const LAB_ROUNDS: Record<string, LabPage[]> = {
     ...["first-day", "no-adviser", "working", "sheet"].map((s) => ({ id: `C2-${s}`, path: `/lab/screens/C2?state=${s}` })),
     ...["first-day", "working", "add", "edit", "edit-self"].map((s) => ({ id: `C9-${s}`, path: `/lab/screens/C9?state=${s}` })),
     ...["working", "filtered", "none", "capped", "calendar"].map((s) => ({ id: `C10-${s}`, path: `/lab/screens/C10?state=${s}` })),
+    ...["first-day", "checking", "image", "broken", "return", "returned", "verified", "outside", "all"].map((s) => ({ id: `C4-${s}`, path: `/lab/screens/C4?state=${s}` })),
+    ...["first-day", "working", "blocked", "late", "return", "copies"].map((s) => ({ id: `C5-${s}`, path: `/lab/screens/C5?state=${s}` })),
+    ...["not-ready", "return", "ready", "closed"].map((s) => ({ id: `C6-${s}`, path: `/lab/screens/C6?state=${s}` })),
+    ...["first-day", "list", "items", "return", "ready", "cleared"].map((s) => ({ id: `C7-${s}`, path: `/lab/screens/C7?state=${s}` })),
   ],
 };
 

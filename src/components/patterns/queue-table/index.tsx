@@ -415,7 +415,7 @@ export function QueueTable<Row>({
       <div
         data-slot="queue-table"
         data-density={density}
-        className={cn("rounded-card border border-border bg-card", phone === "scroll" ? "overflow-x-auto" : "max-sm:border-0 max-sm:bg-transparent sm:overflow-x-auto")}
+        className={cn("relative rounded-card border border-border bg-card", phone === "scroll" ? "overflow-x-auto" : "max-sm:border-0 max-sm:bg-transparent sm:overflow-x-auto")}
       >
         {phone === "scroll" ? <div className="min-w-[720px]">{table}</div> : table}
       </div>

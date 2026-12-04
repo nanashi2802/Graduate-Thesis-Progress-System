@@ -89,3 +89,19 @@ describe("inbox actions (R7d.12)", () => {
     expect(out).toContain("The printed copies are not received.");
   });
 });
+
+// R7d.13 (C4 screenshots): "Official receipt · Locked as submitted" is wider than the list. It must wrap, never spill.
+describe("inbox stamps wrap (R7d.13)", () => {
+  const stamp = (html: string) => html.match(/<span data-slot="document-stamp"[^>]*class="([^"]*)"/)![1]!.split(" ");
+  const item = { ...ITEMS[0]!, form: "Signed final manuscript", state: "locked_as_submitted" as const };
+  const record = { form: item.form, state: item.state, name: "n", student: "s", milestone: "Final", steps: [], details: { uploadedAt: new Date(0), by: "b", sha256: "a" } };
+
+  it.each([
+    ["the list", () => renderToStaticMarkup(createElement(InboxList, { label: "Scans", items: [item], empty: "none" }))],
+    ["the record", () => renderToStaticMarkup(createElement(InboxRecord, record))],
+  ])("in %s", (_name, render) => {
+    const classes = stamp(render());
+    expect(classes).toEqual(expect.arrayContaining(["max-w-full", "flex-wrap", "whitespace-normal"]));
+    expect(classes).not.toContain("whitespace-nowrap");
+  });
+});

@@ -5,22 +5,27 @@
 // The browser sends the bytes straight to storage (NFR-12). The server never gets them.
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { canUploadScan, decideDocumentChange, type DocumentActor, type DocumentState } from "@/server/domain/documents";
 import { uploadProblem, type UploadRequest } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
+import { InputProblem, requireCoordinator } from "./coordinator";
 import { emitSafely } from "./recipients";
 import {
+  appUser,
   committee,
   committeeMember,
   documentEvent,
   documentFile,
   documentRecord,
+  evaluationEntry,
   manuscriptCommit,
   milestoneInstance,
   submissionPr,
   templateRequiredItem,
+  thesisInstance,
   type UserRole,
 } from "./schema";
 import { readableTheses, requireThesisRead } from "./scope";
@@ -408,6 +413,8 @@ export async function documentHistory(ctx: DataContext, documentId: string) {
     .orderBy(asc(documentEvent.id));
   const fileRows = await ctx.db
     .select({
+      // D-18 (C7): `scanUrl` takes the id. The key stays on the server.
+      id: documentFile.id,
       versionNo: documentFile.versionNo,
       sha256: documentFile.sha256,
       sizeBytes: documentFile.sizeBytes,
@@ -420,3 +427,66 @@ export async function documentHistory(ctx: DataContext, documentId: string) {
     .orderBy(asc(documentFile.versionNo));
   return { state: doc.state, events, files: fileRows };
 }
+
+/** D-18: one scan on C4, C6 or C7: a `document_file` row, or the sheet of an `evaluation_entry`. */
+export type ScanTarget = { documentFileId: string } | { evaluationEntryId: string };
+
+// A sheet has no type column. Its key ends with the type that the upload signed (`newFileKey`).
+const TYPE_OF_EXT: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" };
+
+/**
+ * D-18 (FR-DOC-06, NFR-01, NFR-12): a short-lived read link for one scan. The Coordinator only, checked before any
+ * query. One call signs one key. The key never leaves the server on its own.
+ */
+export async function scanUrl(ctx: DataContext, target: ScanTarget, files: { createReadLink(key: string): Promise<string> }): Promise<{ url: string; mimeType: string }> {
+  requireCoordinator(ctx, "opens a scan");
+  let scan: { key: string | null; mimeType?: string } | undefined;
+  if ("documentFileId" in target) {
+    [scan] = await ctx.db.select({ key: documentFile.fileKey, mimeType: documentFile.mimeType }).from(documentFile).where(eq(documentFile.id, target.documentFileId));
+  } else {
+    [scan] = await ctx.db.select({ key: evaluationEntry.sheetFileKey }).from(evaluationEntry).where(eq(evaluationEntry.id, target.evaluationEntryId));
+  }
+  if (!scan?.key) throw new InputProblem("There is no scan for this record.");
+  const mimeType = scan.mimeType ?? TYPE_OF_EXT[scan.key.slice(scan.key.lastIndexOf(".") + 1)] ?? "application/pdf";
+  return { url: await files.createReadLink(scan.key), mimeType };
+}
+
+/**
+ * D-12 (C4, FR-DOC-06, FR-DOC-07, NFR-01): every scan that waits for the Coordinator, oldest first, each with its newest
+ * file. One read. The Coordinator only, checked before any query. An optional copy is never reviewed (D-25).
+ * No file key leaves the server: the screen asks `scanUrl` for one link.
+ */
+export async function scanInbox(ctx: DataContext) {
+  requireCoordinator(ctx, "reads the scan inbox");
+  const student = alias(appUser, "student");
+  const uploader = alias(appUser, "uploader");
+  const rows = await ctx.db
+    .selectDistinctOn([documentRecord.id], {
+      documentId: documentRecord.id,
+      fileId: documentFile.id,
+      versionNo: documentFile.versionNo,
+      formCode: documentRecord.formCode,
+      /** The label of the template item. Null for a document with no item. */
+      label: templateRequiredItem.label,
+      state: documentRecord.state,
+      thesisId: thesisInstance.id,
+      studentName: student.fullName,
+      milestone: milestoneInstance.milestoneCode,
+      uploadedAt: documentFile.uploadedAt,
+      uploadedByName: uploader.fullName,
+      sha256: documentFile.sha256,
+      mimeType: documentFile.mimeType,
+    })
+    .from(documentRecord)
+    .innerJoin(documentFile, eq(documentFile.documentRecordId, documentRecord.id))
+    .innerJoin(milestoneInstance, eq(milestoneInstance.id, documentRecord.milestoneInstanceId))
+    .innerJoin(thesisInstance, eq(thesisInstance.id, milestoneInstance.thesisInstanceId))
+    .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
+    .innerJoin(uploader, eq(uploader.id, documentFile.uploadedByUserId))
+    .leftJoin(templateRequiredItem, eq(templateRequiredItem.id, documentRecord.templateRequiredItemId))
+    .where(and(inArray(documentRecord.state, ["scan_uploaded", "locked_as_submitted"]), eq(documentRecord.optional, false)))
+    .orderBy(documentRecord.id, desc(documentFile.versionNo));
+  return rows.sort((a, b) => a.uploadedAt.getTime() - b.uploadedAt.getTime());
+}
+
+export type WaitingScan = Awaited<ReturnType<typeof scanInbox>>[number];

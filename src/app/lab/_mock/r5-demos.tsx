@@ -61,7 +61,7 @@ export function fakePdf(pages = 12): string {
   return out;
 }
 
-function useFakePdf(mode: "file" | "error") {
+export function useFakePdf(mode: "file" | "error") {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (mode === "error") return;

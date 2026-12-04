@@ -214,7 +214,10 @@ describe("sheets (FR-DEF-05, FR-DEF-06, INV-14, BR-10, BR-15)", () => {
     const up = { key: link.key, sha256: "b".repeat(64), size: 10, contentType: "application/pdf" };
     await confirmSheetUpload(as(w.coordinator), entryId, up, files);
     await expect(confirmSheetUpload(as(w.coordinator), entryId, up, files)).rejects.toThrow(/already used/);
-    await verifySheet(as(w.coordinator), entryId, "mismatch");
+    await verifySheet(as(w.coordinator), entryId, "mismatch", new Date(), "The total on the paper differs.");
+    // R7d.15: the reason of the Return stays in the audit record (BR-19). No column holds it.
+    const [row] = await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "sheet.mismatch"));
+    expect(row!.detail).toMatchObject({ reason: "The total on the paper differs." });
     // The member can correct it after a mismatch.
     await saveSheet(as(w.lead), w.attempt.id, await sheet(w, "approved_with_revisions"), new Date());
     await confirmSheetUpload(as(w.coordinator), entryId, { ...up, key: `agent-a/test/scan/${crypto.randomUUID()}.pdf` }, files);

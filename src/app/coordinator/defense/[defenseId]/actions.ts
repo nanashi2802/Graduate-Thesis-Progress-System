@@ -55,7 +55,8 @@ export async function verifySheetAction(_prev: FormState, form: FormData): Promi
   const result = text(form, "result") === "mismatch" ? "mismatch" : "matched";
   return done(
     await runAction(async (ctx) => {
-      await verifySheet(ctx, text(form, "entryId"), result);
+      // R7d.15: a mismatch from the new screen carries its reason. The old screen sends none.
+      await verifySheet(ctx, text(form, "entryId"), result, new Date(), text(form, "reason"));
       return result === "matched" ? "The sheet is verified and locked." : "Mismatch recorded. The member corrects the sheet. It does not stop the defense (BR-12).";
     }),
   );

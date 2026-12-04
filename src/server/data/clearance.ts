@@ -26,7 +26,7 @@ export type ClearanceRow = {
    * R7a D-2 (FR-CLR-02, S6): the Student's evidence scan of a Coordinator item, with the Coordinator's last Return
    * reason word for word. Null for an item that comes from its own record.
    */
-  evidence: { formCode: FormCode; state: DocumentState; returnReason: string | null } | null;
+  evidence: { documentId: string | null; formCode: FormCode; state: DocumentState; returnReason: string | null } | null;
 };
 
 const LABELS: Record<ClearanceKind, string> = {
@@ -65,9 +65,10 @@ export async function clearanceStatuses(db: Db, milestoneId: string, gate2Comple
     : [];
   const evidenceOf = (formCode: FormCode): ClearanceRow["evidence"] => {
     const doc = docs.find((d) => d.formCode === formCode);
-    if (!doc) return { formCode, state: "not_started", returnReason: null };
+    if (!doc) return { documentId: null, formCode, state: "not_started", returnReason: null };
     const reason = doc.state === "returned" ? (returns.find((x) => x.documentId === doc.id)?.reason ?? null) : null;
-    return { formCode, state: doc.state as DocumentState, returnReason: reason };
+    // D-18 (C7): the id lets the Coordinator open the scan and Return it.
+    return { documentId: doc.id, formCode, state: doc.state as DocumentState, returnReason: reason };
   };
   const derived: Partial<Record<ClearanceKind, boolean>> = {
     ipmo: outside.ipmo === "PASSED",

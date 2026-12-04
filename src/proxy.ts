@@ -5,18 +5,17 @@
 // to /login?next=<path and query> before any page renders. This is an optimistic check only: the portal layouts
 // (`RoleGate`) and the data layer still check each request (NFR-01). `next` is checked again after the sign-in
 // (`safeNext`).
+import { NEON_AUTH_SESSION_COOKIE_NAME } from "@neon/auth/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuth } from "@/server/auth/neon-auth";
 
-/** Neon Auth's session cookie (`NEON_AUTH_SESSION_COOKIE_NAME` in `@neon/auth`, not exported). */
-const SESSION_COOKIE = "__Secure-neon-auth.session_token";
 const AFTER_SIGN_IN = "/auth/after-sign-in";
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname === AFTER_SIGN_IN) return getAuth().middleware({ loginUrl: "/login" })(request);
   const next = pathname + search;
-  if (!request.cookies.has(SESSION_COOKIE)) {
+  if (!request.cookies.has(NEON_AUTH_SESSION_COOKIE_NAME)) {
     const to = new URL("/login", request.url);
     to.searchParams.set("next", next);
     return NextResponse.redirect(to);
