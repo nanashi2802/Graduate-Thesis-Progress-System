@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { neonSendSetLink } from "@/server/auth/admin";
 import { getAuth } from "@/server/auth/neon-auth";
-import { returnTo } from "@/server/auth/return-to";
 import { afterSignInPath } from "@/server/auth/session";
 import { getDb } from "@/server/data/db";
 import { clientIp, withSignInLimit } from "@/server/data/sign-in-limit";
@@ -26,7 +25,7 @@ export async function signInWithEmail(_prev: SignInState, formData: FormData): P
   }
   if (outcome.kind === "unavailable") return { error: "Sign-in is not available now. Try again in a few minutes." };
   if (outcome.kind === "wrong") return { error: "The email address or the password is not correct." };
-  redirect(await returnTo(await afterSignInPath(outcome.user)));
+  redirect(await afterSignInPath(outcome.user));
 }
 
 export async function signOut(): Promise<void> {
