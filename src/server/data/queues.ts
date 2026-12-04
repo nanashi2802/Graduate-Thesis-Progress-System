@@ -229,7 +229,8 @@ export type Assignment = {
   access: { open: true } | { open: false; reason: string };
   /** One sentence, or null when nothing is due. */
   actionRequired: string | null;
-  defense: { startsAt: Date; roomOrLink: string | null } | null;
+  /** R7c D-10 (UX-028): the open attempt, else the last closed one, so P1 keeps the date after the close. */
+  defense: { startsAt: Date; roomOrLink: string | null; status: "scheduled" | "held" | "closed" } | null;
 };
 
 export type PanelDashboard = { assignments: Assignment[] };
@@ -294,6 +295,15 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
       .where(and(eq(defenseAttempt.milestoneInstanceId, m.milestoneId), inArray(defenseAttempt.status, ["scheduled", "held"])))
       .orderBy(asc(defenseAttempt.attemptNo))
       .limit(1);
+    const [closed] = attempt
+      ? []
+      : await ctx.db
+          .select()
+          .from(defenseAttempt)
+          .where(and(eq(defenseAttempt.milestoneInstanceId, m.milestoneId), eq(defenseAttempt.status, "closed")))
+          .orderBy(desc(defenseAttempt.attemptNo))
+          .limit(1);
+    const shown = attempt ?? closed;
     const startsAt = attempt?.scheduledStartAt ?? null;
     const dayReached = !!startsAt && pstDate(now) >= pstDate(startsAt);
 
@@ -325,10 +335,10 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
       status: m.status,
       designation: seat?.designation ?? "none",
       isSubstitute,
-      attemptId: attempt?.id ?? null,
+      attemptId: shown?.id ?? null,
       access: access.ok ? { open: true } : { open: false, reason: access.reason },
       actionRequired,
-      defense: startsAt ? { startsAt, roomOrLink: attempt?.roomOrLink ?? null } : null,
+      defense: shown?.scheduledStartAt ? { startsAt: shown.scheduledStartAt, roomOrLink: shown.roomOrLink, status: shown.status as "scheduled" | "held" | "closed" } : null,
     });
   }
   out.sort((a, b) => a.studentName.localeCompare(b.studentName));

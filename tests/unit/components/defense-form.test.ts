@@ -48,7 +48,7 @@ describe("defense form (R6.3)", () => {
     }
   });
 
-  // UX-P-07b feedback (owner): no save while an indicator has no score. Opt-in, so P4 keeps its form until UX-P-07c.
+  // UX-P-07b feedback (owner): no save while an indicator has no score. Opt-in; A5 and P4 set it.
   it("missingScoreReason: Save is blocked while a score is empty, and open when every score is set (BR-18)", () => {
     const reason = "Enter a score for each indicator.";
     const empty = render("edit", { missingScoreReason: reason, rows: rows.map((r, i) => (i === 0 ? { ...r, score: null } : { ...r, score: 1 })) });

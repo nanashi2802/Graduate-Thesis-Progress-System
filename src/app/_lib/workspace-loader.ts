@@ -2,7 +2,7 @@
 // each role keeps its own `view.tsx`. One place for the gate reads (`checkTransition`, `gate1bBlock`, `gate2Block`),
 // so the roles cannot drift (FR-REV-01 to 08, FR-WFL-03, FR-WFL-04, FR-WFL-07, BR-05 to BR-07, BR-18, NFR-01).
 // It calls the existing data functions only. Each one checks the access itself. The reads are the reads of the old
-// `PrWorkspace` (src/app/_components/pr-workspace.tsx), with the same role rules. Server only.
+// shared workspace (deleted at R7c.6), with the same role rules. Server only.
 import "server-only";
 import { AccessDeniedError, type DataContext } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";

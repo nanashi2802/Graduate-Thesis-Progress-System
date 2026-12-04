@@ -4,8 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-const { AdviserReviewView, A2_TEXT, a2Checks } = await import("@/app/adviser/pr/[prId]/view");
-type Props = Parameters<typeof AdviserReviewView>[0];
+const { ReviewView, REVIEW_TEXT: A2_TEXT, reviewChecks: a2Checks } = await import("@/app/_components/review-view");
+type Props = Parameters<typeof ReviewView>[0];
 
 const ok = async () => ({ ok: true as const });
 const commit = { id: "c1", ordinal: 1, sha256: "a1b2c3d4e5f6", uploadedAt: new Date(Date.UTC(2027, 0, 4, 1)), uploader: "Juan Dela Cruz", changeNote: null };
@@ -25,6 +25,7 @@ const thread = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const firstDay: Props = {
+  role: "adviser",
   identity: { title: "Edge scheduling", student: "Juan Dela Cruz", degreeLevel: "masters", committee: ["Dr. Ana Reyes (Lead Panel Member)"], milestone: "Proposal" },
   status: "DRAFT",
   milestoneCode: "proposal",
@@ -44,7 +45,7 @@ const firstDay: Props = {
   onReply: ok,
   onResolve: ok,
 };
-const html = (p: Props) => renderToStaticMarkup(createElement(AdviserReviewView, p));
+const html = (p: Props) => renderToStaticMarkup(createElement(ReviewView, p));
 const working: Props = { ...firstDay, status: "READY", commits: [commit], selectedId: "c1", readyId: "c1", viewer: createElement("p", null, "pdf"), postBlockedReason: undefined };
 
 describe("A2 view (R7b.2)", () => {

@@ -34,7 +34,7 @@ export type DefenseFormProps = {
   blockedReason?: string;
   /**
    * UX-P-07b feedback (owner): when set, Save is blocked with this reason while any score is empty. It follows the
-   * steppers live. `blockedReason` wins. Leave it out to allow a partial sheet (P4 until UX-P-07c).
+   * steppers live. `blockedReason` wins. Leave it out to allow a partial sheet. A5 and P4 set it (`rubric-sheet.tsx`).
    */
   missingScoreReason?: string;
   /** UX-P-07b option A: Save opens this confirm first, and the save runs after the confirm. Leave it out to save at once. */

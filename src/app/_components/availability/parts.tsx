@@ -1,5 +1,5 @@
 "use client";
-// The client parts of the A4 screen (design/screens/A4.md, FR-SCH-01, FR-SCH-02, FR-SCH-07, Task R7b.4): the requests
+// The client parts of the availability screens A4 and P3 (design/screens/A4.md, P3.md, R7c-b A, FR-SCH-01, FR-SCH-02, FR-SCH-07, Task R7b.4): the requests
 // table (queue-table: the column renders are functions, so they stay on this side), the Confirm and Decline pair, the
 // Remove button, and "Publish a slot" in the 480 px side sheet (R7b-c A). Each part takes its server action as a prop,
 // keeps the action's result shape, refreshes the page after a saved action, and shows the refusal in a fixed-height
@@ -110,12 +110,15 @@ export function RemoveSlot({ onRemove }: { onRemove: Run }) {
 
 type Publish = (form: FormData) => Promise<Result>;
 
-/** "Publish a slot" (R7b-c A): the one maroon action of A4. The form opens in the 480 px side sheet. */
-export function PublishSlot({ onPublish }: { onPublish: { consultation: Publish; defense: Publish } }) {
+/**
+ * "Publish a slot" (R7b-c A): the one maroon action of A4 and P3. The form opens in the 480 px side sheet. With only a
+ * defense action (P3), the kind field does not show and the kind is defense.
+ */
+export function PublishSlot({ onPublish }: { onPublish: { consultation?: Publish; defense: Publish } }) {
   const id = useId();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<"consultation" | "defense">("consultation");
+  const [kind, setKind] = useState<"consultation" | "defense">(onPublish.consultation ? "consultation" : "defense");
   const [mode, setMode] = useState<"in_person" | "online">("in_person");
   const { pending, state, run } = useRun();
   const formId = `${id}-form`;
@@ -140,7 +143,7 @@ export function PublishSlot({ onPublish }: { onPublish: { consultation: Publish;
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           run(
-            () => onPublish[kind](data),
+            () => (kind === "consultation" && onPublish.consultation ? onPublish.consultation(data) : onPublish.defense(data)),
             () => {
               setOpen(false);
               toast.show({ label: "Slot published.", tone: "done" });
@@ -148,6 +151,7 @@ export function PublishSlot({ onPublish }: { onPublish: { consultation: Publish;
           );
         }}
       >
+        {onPublish.consultation ? (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-foreground">Kind</legend>
           {(["consultation", "defense"] as const).map((k) => (
@@ -157,6 +161,7 @@ export function PublishSlot({ onPublish }: { onPublish: { consultation: Publish;
             </label>
           ))}
         </fieldset>
+        ) : null}
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-foreground">Mode</legend>
           {(["in_person", "online"] as const).map((m) => (
