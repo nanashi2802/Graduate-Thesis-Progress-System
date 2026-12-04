@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21), not committed. Next: R7d.13 (C4), with `scanInbox` (D-12 A, approved 3 Dec 2026). |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21). **Gate 1 and R7d.12 merged into `dev` 5 Dec 2026** (PR #101). Next: the gate 2 plan (§11.22), session 1; D-18 A approved 5 Dec 2026. |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -1998,9 +1998,57 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 
 **Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the screen tests and the student and overview data tests, 24 files, 172 tests; `lab:shots r7d -g C2` at desktop, tablet and phone, 16 shots, all 200, no console error. The first run showed "Element type is invalid" for the new lab wrapper: the dev server kept the old export list of `r7d-demos.tsx`. A restart fixed it; no code change. I looked at the working (tablet), sheet (desktop) and no-adviser (desktop) shots. At tablet width the table scrolls inside its frame (the R3 rule).
 
+### 11.22 Gate 2 build plan (written 5 Dec 2026, after PR #101)
+
+**Status:** written, not built. D-18 A approved 5 Dec 2026 (owner: "yes, approve D-18, then commit the plan"). The R7d.13 to R7d.22 task table stays the spec of each task. This plan adds the order, the reuse and what we leave out.
+**Start:** a new branch `ui/r7d-gate2` from `origin/dev` (`65e1f80`, PR #101 merged).
+
+**Finding: no screen can open a scan.** Only a manuscript commit has a signed read link (`commitUrl`). C4, C6 and C7 show a scan in the inbox viewer. D-12 and D-13 do not cover this read.
+
+| ID | Screen | Need | Options |
+| :---- | :---- | :---- | :---- |
+| D-18 | C4, C6, C7 | A short-lived read link for one scan: a `document_file` row or an `evaluation_entry` sheet | A: one read, `scanUrl(ctx, target, files)`, Coordinator only, access check before any query, one key for each link. B: no viewer; the Coordinator checks the paper only (this breaks `design/screens/C4.md`). **Recommended: A.** |
+
+**Sessions.** One row is one session. Commit only when the owner says so.
+
+| # | Tasks | Do | Reuse | Check that must fail first |
+| :---- | :---- | :---- | :---- | :---- |
+| 1 | Carry-overs from the PR #101 review | Double the backslash in `tests/unit/lib/safe-next.test.ts` L16 and L17. In `src/proxy.ts`, import the cookie name if `@neon/auth/server` exports it. Look at the manuscript viewer (S2 or A2) in a browser. | — | The 2 cases fail when the backslash rule is removed |
+| 1 | Scan viewer (D-18) | `scanUrl` in `data/documents.ts`. A `ScanPane` beside `_components/pdf-pane.tsx`: a PDF goes to `pdf-viewer` with `fileName`; a JPEG or PNG goes in an `<img>` under the same scan bar. | `createReadLink`, `ScanBar` and `nextZoom` (export `ScanBar`), the retry and error box of `PdfPane` | Each other role is refused with no query; an image scan renders an `<img>`, not the PDF viewer |
+| 1 | R7d.13 C4 | `scanInbox(ctx)` (D-12), `view.tsx`, the 3 tabs | `Inbox`, `InboxList`, `InboxRecord`, `InboxActions`, `ReturnComposer`, `ConfirmDialog`, `QueueTable`, the tabs pattern, `OutsideSetters`, the action in `documents/actions.ts` | The task row of R7d.13 |
+| 2 | R7d.14 C5 | `view.tsx`, `availability` on the date request (D-13) | The C4 inbox, `schedule/actions.ts` | A member with no open slot shows "none" |
+| 2 | R7d.15 C6 | `view.tsx`; sheet check on the inbox | `ScanPane`, `defense/[defenseId]/actions.ts`, the data layer's own block reasons | The task row of R7d.15 |
+| 2 | R7d.16 C7 | `view.tsx`; task list plus the inbox record | `ScanPane`, the task-list pattern, `clearance/actions.ts` | The task row of R7d.16 |
+| 3 | R7d.17 C3, R7d.18 C8 | Side sheets | The C9 pattern (`SideSheet` and `useSubmit`), the current actions | The task rows |
+| 3 | R7d.19 SV | One `view.tsx` for the 4 routes, identity and gate actors (D-14) | The 4 thin `page.tsx` files stay | A role other than the Coordinator gets no "Export dossier" |
+| 4 | R7d.20 to R7d.22 | Validate, show gate 2, integrate after "approved", live audit, delete the old shared parts with no importer (R7d-e) | `pnpm lab:shots`, the keyboard walk script of R7d.10 | — |
+
+**Left out (add only when the need is real):**
+- No image zoom library and no pan gestures. The `<img>` uses the 6 zoom steps and the browser scroll.
+- No rotate button for a sideways phone photo. Add it if the Coordinator reports one.
+- No new seed script (R7d-f A). The lab shows each state.
+- No Forms or Emails tabs on C8 (R7d-c A). Open one issue for them when the owner says so.
+- No new dependency, table or migration.
+
+**Not in gate 2:** the #91 port into the C2 and C9 views. It belongs to `feat/issue-91-account-settings`.
+
+### 11.21 R7d.12 inbox pattern (4 Dec 2026)
+
+**Status:** done and merged (PR #101, `65e1f80`). UX-P-07d2 (gate 2) not shown yet.
+
+| Item | Result |
+| :---- | :---- |
+| Already there (R3.3) | `patterns/inbox`: the 3 regions, the list (oldest first, age amber when late), the 2-step state bar, "File details". `return-composer` blocks "Send return" with "Write a reason first" (BR-18). |
+| New: `InboxActions` | Always 2 full-width actions: the maroon one (Verify, Confirm date), then Return. A blocked first action keeps its place and shows its reason (BR-18). |
+| New: scan bar | `pdf-viewer` takes `fileName`: the bar shows the file name and zoom (50 to 200% of the fit width), as `design/screens/C4.md` asks. Without `fileName`, the manuscript viewer (S2, A2, P2) shows no bar. A zoomed page scrolls sideways inside the viewer. |
+| Lab | `/lab/patterns/inbox` uses the real viewer with the fake 12-page PDF. The mock scan with buttons that did nothing is removed. |
+| Tests | 4 new tests failed first. Component and screen tests: 68 files, 816 tests pass. The full `pnpm test` was not run. |
+| Browser check | Dev server, 1440, 768 and 390 px: both actions are full width, zoom 100 to 150% grows the page, the left edge is not cut, no page overflow, 0 console errors. |
+| For C4 to C7 | The screens must pass `fileName` to the viewer and use `InboxActions`. The viewer needs a signed link for each scan (`ssr: false`, as in `_components/pdf-pane.tsx`). |
+
 ### 11.20 R7d.11 integrate gate 1 (4 Dec 2026)
 
-**Status:** integrated, not committed. UX-P-07d1 approved ("approved"), with G1-1 to G1-4 A.
+**Status:** integrated and merged (PR #101, `65e1f80`). UX-P-07d1 approved ("approved"), with G1-1 to G1-4 A.
 
 | Item | Result |
 | :---- | :---- |
@@ -2012,20 +2060,6 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 | Fixes from the live check (real dev data) | C1: an empty queue names "Add faculty" only when no Adviser or Panel Member is active. C10: old action codes and stored values show as words (UX-016); Time is 212 px and Action 210 px, so a 2-digit day is not cut. |
 | Live shots | `ui-shots/r7d-gate1-live/`: LOGIN, LOGIN-reset, C1, C2, C9, C10 on the production build, 66 shots, all HTTP 200, 0 console errors. Taken before the C10 width change. |
 | Open | The C10 width change has no new live check. The full `pnpm test` is not clean after it (3 failures, see §13). Run it before the commit, or let CI run it. |
-
-### 11.21 R7d.12 inbox pattern (4 Dec 2026)
-
-**Status:** done, not committed. UX-P-07d2 (gate 2) not shown yet.
-
-| Item | Result |
-| :---- | :---- |
-| Already there (R3.3) | `patterns/inbox`: the 3 regions, the list (oldest first, age amber when late), the 2-step state bar, "File details". `return-composer` blocks "Send return" with "Write a reason first" (BR-18). |
-| New: `InboxActions` | Always 2 full-width actions: the maroon one (Verify, Confirm date), then Return. A blocked first action keeps its place and shows its reason (BR-18). |
-| New: scan bar | `pdf-viewer` takes `fileName`: the bar shows the file name and zoom (50 to 200% of the fit width), as `design/screens/C4.md` asks. Without `fileName`, the manuscript viewer (S2, A2, P2) shows no bar. A zoomed page scrolls sideways inside the viewer. |
-| Lab | `/lab/patterns/inbox` uses the real viewer with the fake 12-page PDF. The mock scan with buttons that did nothing is removed. |
-| Tests | 4 new tests failed first. Component and screen tests: 68 files, 816 tests pass. The full `pnpm test` was not run. |
-| Browser check | Dev server, 1440, 768 and 390 px: both actions are full width, zoom 100 to 150% grows the page, the left edge is not cut, no page overflow, 0 console errors. |
-| For C4 to C7 | The screens must pass `fileName` to the viewer and use `InboxActions`. The viewer needs a signed link for each scan (`ssr: false`, as in `_components/pdf-pane.tsx`). |
 
 ### 11.19 R7d.10 gate 1 validation (4 Dec 2026)
 
