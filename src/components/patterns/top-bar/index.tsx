@@ -11,6 +11,8 @@ import { Menu } from "@base-ui/react/menu";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { PendingButton } from "@/components/patterns/form-feedback";
 import { Glyph } from "@/components/patterns/glyphs";
 import { SheetPopup } from "@/components/patterns/side-sheet";
 import { AccountBody, type AccountProfile, type ChangePassword } from "@/components/patterns/top-bar/account";
@@ -45,17 +47,64 @@ function Badge({ n }: { n: number }) {
   );
 }
 
-export function NotificationsSheet({
-  items,
-  unread,
-  actions,
-  defaultOpen,
-}: {
+/** Issue #95 (UX-011): the button of a mark form shows "Marking…" from the click to the answer. */
+function MarkButton({ label, size }: { label: string; size: "xs" | "sm" }) {
+  const { pending } = useFormStatus();
+  return <PendingButton pending={pending} label={label} pendingLabel="Marking…" variant="link" size={size} />;
+}
+
+type NotificationsProps = {
   items: readonly TopBarNotification[];
   unread: number;
   actions: Pick<TopBarActions, "markRead" | "markAllRead">;
-  defaultOpen?: boolean;
-}) {
+};
+
+/** The sheet body. Exported for tests: the sheet renders in a portal. */
+export function NotificationsBody({ items, unread, actions }: NotificationsProps) {
+  return (
+    <>
+      {/* UX-D-16: the row keeps its height when "Mark all read" goes, so the list does not move up. */}
+      <div data-slot="mark-all" className="mb-3 flex h-9 items-center justify-end">
+        {unread > 0 ? (
+          <form action={actions.markAllRead}>
+            <MarkButton label="Mark all read" size="sm" />
+          </form>
+        ) : null}
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No notifications yet. New events appear here.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {items.map((n) => (
+            <li key={n.id} className="flex gap-3 py-3 first:pt-0">
+              <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-primary")} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className={n.read ? "text-sm text-muted-foreground" : "text-sm font-semibold"}>
+                  {!n.read ? <span className="sr-only">Unread. </span> : null}
+                  {n.event}
+                </p>
+                <p className="text-sm text-muted-foreground">{n.nextAction}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <time dateTime={n.createdAt.toISOString()} className="font-mono text-[0.8rem] text-muted-foreground">
+                    {pht(n.createdAt)}
+                  </time>
+                  {!n.read ? (
+                    <form action={actions.markRead}>
+                      <input type="hidden" name="notificationId" value={n.id} />
+                      <MarkButton label="Mark read" size="xs" />
+                    </form>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export function NotificationsSheet({ items, unread, actions, defaultOpen }: NotificationsProps & { defaultOpen?: boolean }) {
   return (
     <Drawer.Root swipeDirection="right" defaultOpen={defaultOpen}>
       <Drawer.Trigger aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications, none unread"} className={ICON_BUTTON}>
@@ -63,47 +112,7 @@ export function NotificationsSheet({
         {unread > 0 ? <Badge n={unread} /> : null}
       </Drawer.Trigger>
       <SheetPopup title="Notifications">
-        {/* UX-D-16: the row keeps its height when "Mark all read" goes, so the list does not move up. */}
-        <div data-slot="mark-all" className="mb-3 flex h-9 items-center justify-end">
-          {unread > 0 ? (
-            <form action={actions.markAllRead}>
-              <Button type="submit" variant="link" size="sm">
-                Mark all read
-              </Button>
-            </form>
-          ) : null}
-        </div>
-        {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No notifications yet. New events appear here.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {items.map((n) => (
-              <li key={n.id} className="flex gap-3 py-3 first:pt-0">
-                <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-primary")} />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className={n.read ? "text-sm text-muted-foreground" : "text-sm font-semibold"}>
-                    {!n.read ? <span className="sr-only">Unread. </span> : null}
-                    {n.event}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{n.nextAction}</p>
-                  <div className="flex items-center justify-between gap-3">
-                    <time dateTime={n.createdAt.toISOString()} className="font-mono text-[0.8rem] text-muted-foreground">
-                      {pht(n.createdAt)}
-                    </time>
-                    {!n.read ? (
-                      <form action={actions.markRead}>
-                        <input type="hidden" name="notificationId" value={n.id} />
-                        <Button type="submit" variant="link" size="xs">
-                          Mark read
-                        </Button>
-                      </form>
-                    ) : null}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <NotificationsBody items={items} unread={unread} actions={actions} />
       </SheetPopup>
     </Drawer.Root>
   );

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/" }));
-const { NotificationsSheet, PreferencesBody, UserMenu } = await import("@/components/patterns/top-bar");
+const { NotificationsBody, NotificationsSheet, PreferencesBody, UserMenu } = await import("@/components/patterns/top-bar");
 
 const noop = async () => {};
 const items = [{ id: "n1", event: "Your Adviser endorsed the manuscript.", nextAction: "Wait for the committee.", createdAt: new Date("2027-01-12T01:00:00Z"), read: false }];
@@ -104,5 +104,27 @@ describe("failed email cue on the user menu (issue #91, issue 8, FR-NTF-07, BR-1
     const html = menu(null, true);
     expect(html).not.toContain("email-problem-mark");
     expect(trigger(html)).not.toMatch(/aria-label=/);
+  });
+});
+
+// Issue #95 (UX-011, UX-D-16): a mark button holds both labels, so the pending label shows at the click and the
+// button keeps its width. The sheet renders in a portal, so this renders the sheet body.
+describe("mark read pending state (issue #95)", () => {
+  const body = (read: boolean) =>
+    renderToStaticMarkup(
+      createElement(NotificationsBody, { items: [{ ...items[0]!, read }], unread: read ? 0 : 1, actions: { markRead: noop, markAllRead: noop } }),
+    );
+  const button = (html: string, label: string) => (html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => b.includes(`>${label}<`)) ?? "";
+
+  it.each(["Mark read", "Mark all read"])("holds the hidden pending label in the %s button", (label) => {
+    const b = button(body(false), label);
+    expect(b).toMatch(/type="submit"/);
+    expect(b).toMatch(/class="[^"]*invisible[^"]*"[^>]*><svg[\s\S]*<\/svg>Marking…</);
+  });
+
+  it("shows no mark button and no Unread text on a read row", () => {
+    const html = body(true);
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("Unread.");
   });
 });
