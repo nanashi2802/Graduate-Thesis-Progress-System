@@ -173,6 +173,13 @@ export function PreferencesBody({
   );
 }
 
+/** The failed-email mark (issue 8). Decorative: the trigger name and the menu item text carry the fact. */
+function ProblemMark({ className }: { className?: string }) {
+  return (
+    <span data-slot="email-problem-mark" aria-hidden="true" className={cn("size-2.5 rounded-full bg-tone-returned-fg ring-2 ring-background", className)} />
+  );
+}
+
 const MENU_ITEM =
   "flex h-11 cursor-default items-center gap-3 rounded-control px-3 text-sm outline-none select-none data-highlighted:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
@@ -200,9 +207,14 @@ export function UserMenu({
   return (
     <>
       <Menu.Root defaultOpen={defaultOpen}>
-        <Menu.Trigger className={cn(ICON_BUTTON, "w-auto max-w-[200px] gap-1 px-2 text-sm")}>
+        {/* Issue 8: a failed email shows a mark here, so the user sees it without opening the preferences. A flag only (BR-17). */}
+        <Menu.Trigger
+          aria-label={emailProblem ? `${userName}, account menu. The last email to you did not send.` : undefined}
+          className={cn(ICON_BUTTON, "w-auto max-w-[200px] gap-1 px-2 text-sm")}
+        >
           <span className="truncate">{userName}</span>
           <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
+          {emailProblem ? <ProblemMark className="absolute top-1.5 right-1" /> : null}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner align="end" sideOffset={6} className="z-50">
@@ -220,6 +232,12 @@ export function UserMenu({
               <Menu.Item className={MENU_ITEM} onClick={() => setPrefsOpen(true)}>
                 <Glyph name="bell" size={20} />
                 Email preferences
+                {emailProblem ? (
+                  <>
+                    <span className="sr-only">. The last email to you did not send.</span>
+                    <ProblemMark className="ml-auto" />
+                  </>
+                ) : null}
               </Menu.Item>
               <Menu.Item className={MENU_ITEM} onClick={() => void actions.signOut()}>
                 <Glyph name="export" size={20} className="rotate-90" />

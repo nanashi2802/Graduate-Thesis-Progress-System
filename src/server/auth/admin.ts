@@ -1,5 +1,6 @@
 // The Neon Auth side of account creation (FR-ACC-05, AD-A-006). Server only.
-// It runs with the signed-in Coordinator's session. That user has the Neon Auth role `admin`.
+// It runs with the signed-in Coordinator's session. Only the account manager has the Neon Auth role `admin`
+// (issue 7): `accountRights` (src/server/data/accounts.ts) refuses the others first. adminStep maps a 403 as a fallback.
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail } from "@/server/data/accounts";

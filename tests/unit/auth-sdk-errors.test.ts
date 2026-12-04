@@ -27,19 +27,22 @@ afterAll(() => {
 const input = { currentPassword: "old password", newPassword: "new password", confirm: "new password", signOutOthers: false };
 
 describe("changeOwnPassword through the SDK", () => {
-  const change = async (email: string) => {
+  const change = async (userId: string) => {
     const { changeOwnPassword } = await import("@/server/auth/account");
-    return changeOwnPassword(db, { email, ip: null }, input);
+    return changeOwnPassword(db, { userId }, input);
   };
 
   it("names a wrong current password", async () => {
     answer(400, "INVALID_PASSWORD", "Invalid password");
-    await expect(change("a@example.test")).resolves.toEqual({ error: "The current password is not correct." });
+    await expect(change("00000000-0000-4000-8000-00000000000a")).resolves.toEqual({
+      error: "The current password is not correct.",
+      field: "currentPassword",
+    });
   });
 
   it("does not blame the password for an ended session", async () => {
     answer(401, "UNAUTHORIZED", "Unauthorized");
-    await expect(change("b@example.test")).resolves.toEqual({
+    await expect(change("00000000-0000-4000-8000-00000000000b")).resolves.toEqual({
       error: "The system could not change the password. Sign in again, then try again.",
     });
   });

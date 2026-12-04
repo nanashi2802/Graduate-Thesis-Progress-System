@@ -2,20 +2,21 @@
 import "server-only";
 import { passwordProblem, type AccountResult, type PasswordInput } from "@/lib/account";
 import type { Db } from "@/server/data/db";
-import { withSignInLimit, type SignInKey } from "@/server/data/sign-in-limit";
+import { withAccountCheckLimit } from "@/server/data/sign-in-limit";
 import { getAuth } from "./neon-auth";
 
 const UNAVAILABLE = "The password change is not available now. Try again in a few minutes.";
 
-// A wrong current password is a password guess. It counts in the sign-in limit (issue #57),
-// and the auth proxy blocks the direct call, so each try comes through here.
-export async function changeOwnPassword(db: Db, who: SignInKey, input: PasswordInput): Promise<AccountResult> {
+// A wrong current password is a password guess, so it counts (issue #57). The auth proxy blocks the
+// direct call, so each try comes through here. Issue 10: it has its own count for each user, so
+// wrong tries here do not lock the email sign-in on /login.
+export async function changeOwnPassword(db: Db, who: { userId: string }, input: PasswordInput): Promise<AccountResult> {
   const problem = passwordProblem(input);
-  if (problem) return { error: problem };
+  if (problem) return problem;
   const { currentPassword, newPassword, signOutOthers } = input;
   let wrongPassword = false;
   try {
-    const outcome = await withSignInLimit(db, who, async () => {
+    const outcome = await withAccountCheckLimit(db, who.userId, async () => {
       const { error } = await getAuth().changePassword({ currentPassword, newPassword, revokeOtherSessions: signOutOthers });
       // The SDK rewrites the server codes. A wrong password and an ended session both get
       // `invalid_credentials`, so the message tells them apart (tests/unit/auth-sdk-errors.test.ts).
@@ -29,9 +30,6 @@ export async function changeOwnPassword(db: Db, who: SignInKey, input: PasswordI
     console.error("Password change failed.", e instanceof Error ? e.name : "");
     return { error: UNAVAILABLE };
   }
-  return {
-    error: wrongPassword
-      ? "The current password is not correct."
-      : "The system could not change the password. Sign in again, then try again.",
-  };
+  if (wrongPassword) return { error: "The current password is not correct.", field: "currentPassword" };
+  return { error: "The system could not change the password. Sign in again, then try again." };
 }

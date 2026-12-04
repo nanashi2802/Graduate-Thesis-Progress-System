@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
+import { InputProblem } from "./coordinator";
 import { appLink } from "@/server/notify/link";
 import { sendEmail } from "@/server/notify/email";
 import { notifyEvent, type EmailPort } from "./notifications";
@@ -52,6 +53,40 @@ export async function createAccount(
     .returning();
   await afterAccountCreated(ctx, row!.id, email, after);
   return row!;
+}
+
+// Issue #91, issue 7 (owner decision, 4 Dec 2026, option C): only one Coordinator manages accounts.
+// Neon Auth lets only the role `admin` call admin paths (AD-A-006), and that role also allows delete,
+// impersonate, ban and set-role on the Neon Auth host (FR-ACC-06). So no other Coordinator gets it.
+// This check reads the role, so the screens show the reason before any Neon Auth call (BR-18).
+export type AccountRights = { canManage: true } | { canManage: false; reason: string };
+
+const isAdmin = sql`'admin' = any(string_to_array(coalesce(nu.role, ''), ','))`;
+
+export async function accountRights(ctx: DataContext): Promise<AccountRights> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator manages accounts");
+  let managers: { id: string; full_name: string }[];
+  try {
+    const result = await ctx.db.execute(sql`
+      select au.id, au.full_name from app.app_user au
+      join neon_auth."user" nu on nu.id::text = au.auth_user_id
+      where au.role = 'coordinator' and au.is_active and ${isAdmin}
+      order by au.created_at`);
+    managers = (result as unknown as { rows: { id: string; full_name: string }[] }).rows;
+  } catch (e) {
+    // Without the role, the action goes on. Neon Auth still refuses a non-admin, and adminStep maps the 403.
+    console.error("The account rights check could not read the Neon Auth role.", e instanceof Error ? e.message : "");
+    return { canManage: true };
+  }
+  if (managers.some((m) => m.id === ctx.actor.userId)) return { canManage: true };
+  const ask = managers.length > 0 ? managers.map((m) => m.full_name).join(" or ") : "the Coordinator who set up the system";
+  return { canManage: false, reason: `Only the account manager can add users or change sign-in addresses. Ask ${ask}.` };
+}
+
+export async function requireAccountRights(ctx: DataContext): Promise<void> {
+  const rights = await accountRights(ctx);
+  if (!rights.canManage) throw new InputProblem(rights.reason);
 }
 
 // The Resend port for E1, when the keys are set. Without keys there is only the in-app row.

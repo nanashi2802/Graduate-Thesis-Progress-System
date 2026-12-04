@@ -11,9 +11,10 @@ export const ROLE_LABEL = {
 } as const;
 type Role = keyof typeof ROLE_LABEL;
 
-export function AddUserForm() {
+// Issue 7: `blockedReason` comes from `accountRights` when this Coordinator does not manage accounts (BR-18).
+export function AddUserForm({ blockedReason }: { blockedReason?: string }) {
   return (
-    <ActionForm action={addUserAction} submit="Add the user">
+    <ActionForm action={addUserAction} submit="Add the user" blockedReason={blockedReason}>
       <Field label="Full name" htmlFor="new-fullName">
         <input id="new-fullName" name="fullName" required className={fieldClass} />
       </Field>
@@ -34,9 +35,12 @@ export function AddUserForm() {
 export function EditUserForm({
   user,
   self,
+  emailBlockedReason,
 }: {
   user: { id: string; fullName: string; email: string; role: Role; isActive: boolean; authUserId: string | null };
   self: boolean;
+  /** Issue 7: the email address is read-only, with this reason, for a Coordinator who does not manage accounts. */
+  emailBlockedReason?: string;
 }) {
   const id = (k: string) => `${k}-${user.id}`;
   // Issue 1: a changed address asks once more. The server compares the same way (trim, lower case).
@@ -49,8 +53,8 @@ export function EditUserForm({
         <Field label="Name" htmlFor={id("name")}>
           <input id={id("name")} name="fullName" defaultValue={user.fullName} required className={fieldClass} />
         </Field>
-        <Field label="Email address" htmlFor={id("email")}>
-          <input id={id("email")} name="email" type="email" defaultValue={user.email} required className={fieldClass} />
+        <Field label="Email address" htmlFor={id("email")} hint={emailBlockedReason}>
+          <input id={id("email")} name="email" type="email" defaultValue={user.email} required readOnly={emailBlockedReason !== undefined} className={fieldClass} />
         </Field>
         <Field label="Role" htmlFor={id("role")}>
           <select id={id("role")} name="role" defaultValue={user.role} className={fieldClass}>

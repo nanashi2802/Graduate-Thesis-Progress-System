@@ -1,11 +1,9 @@
 "use server";
 // The account settings actions (issue #91, FR-ACC-01, NFR-01). They act on the signed-in account
 // only. The browser never names an account.
-import { headers } from "next/headers";
 import type { AccountResult } from "@/lib/account";
 import { changeOwnPassword } from "@/server/auth/account";
 import { AccessDeniedError, requireActive } from "@/server/data/access";
-import { clientIp } from "@/server/data/sign-in-limit";
 import { getUser } from "@/server/data/users";
 import { context } from "./run";
 
@@ -20,7 +18,7 @@ export async function changePasswordAction(_prev: AccountResult, form: FormData)
     if (!me) throw new AccessDeniedError("no account");
     return await changeOwnPassword(
       ctx.db,
-      { email: me.email, ip: clientIp(await headers()) },
+      { userId: me.id },
       {
         currentPassword: raw(form, "currentPassword"),
         newPassword: raw(form, "newPassword"),

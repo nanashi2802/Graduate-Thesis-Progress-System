@@ -69,3 +69,40 @@ describe("failed email message (issue #91, FR-NTF-07, BR-18)", () => {
     expect(body(null)).not.toContain("did not send");
   });
 });
+
+// Issue 8: the failed email shows a cue on the account menu, so the user sees it without opening the
+// preferences. It is a flag only: every menu item stays open (BR-17).
+describe("failed email cue on the user menu (issue #91, issue 8, FR-NTF-07, BR-17)", () => {
+  const menu = (emailProblem: { email: string; at: Date; service?: boolean } | null, defaultOpen = false) =>
+    renderToStaticMarkup(
+      createElement(UserMenu, {
+        userName: "Ana Cruz",
+        roleLabel: "Student",
+        preferences: [],
+        emailProblem,
+        defaultOpen,
+        account: { profile: { name: "Ana Cruz", email: "ana@example.test", roleLabel: "Student" }, changePassword: async () => ({}) },
+        actions: { savePreferences: noop, signOut: noop },
+      }),
+    );
+  const trigger = (html: string) => html.match(/<button[^>]*aria-haspopup="menu"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
+  const problem = { email: "ana@example.test", at: new Date("2027-01-12T01:00:00Z") };
+
+  it("marks the trigger and names the problem for screen readers", () => {
+    const t = trigger(menu(problem));
+    expect(t).toMatch(/data-slot="email-problem-mark"/);
+    expect(t).toMatch(/aria-label="Ana Cruz, account menu\. The last email to you did not send\."/);
+  });
+
+  // The open menu renders in a portal, which static markup leaves out. So this reads the source.
+  it("marks the Email preferences item in the open menu, with the fact as text", () => {
+    const src = readFileSync("src/components/patterns/top-bar/index.tsx", "utf8");
+    expect(src).toMatch(/Email preferences\s*\{emailProblem \? \([\s\S]{0,200}The last email to you did not send\.[\s\S]{0,120}<ProblemMark/);
+  });
+
+  it("shows no mark without a problem", () => {
+    const html = menu(null, true);
+    expect(html).not.toContain("email-problem-mark");
+    expect(trigger(html)).not.toMatch(/aria-label=/);
+  });
+});

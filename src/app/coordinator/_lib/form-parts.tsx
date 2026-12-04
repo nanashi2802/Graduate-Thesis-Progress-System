@@ -34,6 +34,7 @@ export function Field({ label, htmlFor, children, hint, error }: { label: string
 
 // A form that shows the result of its server action in the message slot under it. With `confirm`, a
 // submit that gets a ConfirmCopy waits for the ConfirmDialog (UX-010). Null sends at once (issue #91).
+// With `blockedReason`, the fields and the submit are disabled, and the reason shows under the button (BR-18).
 export function ActionForm({
   action,
   submit,
@@ -42,6 +43,7 @@ export function ActionForm({
   variant = "default",
   feedbackLines = 2,
   confirm,
+  blockedReason,
 }: {
   action: Action;
   submit: string;
@@ -50,6 +52,7 @@ export function ActionForm({
   variant?: "default" | "outline" | "link";
   feedbackLines?: FeedbackLines;
   confirm?: (form: FormData) => ConfirmCopy | null;
+  blockedReason?: string;
 }) {
   const [state, run, pending] = useActionState(action, {});
   const [held, setHeld] = useState<{ form: FormData; copy: ConfirmCopy } | null>(null);
@@ -67,9 +70,21 @@ export function ActionForm({
       }}
       className={className ?? "flex max-w-[640px] flex-col gap-4"}
     >
-      {children}
+      {blockedReason ? (
+        <fieldset disabled className="contents">
+          {children}
+        </fieldset>
+      ) : (
+        children
+      )}
       <div className="flex flex-col gap-2">
-        <PendingButton pending={pending} label={submit} pendingLabel="Saving…" variant={variant} className="self-start" />
+        {blockedReason ? (
+          <ActionButton type="submit" variant={variant} blockedReason={blockedReason}>
+            {submit}
+          </ActionButton>
+        ) : (
+          <PendingButton pending={pending} label={submit} pendingLabel="Saving…" variant={variant} className="self-start" />
+        )}
         <FormFeedback state={feedbackOf(state, pending)} id={formId} lines={feedbackLines} />
       </div>
       {held ? (

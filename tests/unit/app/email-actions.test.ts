@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createStudent: vi.fn(),
   updateUser: vi.fn(),
   getUser: vi.fn(),
+  requireRights: vi.fn(),
 }));
 
 vi.mock("@/server/notify/mail-domain", () => ({ DEAD_DOMAIN: DEAD, mailDomainProblem: mocks.problem }));
@@ -25,6 +26,7 @@ vi.mock("@/server/data/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/server/data/accounts", () => ({
   createAccount: mocks.createAccount,
   accountMailPort: () => null,
+  requireAccountRights: mocks.requireRights,
   DuplicateEmailError: class extends Error {},
 }));
 vi.mock("@/server/data/students", () => ({ createStudent: mocks.createStudent }));
@@ -36,6 +38,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const { requestReset } = await import("@/app/(auth)/login/actions");
 const { addUserAction, updateUserAction } = await import("@/app/coordinator/users/actions");
 const { createStudentAction } = await import("@/app/coordinator/students/actions");
+const { InputProblem } = await import("@/server/data/coordinator");
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -53,6 +56,7 @@ const runsHook = (...args: unknown[]) => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.problem.mockResolvedValue(null);
+  mocks.requireRights.mockResolvedValue(undefined);
   mocks.sendLink.mockResolvedValue(undefined);
   mocks.createAccount.mockImplementation(runsHook);
   mocks.createStudent.mockImplementation(runsHook);
@@ -130,5 +134,29 @@ describe("updateUserAction after an email change (issue #91, FR-ACC-08, BR-18)",
   it("sends no link when the email did not change", async () => {
     await updateUserAction({}, form({ userId: "u", email: "old@example.org", fullName: "B" }));
     expect(mocks.sendLink).not.toHaveBeenCalled();
+  });
+});
+
+// Issue 7 (owner decision, 4 Dec 2026, option C): a Coordinator without account rights gets the reason
+// before any Neon Auth call (FR-ACC-05, BR-18).
+describe("account rights (issue #91, issue 7)", () => {
+  const NO_RIGHTS = "Only the account manager can add users or change sign-in addresses. Ask Fake First.";
+  beforeEach(() => {
+    mocks.requireRights.mockRejectedValue(new InputProblem(NO_RIGHTS));
+  });
+
+  it.each([
+    ["addUserAction", () => addUserAction({}, staff()), mocks.createAccount],
+    ["createStudentAction", () => createStudentAction({}, form({ email: "a@example.org" })), mocks.createStudent],
+    ["updateUserAction with a new email", () => updateUserAction({}, form({ userId: "u", email: "new@example.org" })), mocks.updateUser],
+  ] as const)("%s gives the reason and makes no Neon Auth call", async (_name, run, write) => {
+    await expect(run()).resolves.toEqual({ error: NO_RIGHTS });
+    expect(write).not.toHaveBeenCalled();
+    expect(mocks.sendLink).not.toHaveBeenCalled();
+  });
+
+  it("lets the Coordinator change a name or role with the same email", async () => {
+    await expect(updateUserAction({}, form({ userId: "u", email: "old@example.org", fullName: "B" }))).resolves.toEqual({ ok: "Saved." });
+    expect(mocks.requireRights).not.toHaveBeenCalled();
   });
 });

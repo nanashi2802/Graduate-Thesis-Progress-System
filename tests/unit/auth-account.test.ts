@@ -17,7 +17,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const { changeOwnPassword } = await import("@/server/auth/account");
 const { changePasswordAction } = await import("@/app/_lib/account-actions");
 
-const who = { email: "ana@example.test", ip: "203.0.113.7" };
+const who = { userId: "00000000-0000-4000-8000-000000000001" };
 const input = { currentPassword: " old password ", newPassword: "new password", confirm: "new password", signOutOthers: true };
 // The shapes that the SDK gives (see auth-sdk-errors.test.ts).
 const refused = (status: number, code: string, message = "x") => ({ data: null, error: { status, code, message } });
@@ -29,13 +29,14 @@ beforeEach(async () => {
 });
 
 describe("changeOwnPassword", () => {
+  // Issue 11: each refusal names its field, so the form moves the focus there.
   it.each([
-    [{ currentPassword: "" }, "Enter your current password."],
-    [{ newPassword: "short", confirm: "short" }, "Use at least 8 characters."],
-    [{ newPassword: "x".repeat(129), confirm: "x".repeat(129) }, "Use 128 characters or fewer."],
-    [{ confirm: "other password" }, "The new passwords do not match."],
-  ])("refuses %o with no call", async (part, error) => {
-    await expect(changeOwnPassword(db, who, { ...input, ...part })).resolves.toEqual({ error });
+    [{ currentPassword: "" }, "Enter your current password.", "currentPassword"],
+    [{ newPassword: "short", confirm: "short" }, "Use at least 8 characters.", "newPassword"],
+    [{ newPassword: "x".repeat(129), confirm: "x".repeat(129) }, "Use 128 characters or fewer.", "newPassword"],
+    [{ confirm: "other password" }, "The new passwords do not match.", "confirm"],
+  ])("refuses %o with no call", async (part, error, field) => {
+    await expect(changeOwnPassword(db, who, { ...input, ...part })).resolves.toEqual({ error, field });
     expect(changePassword).not.toHaveBeenCalled();
   });
 
@@ -55,7 +56,7 @@ describe("changeOwnPassword", () => {
 
   it("refuses a wrong current password", async () => {
     changePassword.mockResolvedValue(wrong());
-    await expect(changeOwnPassword(db, who, input)).resolves.toEqual({ error: "The current password is not correct." });
+    await expect(changeOwnPassword(db, who, input)).resolves.toEqual({ error: "The current password is not correct.", field: "currentPassword" });
   });
 
   it("does not blame the password for another refusal", async () => {
@@ -72,6 +73,15 @@ describe("changeOwnPassword", () => {
       error: "Too many attempts. Wait 15 minutes, then try again.",
     });
     expect(changePassword).toHaveBeenCalledTimes(5);
+  });
+
+  // Issue 10: the account check has its own counter, so the email sign-in stays open.
+  it("does not lock the email sign-in after 5 wrong current passwords", async () => {
+    const { withSignInLimit } = await import("@/server/data/sign-in-limit");
+    changePassword.mockResolvedValue(wrong());
+    for (let i = 0; i < 6; i++) await changeOwnPassword(db, who, input);
+    const signIn = await withSignInLimit(db, { email: "ana@example.test", ip: "203.0.113.7" }, async () => ({ user: true }));
+    expect(signIn.kind).toBe("ok");
   });
 
   const unavailable = { error: "The password change is not available now. Try again in a few minutes." };

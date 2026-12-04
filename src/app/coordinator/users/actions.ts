@@ -2,7 +2,7 @@
 // C9 actions (FR-ACC-05, FR-ACC-06, BR-03, AD-A-016). The data layer checks the role (NFR-01).
 import { revalidatePath } from "next/cache";
 import { neonCreateAuthUser, neonMoveAuthEmail, neonSendSetLink } from "@/server/auth/admin";
-import { accountMailPort, createAccount } from "@/server/data/accounts";
+import { accountMailPort, createAccount, requireAccountRights } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import type { UserRole } from "@/server/data/schema";
 import { getUser, setUserActive, updateUser } from "@/server/data/users";
@@ -23,6 +23,7 @@ export async function addUserAction(_prev: FormState, form: FormData): Promise<F
       const role = text(form, "role") as UserRole;
       if (!STAFF_ROLES.includes(role)) throw new InputProblem("Make Student accounts on the Accounts page.");
       if (!text(form, "fullName")) throw new InputProblem("Enter the name.");
+      await requireAccountRights(ctx); // Issue 7: the reason comes before any Neon Auth call (BR-18).
       await requireLiveDomain(text(form, "email"));
       const link = watchSetLink(neonSendSetLink);
       await createAccount(ctx, { fullName: text(form, "fullName"), email: text(form, "email"), role }, neonCreateAuthUser, undefined, {
@@ -40,7 +41,10 @@ export async function updateUserAction(_prev: FormState, form: FormData): Promis
       const email = text(form, "email").toLowerCase();
       // Only a changed address is checked, so an old address never blocks a name or role change.
       const changed = email !== (await getUser(ctx, text(form, "userId")))?.email;
-      if (changed) await requireLiveDomain(email);
+      if (changed) {
+        await requireAccountRights(ctx); // Issue 7: a name or role change needs no Neon Auth call.
+        await requireLiveDomain(email);
+      }
       const user = await updateUser(
         ctx,
         text(form, "userId"),

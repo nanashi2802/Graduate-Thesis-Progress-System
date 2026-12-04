@@ -2,9 +2,10 @@
 import { ActionForm, Field, fieldClass } from "../_lib/form-parts";
 import { createStudentAction } from "./actions";
 
-export function CreateStudentForm({ advisers }: { advisers: { id: string; fullName: string }[] }) {
+// Issue 7: `blockedReason` comes from `accountRights` when this Coordinator does not manage accounts (BR-18).
+export function CreateStudentForm({ advisers, blockedReason }: { advisers: { id: string; fullName: string }[]; blockedReason?: string }) {
   return (
-    <ActionForm action={createStudentAction} submit="Make the account">
+    <ActionForm action={createStudentAction} submit="Make the account" blockedReason={blockedReason}>
       <Field label="Full name" htmlFor="fullName">
         <input id="fullName" name="fullName" required className={fieldClass} />
       </Field>

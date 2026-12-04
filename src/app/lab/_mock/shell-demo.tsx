@@ -9,6 +9,7 @@ import { Sidebar, type SidebarLook } from "@/components/patterns/sidebar";
 import { navFor, type NavRole } from "@/components/patterns/sidebar/nav";
 import { ThemeToggle } from "@/components/patterns/theme-toggle";
 import { ToastProvider, useToast } from "@/components/patterns/toast";
+import type { AccountResult } from "@/lib/account";
 import { FACTS, ROLE_LABEL, type FactsName } from "./shell-facts";
 import { NotificationsSheet, RoutePalette, UserMenu, type TopBarNotification, type TopBarPreference } from "@/components/patterns/top-bar";
 
@@ -31,10 +32,16 @@ const PREFS: TopBarPreference[] = [
 ];
 
 const wait = () => new Promise<void>((r) => setTimeout(r, 400));
-const changeMock = async () => {
+// Issue 11: the mock refuses like the server does, so the lab shows that the typed values stay after an error.
+// The current password "lab-password" works.
+const changeMock = async (_prev: AccountResult, form: FormData): Promise<AccountResult> => {
   await wait();
+  if (form.get("currentPassword") !== "lab-password") return { error: "The current password is not correct.", field: "currentPassword" };
+  if (form.get("newPassword") !== form.get("confirm")) return { error: "The new passwords do not match.", field: "confirm" };
   return { ok: "Password changed." };
 };
+// Issue 8: a failed email, so the lab shows the mark on the user menu.
+const EMAIL_PROBLEM = { email: "ana.cruz@example.test", at: new Date("2027-01-12T01:00:00Z"), service: true };
 
 function TopBar({ role, palette }: { role: NavRole; palette: boolean }) {
   const toast = useToast();
@@ -47,6 +54,7 @@ function TopBar({ role, palette }: { role: NavRole; palette: boolean }) {
         userName="Ana Cruz"
         roleLabel={ROLE_LABEL[role]}
         preferences={PREFS}
+        emailProblem={EMAIL_PROBLEM}
         account={{ profile: { name: "Ana Cruz", email: "ana.cruz@example.test", roleLabel: ROLE_LABEL[role] }, changePassword: changeMock }}
         actions={{ savePreferences: wait, signOut: wait }}
         onPreferencesSaved={() => toast.show({ label: "Preferences saved.", tone: "done" })}

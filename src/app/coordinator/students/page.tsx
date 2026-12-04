@@ -1,5 +1,6 @@
 // `/coordinator/students` (C2): the create-account form and the Student list (FR-ACC-04, FR-ACC-07).
 import { EmptyState } from "@/components/empty-state";
+import { accountRights } from "@/server/data/accounts";
 import { listStudents } from "@/server/data/students";
 import { listActiveUsers } from "@/server/data/users";
 import { pageContext } from "../_lib/action";
@@ -12,7 +13,7 @@ const MILESTONE: Record<string, string> = { proposal: "Proposal", pre_final: "Pr
 export default async function Page() {
   const ctx = await pageContext();
   if (!ctx) return null; // The portal layout shows Access Denied.
-  const [students, advisers] = await Promise.all([listStudents(ctx), listActiveUsers(ctx, "adviser")]);
+  const [students, advisers, rights] = await Promise.all([listStudents(ctx), listActiveUsers(ctx, "adviser"), accountRights(ctx)]);
   return (
     <div className="mx-auto flex flex-col gap-12">
       <PageHeader
@@ -26,7 +27,7 @@ export default async function Page() {
             detail="Each Student needs one Adviser. Add an Adviser account on the Users page first."
           />
         ) : (
-          <CreateStudentForm advisers={advisers} />
+          <CreateStudentForm advisers={advisers} blockedReason={rights.canManage ? undefined : rights.reason} />
         )}
       </Section>
       <Section title="Students">

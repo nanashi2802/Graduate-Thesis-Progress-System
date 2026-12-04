@@ -1,4 +1,5 @@
 // The Account settings panel (issue #91, FR-ACC-01, FR-NTF-09, BR-18).
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -44,5 +45,22 @@ describe("AccountBody", () => {
 
   it("links the email preferences", () => {
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>[^<]*Email preferences<\/button>/);
+  });
+});
+
+// Issue 11: React 19 resets a <form action> after the action, so a wrong password cleared all three
+// fields. The form sends with onSubmit instead, keeps the values after an error, clears them after a
+// success, and moves the focus to the field that the server names (better-accessibility).
+describe("AccountBody keeps the typed passwords after an error (issue 11)", () => {
+  it("does not use a React form action", () => {
+    expect(html).toMatch(/<form[^>]*>/);
+    expect(html.match(/<form[^>]*>/)?.[0]).not.toMatch(/action=/);
+  });
+
+  it("clears only after a success, and focuses the named field after an error", () => {
+    const src = readFileSync("src/components/patterns/top-bar/account.tsx", "utf8");
+    expect(src).not.toMatch(/useActionState/);
+    expect(src).toMatch(/if \(result\.ok\) form\.reset\(\)/);
+    expect(src).toMatch(/\.focus\(\)/);
   });
 });
