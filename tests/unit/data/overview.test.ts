@@ -49,6 +49,31 @@ describe("coordinatorOverview", () => {
     expect((await coordinatorOverview(coord())).queue).toEqual([]);
   });
 
+  // D-16 A (owner, 4 Dec 2026): the Form column of the C1 queue, and the thesis title on the Students table.
+  it("names the form each queue item waits on (D-16): TDW 06 or TDW 11 to appoint, the sheet to close, else none", async () => {
+    const formOf = async (status: (typeof s.milestoneStatus.enumValues)[number], milestoneCode?: "proposal" | "final") => {
+      await setStatus(status, milestoneCode ? { milestoneCode } : {});
+      return (await coordinatorOverview(coord())).queue.map((q) => [q.kind, q.form]);
+    };
+    expect(await formOf("ADVISER_ENDORSED")).toEqual([["appoint_committee", "TDW_06"]]);
+    expect(await formOf("DEFENSE_HELD")).toEqual([["close_stage", "TDW_08"]]);
+    expect(await formOf("DATE_PROPOSED")).toEqual([["confirm_date", null]]);
+    expect(await formOf("CLOSED")).toEqual([["certify", null]]);
+    expect(await formOf("ADVISER_ENDORSED", "final")).toEqual([["appoint_committee", "TDW_11"]]);
+    expect(await formOf("DEFENSE_HELD", "final")).toEqual([["close_stage", "TDW_13"]]);
+  });
+
+  it("names the form of a single waiting scan, and none when more scans wait (D-16)", async () => {
+    await db.insert(s.documentRecord).values({ milestoneInstanceId: seed.milestone.id, formCode: "TDW_07", state: "locked_as_submitted" });
+    expect((await coordinatorOverview(coord())).queue[0]).toMatchObject({ kind: "review_documents", count: 1, form: "TDW_07" });
+    await db.insert(s.documentRecord).values({ milestoneInstanceId: seed.milestone.id, formCode: "OR", state: "locked_as_submitted" });
+    expect((await coordinatorOverview(coord())).queue[0]).toMatchObject({ kind: "review_documents", count: 2, form: null });
+  });
+
+  it("gives each Student row its thesis title (D-16)", async () => {
+    expect((await coordinatorOverview(coord())).students[0]!.title).toBe("Fake thesis for the Milestone 1 test");
+  });
+
   it("gives the latest attempt for the link to the defense page", async () => {
     await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "held" });
     const [second] = await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 2, status: "held" }).returning();

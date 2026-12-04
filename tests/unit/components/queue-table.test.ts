@@ -42,6 +42,12 @@ describe("queue table (R3.1)", () => {
     expect(html).not.toMatch(/uppercase/);
   });
 
+  it("on a phone, a stacked short cell wraps; a scrolled table keeps one line (C10 phone check, 4 Dec 2026)", () => {
+    const studentCell = (html: string) => html.match(/<td[^>]*data-label="Student"[^>]*>/)?.[0] ?? "";
+    expect(studentCell(render({ phone: "stack" }))).toContain("max-sm:whitespace-normal");
+    expect(studentCell(render({ phone: "scroll" }))).not.toContain("max-sm:whitespace-normal");
+  });
+
   it("compact uses table-layout: fixed and the 48 px row token; comfortable uses 56 px", () => {
     const compact = render();
     expect(compact).toMatch(/<table[^>]*class="[^"]*table-fixed/);
@@ -88,8 +94,20 @@ describe("queue table (R3.1)", () => {
   it("hides a minor column below 1024 px, and leaves it out of the minimum width", () => {
     const cols: QueueColumn<Row>[] = [...COLUMNS, { key: "kind", label: "Queue", width: "110px", hideBelowLaptop: true, text: (r) => r.kind }];
     const html = render({ columns: cols });
-    expect(html).toMatch(/<th scope="col" class="[^"]*max-lg:hidden[^"]*">.*Queue/);
+    expect(html).toMatch(/<th scope="col" class="[^"]*max-lg:invisible[^"]*">.*Queue/);
     expect(html).toMatch(/<table style="min-width:560px"/);
+  });
+
+  // C1 at 640 to 1023 px (owner, 4 Dec 2026: "the table is broken"): Chrome ignores display:none on a <col>, so a
+  // hidden cell moved every width one column to the left and left the action width empty. The column stays in the
+  // table at 0 width; no part of the table uses display:none below 1024 px.
+  it("keeps one <col> for each cell below 1024 px: the minor column gets 0 width, not display:none", () => {
+    const cols: QueueColumn<Row>[] = [...COLUMNS, { key: "kind", label: "Queue", width: "110px", hideBelowLaptop: true, text: (r) => r.kind }];
+    const html = render({ columns: cols });
+    expect(html).not.toMatch(/max-lg:hidden/);
+    expect(html).toMatch(/<col class="[^"]*max-lg:w-0[^"]*" style="--col-w:110px"/);
+    const row = html.match(/<tbody[^>]*>\s*<tr[^>]*>[\s\S]*?<\/tr>/)![0];
+    expect((html.match(/<col\b/g) ?? []).length).toBe((row.match(/<td\b/g) ?? []).length);
   });
 
   it("keeps the group order given, whatever the row sort", () => {

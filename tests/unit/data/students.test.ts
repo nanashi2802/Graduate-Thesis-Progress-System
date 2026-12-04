@@ -104,6 +104,18 @@ describe("createStudent", () => {
     await createStudent({ db, actor: coordinator }, student({ title: "x".repeat(300) }), fakeAuth);
   });
 
+  // D-15 A (R7d.8, BR-17, FR-WFL-12): C2 shows the residency flag from the Student list, not from the overview.
+  it("gives each Student row the residency end date and warning, from the same rule as the overview", async () => {
+    await createStudent({ db, actor: coordinator }, student({ programStartTerm: "2021-1" }), fakeAuth);
+    await createStudent({ db, actor: coordinator }, student({ email: "b@example.test", fullName: "Bea Fake", degreeLevel: "doctoral", programStartTerm: "2026-1" }), fakeAuth);
+    await createStudent({ db, actor: coordinator }, student({ email: "c@example.test", fullName: "Carlo Fake", programStartTerm: "bad" }), fakeAuth);
+    const list = await listStudents({ db, actor: coordinator }, new Date("2026-12-01T00:00:00Z"));
+    const by = Object.fromEntries(list.map((r) => [r.studentName, r.residency]));
+    expect(by["Fake Student"]).toEqual({ endDate: "2026-12-31", daysLeft: 30, warning: true });
+    expect(by["Bea Fake"]).toMatchObject({ endDate: "2033-12-31", warning: false });
+    expect(by["Carlo Fake"]).toBeNull();
+  });
+
   it("denies every role except the Coordinator", async () => {
     const adviser: Actor = { userId: adviserId, role: "adviser", isActive: true };
     await expect(createStudent({ db, actor: adviser }, student(), fakeAuth)).rejects.toThrow(AccessDeniedError);

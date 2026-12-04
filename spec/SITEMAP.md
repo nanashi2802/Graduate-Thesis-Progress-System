@@ -1,7 +1,7 @@
 # SITEMAP — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.1 draft · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
+**Version:** 1.2 draft · 3 Dec 2026 (UX-X-04, R7d-g A: `/login/reset` is a sub-route of Sign in). 1.1 · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
 **Derived from:** Unified Thesis Process v1.1 (Parts 3 and 4), Operational Flow, DFD and Sitemap v3.1 (Part 4), Functional Requirements v1.1
 **Rule for this file:** This file holds no new rule. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `PRD.md`, `USERFLOW.md`, `DFD.md`, `ERD.md`
@@ -13,7 +13,7 @@
 | Item | Value |
 | :---- | :---- |
 | Portals | 4: `/student`, `/adviser`, `/panel`, `/coordinator` |
-| Routes | 31: 1 public, 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
+| Routes | 31: 1 public (with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
 | Screens | Sign in, 26 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C10), and 1 shared submission view (SV) on 4 routes |
 | Page-frame panels | 3, with no route: notification center, preferences, search |
 
@@ -38,6 +38,7 @@
 | Route | Role | Screen | ID | Main FRs |
 | :---- | :---- | :---- | :---- | :---- |
 | `/login` | Public | Sign in | — | ACC-01, ACC-08 |
+| `/login/reset` (sub-route of `/login`) | Public | Set a password (the page a reset link opens), on the Sign in design | — | ACC-08 |
 | `/student/dashboard` | Student | Thesis tracker | S1 | TRK-01, TRK-05, WFL-12 |
 | `/student/process` | Student | Thesis process (whole path and forms) | PROCESS | TRK-01, DOC-01 |
 | `/student/pr/[prId]` | Student | Manuscript workspace | S2 | REV-01 to REV-08, REV-14 |

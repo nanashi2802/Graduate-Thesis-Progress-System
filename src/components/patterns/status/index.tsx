@@ -61,20 +61,24 @@ export function ToneIcon({ tone, className }: { tone: Tone; className?: string }
 
 export type StatusPillProps = { tone: Tone; label: string; className?: string };
 
-/** Round, tinted, glyph and label. For milestone status. */
+/**
+ * Round, tinted, glyph and label. For milestone status. In a cell narrower than the pill, the label shortens inside
+ * the pill ("…") and stays whole in the DOM for screen readers (C2, owner, 4 Dec 2026). Size each column for its
+ * widest pill: "Endorsed, manuscript locked" is 240 px.
+ */
 export function StatusPill({ tone, label, className }: StatusPillProps) {
   return (
     <span
       data-slot="status-pill"
       data-tone={tone}
       className={cn(
-        "inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm leading-5 font-medium whitespace-nowrap",
+        "inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm leading-5 font-medium whitespace-nowrap",
         TONE_FILL[tone],
         className,
       )}
     >
       <ToneIcon tone={tone} />
-      {label}
+      <span className="min-w-0 truncate">{label}</span>
     </span>
   );
 }

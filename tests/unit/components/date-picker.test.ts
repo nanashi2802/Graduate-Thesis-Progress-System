@@ -83,3 +83,29 @@ describe("date picker (R6.2)", () => {
     expect(html).not.toMatch(/#[0-9a-fA-F]{6}\b/);
   });
 });
+
+// Owner, 4 Dec 2026: the C10 date filters get an optional calendar. A filter blocks no day (no BR-09).
+describe("date picker with no earliest day, and the date field (C10)", () => {
+  const today = new Date("2027-01-13T04:00:00Z");
+
+  it("blocks no day and shows no BR-09 line when there is no earliest day", () => {
+    const out = renderToStaticMarkup(createElement(DatePicker, { id: "f", label: "From (PHT)", value: null, today, onChange: () => {} }));
+    expect(out).not.toContain('aria-disabled="true"');
+    expect(out).not.toContain(DATE_REASON);
+  });
+
+  it("bare: the label stays for screen readers, and the Chosen date line is hidden", () => {
+    const out = renderToStaticMarkup(createElement(DatePicker, { id: "f", label: "From (PHT)", bare: true, value: "2027-01-05", today, onChange: () => {} }));
+    expect(out).toMatch(/<span id="f-label" class="sr-only">From \(PHT\)<\/span>/);
+    expect(out).toMatch(/<p aria-live="polite" class="[^"]*\bhidden\b/);
+  });
+
+  it("the field takes a typed day, and a button in the field opens the calendar", async () => {
+    const { DateField } = await import("@/components/patterns/date-picker/date-field");
+    const out = renderToStaticMarkup(createElement(DateField, { id: "audit-from", label: "From (PHT)", name: "from", defaultValue: "2027-01-05", today }));
+    expect(out).toMatch(/<label for="audit-from"[^>]*>From \(PHT\)<\/label>/);
+    expect(out).toMatch(/<input[^>]*id="audit-from"[^>]*name="from"[^>]*value="2027-01-05"/);
+    expect(out).toMatch(/<input[^>]*placeholder="yyyy-mm-dd"[^>]*aria-describedby="audit-from-format"/);
+    expect(out).toMatch(/<button[^>]*aria-label="Open the calendar: From \(PHT\)"/);
+  });
+});

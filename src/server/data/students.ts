@@ -18,6 +18,8 @@ import {
   type Writing1CourseValue,
 } from "./schema";
 import { latestVersionId } from "./templates";
+import { residency, type Residency } from "@/server/domain/residency";
+import { pstDate } from "@/server/notify/time";
 
 export type NewStudent = {
   fullName: string;
@@ -155,10 +157,12 @@ export type StudentRow = {
   programStartTerm: string;
   writing1Course: Writing1CourseValue;
   milestones: { id: string; code: string; status: MilestoneStatusValue; targetDate: string | null }[];
+  /** D-15 A: the residency end date and warning (FR-WFL-12). Information only (BR-17). Null for a bad start term. */
+  residency: Residency | null;
 };
 
 // The Student list on C2. The Coordinator reads all rows (ERD §8).
-export async function listStudents(ctx: DataContext): Promise<StudentRow[]> {
+export async function listStudents(ctx: DataContext, now: Date = new Date()): Promise<StudentRow[]> {
   requireCoordinator(ctx, "reads the Student list");
   const student = alias(appUser, "student");
   const adviser = alias(appUser, "adviser");
@@ -187,8 +191,10 @@ export async function listStudents(ctx: DataContext): Promise<StudentRow[]> {
     })
     .from(milestoneInstance)
     .orderBy(asc(milestoneInstance.openedAt));
+  const today = pstDate(now);
   return rows.map((r) => ({
     ...r,
+    residency: residency(r.degreeLevel, r.programStartTerm, today),
     milestones: milestones
       .filter((m) => m.thesisId === r.thesisId)
       .map((m) => ({ id: m.id, code: m.code, status: m.status, targetDate: m.targetDate })),

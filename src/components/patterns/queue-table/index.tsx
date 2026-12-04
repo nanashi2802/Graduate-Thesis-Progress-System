@@ -10,7 +10,7 @@
 // Phone (decision R3-b): A stacked rows of label and value pairs (default); B a framed region that scrolls.
 import { Tooltip } from "@base-ui/react/tooltip";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { Glyph, type GlyphName } from "@/components/patterns/glyphs";
 import { buttonVariants } from "@/components/ui/button";
@@ -90,7 +90,7 @@ const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
 const FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-function LongText({ text, mode }: { text: string; mode: "tooltip" | "clamp" }) {
+function LongText({ text, tip = text, mode }: { text: string; tip?: string; mode: "tooltip" | "clamp" }) {
   if (mode === "clamp") return <span className="line-clamp-2 whitespace-normal">{text}</span>;
   return (
     <Tooltip.Root>
@@ -103,11 +103,26 @@ function LongText({ text, mode }: { text: string; mode: "tooltip" | "clamp" }) {
       <Tooltip.Portal>
         <Tooltip.Positioner side="top" align="start" sideOffset={6} className="z-50">
           <Tooltip.Popup className="max-w-[min(90vw,480px)] rounded-control border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-[var(--shadow-popover)] transition-opacity duration-(--motion-overlay) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none">
-            {text}
+            {tip}
           </Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>
+  );
+}
+
+/**
+ * A cell text with other words in its tooltip, on hover and focus (G5: a full thesis title on the C1 Students table,
+ * D-16). A screen reader gets the tip as hidden text, because a tooltip is easy to miss.
+ */
+export function TipText({ text, tip, tipLabel }: { text: string; tip: string; tipLabel: string }) {
+  return (
+    <>
+      <LongText text={text} tip={tip} mode="tooltip" />
+      <span className="sr-only">
+        . {tipLabel}: {tip}
+      </span>
+    </>
   );
 }
 
@@ -231,7 +246,11 @@ export function QueueTable<Row>({
     density === "compact"
       ? columns.filter((c) => !c.hideBelowLaptop).reduce((n, c) => n + (px(c.width) || 120), 0) + (action ? 132 + 32 : 0)
       : undefined;
-  const LAPTOP_ONLY = "max-lg:hidden";
+  // A minor column below 1024 px (G5): the column stays in the table at 0 width, and its cells are invisible (also to
+  // screen readers). Never display:none: Chrome ignores it on a <col>, so the widths would move one column to the
+  // left and the last width would show as an empty band (C1, owner, 4 Dec 2026).
+  const LAPTOP_ONLY = "max-lg:invisible max-lg:overflow-hidden max-lg:px-0 max-lg:whitespace-nowrap";
+  const LAPTOP_ONLY_STACK = "sm:max-lg:invisible sm:max-lg:overflow-hidden sm:max-lg:px-0 sm:max-lg:whitespace-nowrap";
 
   const groups: { key: string | null; rows: readonly Row[] }[] = groupBy
     ? [...rows.reduce((m, r) => m.set(groupBy.key(r), [...(m.get(groupBy.key(r)) ?? []), r]), new Map<string, Row[]>())]
@@ -247,7 +266,11 @@ export function QueueTable<Row>({
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         {columns.map((c) => (
-          <col key={c.key} className={c.hideBelowLaptop ? LAPTOP_ONLY : undefined} style={c.width ? { width: c.width } : undefined} />
+          <col
+            key={c.key}
+            className={c.hideBelowLaptop ? "w-(--col-w) max-lg:w-0" : undefined}
+            style={c.hideBelowLaptop ? ({ "--col-w": c.width ?? "auto" } as CSSProperties) : c.width ? { width: c.width } : undefined}
+          />
         ))}
         {action ? <col style={{ width: "calc(var(--row-action-w) + 2 * var(--cell-pad-x))" }} /> : null}
       </colgroup>
@@ -357,7 +380,9 @@ export function QueueTable<Row>({
                         c.align === "end" && "text-right",
                         ST.td,
                         c.long && stack && "max-sm:max-w-none",
-                        c.hideBelowLaptop && (stack ? "sm:max-lg:hidden" : LAPTOP_ONLY),
+                        // A stacked cell on a phone wraps, never cuts (C10 phone check, 4 Dec 2026).
+                        !c.long && stack && "max-sm:whitespace-normal max-sm:break-words",
+                        c.hideBelowLaptop && (stack ? LAPTOP_ONLY_STACK : LAPTOP_ONLY),
                       )}
                     >
                       {c.render ? c.render(r) : c.long ? <LongText text={text} mode={longText} /> : text}
