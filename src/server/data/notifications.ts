@@ -8,7 +8,7 @@ import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { buildNotificationEmail, EVENTS, shouldEmail, type EventCode } from "@/server/notify/events";
 import type { EmailMessage } from "@/server/notify/email";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { appUser, emailLog, notification } from "./schema";
+import { appUser, auditRecord, emailLog, notification } from "./schema";
 
 /** The one email call this module needs. The app passes `sendEmail` from `src/server/notify/email.ts`. Tests pass a fake. */
 export type EmailPort = (to: string, msg: EmailMessage) => Promise<string>;
@@ -162,4 +162,41 @@ export async function markAllNotificationsRead(ctx: DataContext): Promise<number
     .where(and(eq(notification.recipientUserId, ctx.actor.userId), isNull(notification.readAt)))
     .returning({ id: notification.id });
   return rows.length;
+}
+
+// The users whose latest email did not send, with the time of that try (FR-NTF-07, issue #91).
+// The Coordinator reads all users. Each other user reads their own row only (NFR-01).
+// A failure from before an email change tells nothing about the new address, so it does not count.
+// Issue #91: a refusal by the email service (key, sender, domain, rate or server) says nothing about the address.
+const SERVICE_REFUSAL = /HTTP (401|403|429|5\d\d)\b/;
+
+export type EmailProblem = { at: Date; service: boolean };
+
+export async function listEmailProblems(ctx: DataContext): Promise<Map<string, EmailProblem>> {
+  requireActive(ctx.actor);
+  const latest = await ctx.db
+    .selectDistinctOn([emailLog.recipientUserId], {
+      userId: emailLog.recipientUserId,
+      result: emailLog.result,
+      error: emailLog.error,
+      at: emailLog.createdAt,
+    })
+    .from(emailLog)
+    .where(ctx.actor.role === "coordinator" ? undefined : eq(emailLog.recipientUserId, ctx.actor.userId))
+    .orderBy(emailLog.recipientUserId, desc(emailLog.createdAt), desc(emailLog.id));
+  const problems = new Map(
+    latest
+      .filter((r) => r.result === "failed")
+      .map((r) => [r.userId, { at: r.at, service: SERVICE_REFUSAL.test(r.error ?? "") }] as const),
+  );
+  if (problems.size === 0) return problems;
+  const edits = await ctx.db
+    .select({ userId: auditRecord.targetId, detail: auditRecord.detail, at: auditRecord.createdAt })
+    .from(auditRecord)
+    .where(and(eq(auditRecord.action, "user.update"), inArray(auditRecord.targetId, [...problems.keys()])));
+  for (const e of edits) {
+    const failed = problems.get(e.userId!);
+    if (failed && e.at > failed.at && (e.detail as { email?: string } | null)?.email) problems.delete(e.userId!);
+  }
+  return problems;
 }

@@ -1,7 +1,7 @@
 // Account creation by the Coordinator (FR-ACC-05, BR-03, D-23). Server only.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { appLink } from "@/server/notify/link";
 import { sendEmail } from "@/server/notify/email";
@@ -75,4 +75,30 @@ export async function afterAccountCreated(ctx: DataContext, userId: string, emai
   } catch {
     console.error("Notice for event E1 failed.");
   }
+}
+
+// Moves the sign-in address of a Neon Auth user. With `revokeAccess`, the old password and
+// sessions end. If a later step fails, it puts `previousEmail` back before it throws.
+// With `sendSetLink`, a password link goes to `email` after the move (a put-back after the
+// password was replaced, issue #91). In the app this is `neonMoveAuthEmail`. Tests pass a fake.
+export type MoveAuthEmail = (input: {
+  authUserId: string;
+  email: string;
+  previousEmail: string;
+  revokeAccess: boolean;
+  sendSetLink?: boolean;
+}) => Promise<void>;
+
+// The Coordinator's messages for a half-finished email change (issue #91, BR-18).
+export const passwordResetNotice = (email: string) =>
+  `The save did not finish, and the address is still ${email}. The old password no longer works, so a password link went to ${email}. If it does not arrive, tell the user to use Forgot password.`;
+export const unfinishedMove = (email: string) => `The sign-in address is now ${email}, but the save did not finish. Save ${email} again.`;
+
+// A Google link belongs to the Google account of the old address, so an email change removes it.
+// The next Google sign-in with the new address links again (D-23). Neon Auth has no admin call
+// for this, so it is a delete in its table (issue #91). The password sign-in stays.
+export async function deleteGoogleLink(ctx: DataContext, authUserId: string): Promise<void> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator removes a Google link");
+  await ctx.db.execute(sql`delete from neon_auth.account where "userId"::text = ${authUserId} and "providerId" = 'google'`);
 }

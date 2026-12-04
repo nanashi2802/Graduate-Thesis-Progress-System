@@ -2,10 +2,15 @@
 // same address links to it (D-23, FR-ACC-01, FR-ACC-05, Google linking finding of 30 Nov 2026).
 // Better Auth refuses to link when the local email is not verified (`requireLocalEmailVerified`).
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { InputProblem } from "@/server/data/coordinator";
 
 const createUser = vi.fn();
-vi.mock("@/server/auth/neon-auth", () => ({ getAuth: () => ({ admin: { createUser } }) }));
-const { neonCreateAuthUser } = await import("@/server/auth/admin");
+const updateUser = vi.fn();
+const setUserPassword = vi.fn();
+const revokeUserSessions = vi.fn();
+const requestPasswordReset = vi.fn();
+vi.mock("@/server/auth/neon-auth", () => ({ getAuth: () => ({ admin: { createUser, updateUser, setUserPassword, revokeUserSessions }, requestPasswordReset }) }));
+const { neonCreateAuthUser, neonMoveAuthEmail } = await import("@/server/auth/admin");
 
 describe("neonCreateAuthUser", () => {
   beforeEach(() => createUser.mockReset());
@@ -21,5 +26,121 @@ describe("neonCreateAuthUser", () => {
   it("throws when Neon Auth makes no user", async () => {
     createUser.mockResolvedValue({ data: null, error: { message: "no" } });
     await expect(neonCreateAuthUser({ name: "A", email: "a@example.test", password: "p" })).rejects.toThrow(/did not make the user/);
+  });
+});
+
+describe("neonMoveAuthEmail (issue #91, FR-ACC-05, D-23)", () => {
+  const input = { authUserId: "auth-1", email: "new@example.test", previousEmail: "old@example.test", revokeAccess: true };
+  const ok = { data: {}, error: null };
+  const refused = (status: number, code: string, message = "x") => ({ data: null, error: { status, code, message } });
+
+  beforeEach(() => {
+    for (const f of [updateUser, setUserPassword, revokeUserSessions]) f.mockReset().mockResolvedValue(ok);
+  });
+
+  it("sets the new address as verified", async () => {
+    await neonMoveAuthEmail(input);
+    expect(updateUser).toHaveBeenCalledWith({ userId: "auth-1", data: { email: "new@example.test", emailVerified: true } });
+  });
+
+  it("replaces the password with a random one, then ends the sessions", async () => {
+    await neonMoveAuthEmail(input);
+    await neonMoveAuthEmail(input);
+    const [first, second] = setUserPassword.mock.calls.map((call) => call[0] as { userId: string; newPassword: string });
+    expect(first).toEqual({ userId: "auth-1", newPassword: expect.stringMatching(/^[\w-]{32}$/) });
+    expect(second!.newPassword).not.toBe(first!.newPassword);
+    expect(revokeUserSessions).toHaveBeenCalledWith({ userId: "auth-1" });
+    expect(setUserPassword.mock.invocationCallOrder[0]).toBeLessThan(revokeUserSessions.mock.invocationCallOrder[0]!);
+  });
+
+  it("keeps the password and sessions when it must not remove the access", async () => {
+    await neonMoveAuthEmail({ ...input, revokeAccess: false });
+    expect(setUserPassword).not.toHaveBeenCalled();
+    expect(revokeUserSessions).not.toHaveBeenCalled();
+  });
+
+  it("gives the reason for an address that another sign-in uses", async () => {
+    updateUser.mockResolvedValue(refused(400, "validation_failed", "User already exists. Use another email."));
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow("Neon Auth already has a sign-in with this email address.");
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(InputProblem);
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("gives the reason for a Coordinator with no admin right", async () => {
+    updateUser.mockResolvedValue(refused(403, "feature_not_supported"));
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow("Your sign-in cannot change sign-in accounts. Ask the first Coordinator.");
+  });
+
+  // After a session error the password is already new, so the error is the notice (issue #91).
+  it.each([
+    ["password", setUserPassword, "Neon Auth did not"],
+    ["session", revokeUserSessions, "The save did not finish"],
+  ])("stops on a %s error", async (_name, call, message) => {
+    call.mockResolvedValue(refused(500, "INTERNAL_ERROR"));
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(message);
+  });
+});
+
+describe("neonMoveAuthEmail after a half-finished change (issue #91, BR-18)", () => {
+  const input = { authUserId: "auth-1", email: "new@example.test", previousEmail: "old@example.test", revokeAccess: true };
+  const ok = { data: {}, error: null };
+  const fail = { data: null, error: { status: 500, message: "x" } };
+  const addresses = () => updateUser.mock.calls.map((call) => (call[0] as { data: { email: string } }).data.email);
+
+  beforeEach(() => {
+    for (const f of [updateUser, setUserPassword, revokeUserSessions]) f.mockReset().mockResolvedValue(ok);
+  });
+
+  it.each([
+    ["password", setUserPassword, "Neon Auth did not"],
+    ["session", revokeUserSessions, "The save did not finish"],
+  ])("puts the old address back after a %s error", async (_name, call, message) => {
+    call.mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(message);
+    expect(addresses()).toEqual(["new@example.test", "old@example.test"]);
+  });
+
+  it("changes nothing back when the address change itself fails", async () => {
+    updateUser.mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow("Neon Auth did not");
+    expect(addresses()).toEqual(["new@example.test"]);
+  });
+
+  // Issue 5: the password is gone once it is replaced, so the user needs a link at the address that stays.
+  it("sends a password link to the old address when the save fails after the password changed", async () => {
+    requestPasswordReset.mockReset().mockResolvedValue({ error: null });
+    revokeUserSessions.mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(InputProblem);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(
+      "The save did not finish, and the address is still old@example.test. The old password no longer works, so a password link went to old@example.test. If it does not arrive, tell the user to use Forgot password.",
+    );
+    expect(requestPasswordReset).toHaveBeenCalledWith(expect.objectContaining({ email: "old@example.test" }));
+  });
+
+  it("gives the same notice when the link itself fails", async () => {
+    requestPasswordReset.mockReset().mockResolvedValue({ error: { message: "x" } });
+    revokeUserSessions.mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow("tell the user to use Forgot password");
+  });
+
+  it("sends no link when the password did not change", async () => {
+    requestPasswordReset.mockReset().mockResolvedValue({ error: null });
+    setUserPassword.mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow("Neon Auth did not");
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it("sends a password link to the address it puts back, when asked", async () => {
+    requestPasswordReset.mockReset().mockResolvedValue({ error: null });
+    await neonMoveAuthEmail({ ...input, revokeAccess: false, sendSetLink: true });
+    expect(requestPasswordReset).toHaveBeenCalledWith(expect.objectContaining({ email: "new@example.test" }));
+  });
+
+  it("tells the Coordinator what to do when the old address cannot go back", async () => {
+    revokeUserSessions.mockResolvedValue(fail);
+    updateUser.mockResolvedValueOnce(ok).mockResolvedValue(fail);
+    await expect(neonMoveAuthEmail(input)).rejects.toThrow(
+      "The sign-in address is now new@example.test, but the save did not finish. Save new@example.test again.",
+    );
   });
 });

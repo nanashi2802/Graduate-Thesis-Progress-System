@@ -6,9 +6,12 @@ import { neonCreateAuthUser, neonSendSetLink } from "@/server/auth/admin";
 import { createStudent } from "@/server/data/students";
 import type { DegreeLevelValue, Writing1CourseValue } from "@/server/data/schema";
 import { optionalText, runAction, text, type FormState } from "../_lib/action";
+import { LINK_FAILED, requireLiveDomain, watchSetLink } from "../_lib/email-checks";
 
 export async function createStudentAction(_prev: FormState, form: FormData): Promise<FormState> {
   const result = await runAction(async (ctx) => {
+    await requireLiveDomain(text(form, "email"));
+    const link = watchSetLink(neonSendSetLink);
     await createStudent(
       ctx,
       {
@@ -23,9 +26,9 @@ export async function createStudentAction(_prev: FormState, form: FormData): Pro
       },
       neonCreateAuthUser,
       undefined,
-      { sendSetLink: neonSendSetLink, sendMail: accountMailPort() },
+      { sendSetLink: link.send, sendMail: accountMailPort() },
     );
-    return "Account made. The Thesis Instance and Milestone 1 are open. The Student gets the sign-in email.";
+    return link.failed() ? LINK_FAILED : "Account made. The Thesis Instance and Milestone 1 are open. The Student gets the sign-in email.";
   });
   if (result.ok) revalidatePath("/coordinator/students");
   return result;

@@ -1,13 +1,15 @@
 // `/coordinator/users` (C9): users, roles and email addresses (FR-ACC-05, FR-ACC-06, BR-03).
+import { listEmailProblems } from "@/server/data/notifications";
 import { listUsers } from "@/server/data/users";
 import { pageContext } from "../_lib/action";
 import { PageHeader, Section } from "../_lib/page-header";
+import { emailProblemLine } from "./copy";
 import { AddUserForm, EditUserForm, ROLE_LABEL } from "./user-forms";
 
 export default async function Page() {
   const ctx = await pageContext();
   if (!ctx) return null; // The portal layout shows Access Denied.
-  const users = await listUsers(ctx);
+  const [users, emailProblems] = await Promise.all([listUsers(ctx), listEmailProblems(ctx)]);
   return (
     <div className="mx-auto flex flex-col gap-12">
       <PageHeader
@@ -25,7 +27,10 @@ export default async function Page() {
                 <span className="font-medium text-foreground">{u.fullName}</span> · {ROLE_LABEL[u.role]}
                 {u.isActive ? "" : " · Deactivated"}
               </p>
-              <EditUserForm user={u} />
+              {emailProblems.has(u.id) ? (
+                <p className="text-sm font-medium text-tone-returned-fg">{emailProblemLine(emailProblems.get(u.id)!)}</p>
+              ) : null}
+              <EditUserForm user={u} self={u.id === ctx.actor.userId} />
             </li>
           ))}
         </ul>

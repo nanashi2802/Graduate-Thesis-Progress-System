@@ -31,6 +31,10 @@ const PREFS: TopBarPreference[] = [
 ];
 
 const wait = () => new Promise<void>((r) => setTimeout(r, 400));
+const changeMock = async () => {
+  await wait();
+  return { ok: "Password changed." };
+};
 
 function TopBar({ role, palette }: { role: NavRole; palette: boolean }) {
   const toast = useToast();
@@ -43,6 +47,7 @@ function TopBar({ role, palette }: { role: NavRole; palette: boolean }) {
         userName="Ana Cruz"
         roleLabel={ROLE_LABEL[role]}
         preferences={PREFS}
+        account={{ profile: { name: "Ana Cruz", email: "ana.cruz@example.test", roleLabel: ROLE_LABEL[role] }, changePassword: changeMock }}
         actions={{ savePreferences: wait, signOut: wait }}
         onPreferencesSaved={() => toast.show({ label: "Preferences saved.", tone: "done" })}
       />

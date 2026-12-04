@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/" }));
-const { NotificationsSheet, UserMenu } = await import("@/components/patterns/top-bar");
+const { NotificationsSheet, PreferencesBody, UserMenu } = await import("@/components/patterns/top-bar");
 
 const noop = async () => {};
 const items = [{ id: "n1", event: "Your Adviser endorsed the manuscript.", nextAction: "Wait for the committee.", createdAt: new Date("2027-01-12T01:00:00Z"), read: false }];
@@ -36,9 +36,36 @@ describe("top bar (R2.2)", () => {
 
   it("renders the user menu trigger with the user name", () => {
     const html = renderToStaticMarkup(
-      createElement(UserMenu, { userName: "Ana Cruz", roleLabel: "Student", preferences: [], actions: { savePreferences: noop, signOut: noop } }),
+      createElement(UserMenu, {
+        userName: "Ana Cruz",
+        roleLabel: "Student",
+        preferences: [],
+        account: { profile: { name: "Ana Cruz", email: "ana@example.test", roleLabel: "Student" }, changePassword: async () => ({}) },
+        actions: { savePreferences: noop, signOut: noop },
+      }),
     );
     expect(html).toContain("Ana Cruz");
     expect(html).toMatch(/aria-haspopup="menu"/);
+  });
+});
+
+describe("failed email message (issue #91, FR-NTF-07, BR-18)", () => {
+  const body = (problem: { email: string; at: Date; service?: boolean } | null) =>
+    renderToStaticMarkup(createElement(PreferencesBody, { rows: [], save: noop, problem }));
+
+  it("shows the address and the time in the preferences sheet", () => {
+    expect(body({ email: "ana@example.test", at: new Date("2027-01-12T01:00:00Z") })).toContain(
+      "The last email to ana@example.test did not send (Tue 12 Jan 2027, 09:00 PHT). If this address is wrong, ask the Coordinator to change it.",
+    );
+  });
+
+  it("does not blame the address when the email service refused the email (issue #91)", () => {
+    const html = body({ email: "ana@example.test", at: new Date("2027-01-12T01:00:00Z"), service: true });
+    expect(html).toContain("The email service refused it. Your address is likely correct.");
+    expect(html).not.toContain("If this address is wrong");
+  });
+
+  it("shows nothing without a problem", () => {
+    expect(body(null)).not.toContain("did not send");
   });
 });

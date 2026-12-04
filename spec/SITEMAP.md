@@ -1,7 +1,7 @@
 # SITEMAP — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.1 draft · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
+**Version:** 1.2 draft · 1 Dec 2026 (issue #91: Account settings panel, failed-email message). Version 1.1, 24 Nov 2026: design session (Thesis process route, locked sidebar items, design pointer)
 **Derived from:** Unified Thesis Process v1.1 (Parts 3 and 4), Operational Flow, DFD and Sitemap v3.1 (Part 4), Functional Requirements v1.1
 **Rule for this file:** This file holds no new rule. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `PRD.md`, `USERFLOW.md`, `DFD.md`, `ERD.md`
@@ -15,7 +15,7 @@
 | Portals | 4: `/student`, `/adviser`, `/panel`, `/coordinator` |
 | Routes | 31: 1 public, 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
 | Screens | Sign in, 26 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C10), and 1 shared submission view (SV) on 4 routes |
-| Page-frame panels | 3, with no route: notification center, preferences, search |
+| Page-frame panels | 4, with no route: notification center, account settings, preferences, search |
 
 ## 2. Global access rules
 
@@ -193,7 +193,7 @@ flowchart LR
 | C6 | Defense | Entry tracker, sheets, verdict, Minutes, revision items, Close, Certification | Close needs every sheet verified and the Minutes issued. |
 | C7 | Clearance | Outside-status selectors, Gate 2 tracker, evidence, Close | CLEARED needs every item verified. |
 | C8 | Templates | Milestone templates, parameters, target dates, email wording | A change makes a new template version. Running instances keep their version. |
-| C9 | Users | User table, role, email address | One role per account (BR-03). |
+| C9 | Users | User table, role, email address, failed-email message | One role per account (BR-03). An email change also changes the sign-in address, ends the old access and sends a password link (FR-ACC-05, FR-ACC-08). |
 | C10 | Audit | Filters (Student, actor, action, date), result table, CSV export | Read only. Includes email events. |
 
 ### 7.5 Shared submission view (SV)
@@ -207,7 +207,8 @@ flowchart LR
 | Panel | Opened from | Purpose |
 | :---- | :---- | :---- |
 | Notification center | Bell in the top bar | In-app events with read and unread state (FR-NTF-01) |
-| Preferences | User menu | Turn off reminders and digests (FR-NTF-05, FR-NTF-09) |
+| Account settings | User menu | Own name, email address and role, and password change (FR-ACC-01) |
+| Preferences | User menu, Account settings | Turn off reminders and digests (FR-NTF-05, FR-NTF-09). Shows a failed last email (FR-NTF-07). |
 | Search and saved filters | Top bar | Find Students, documents and threads the user can access (FR-RPT-04) |
 
 ## 9. Blocked-action messages

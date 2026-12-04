@@ -1,6 +1,7 @@
 "use client";
 import { ActionForm, Field, fieldClass } from "../_lib/form-parts";
 import { addUserAction, setActiveAction, updateUserAction } from "./actions";
+import { emailChangeCopy } from "./copy";
 
 export const ROLE_LABEL = {
   student: "Student",
@@ -32,13 +33,18 @@ export function AddUserForm() {
 
 export function EditUserForm({
   user,
+  self,
 }: {
-  user: { id: string; fullName: string; email: string; role: Role; isActive: boolean };
+  user: { id: string; fullName: string; email: string; role: Role; isActive: boolean; authUserId: string | null };
+  self: boolean;
 }) {
   const id = (k: string) => `${k}-${user.id}`;
+  // Issue 1: a changed address asks once more. The server compares the same way (trim, lower case).
+  const confirm = (form: FormData) =>
+    String(form.get("email") ?? "").trim().toLowerCase() === user.email ? null : emailChangeCopy({ self, hasSignIn: user.authUserId !== null });
   return (
     <div className="flex flex-col gap-4">
-      <ActionForm action={updateUserAction} submit="Save" variant="outline" className="grid gap-4 sm:grid-cols-[1fr_1fr_12rem_auto] sm:items-end">
+      <ActionForm action={updateUserAction} submit="Save" variant="outline" confirm={confirm} className="grid gap-4 sm:grid-cols-[1fr_1fr_12rem_auto] sm:items-end">
         <input type="hidden" name="userId" value={user.id} />
         <Field label="Name" htmlFor={id("name")}>
           <input id={id("name")} name="fullName" defaultValue={user.fullName} required className={fieldClass} />

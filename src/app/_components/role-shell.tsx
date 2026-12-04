@@ -3,7 +3,6 @@
 // The sidebar facts come from data functions that exist and check access (approved at UX-P-02):
 // Student studentTracker + submissionFor, Adviser adviserDashboard, Panel Member panelDashboard. Coordinator: none.
 import "server-only";
-import { eq } from "drizzle-orm";
 import { cache, Suspense, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/login/actions";
 import { ROLE_LABEL, ShellTopBarFallback, SidebarFallback } from "@/app/_components/shell-fallback";
@@ -18,11 +17,12 @@ import { getSessionState } from "@/server/auth/session";
 import type { DataContext } from "@/server/data/access";
 import { getDb } from "@/server/data/db";
 import { submissionFor } from "@/server/data/manuscript";
-import { listMyNotifications, unreadCount } from "@/server/data/notifications";
+import { listEmailProblems, listMyNotifications, unreadCount } from "@/server/data/notifications";
 import { listMyPreferences } from "@/server/data/preferences";
 import { adviserDashboard, panelDashboard } from "@/server/data/queues";
-import { appUser, type UserRole } from "@/server/data/schema";
+import type { UserRole } from "@/server/data/schema";
 import { studentTracker } from "@/server/data/tracker";
+import { getUser } from "@/server/data/users";
 
 const LABEL: Record<UserRole, string> = ROLE_LABEL;
 
@@ -58,19 +58,23 @@ async function TopBarWithData({ label }: { label: string }) {
   const state = await getSessionState();
   if (state.status !== "ok") return null;
   const ctx = { db: getDb(), actor: state.actor };
-  const [[user], notifications, unread, preferences] = await Promise.all([
-    ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, state.actor.userId)),
+  const [user, notifications, unread, preferences, emailProblems] = await Promise.all([
+    getUser(ctx, state.actor.userId),
     listMyNotifications(ctx, { limit: 10 }),
     unreadCount(ctx),
     listMyPreferences(ctx),
+    listEmailProblems(ctx),
   ]);
+  const failed = emailProblems.get(state.actor.userId);
   return (
     <ShellTopBar
-      userName={user?.name ?? label}
+      userName={user?.fullName ?? label}
+      email={user?.email ?? ""}
       roleLabel={label}
       notifications={notifications}
       unread={unread}
       preferences={preferences}
+      emailProblem={user && failed ? { email: user.email, ...failed } : null}
       actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut }}
     />
   );

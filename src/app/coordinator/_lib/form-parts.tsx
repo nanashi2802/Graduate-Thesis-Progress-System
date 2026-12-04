@@ -3,7 +3,7 @@
 // R3.10: the one form-feedback contract (UX-011, UX-012, UX-013). The action shape `(prev, form) → FormState` and
 // the server actions do not change. `ok` is a workflow result: it shows on the screen in the FormFeedback slot
 // (UX-D-04). `error` shows in the same slot as role="alert". The slot has a fixed height (UX-D-16).
-import { useActionState, useId, useState, type ReactNode, type RefObject } from "react";
+import { startTransition, useActionState, useId, useState, type ReactNode, type RefObject } from "react";
 import { ActionButton } from "@/components/action-button";
 import { ConfirmDialog, type ConfirmCopy } from "@/components/patterns/dialog";
 import { FormFeedback, PendingButton, type FeedbackLines, type FormFeedbackState } from "@/components/patterns/form-feedback";
@@ -32,7 +32,8 @@ export function Field({ label, htmlFor, children, hint, error }: { label: string
   );
 }
 
-// A form that shows the result of its server action in the message slot under it.
+// A form that shows the result of its server action in the message slot under it. With `confirm`, a
+// submit that gets a ConfirmCopy waits for the ConfirmDialog (UX-010). Null sends at once (issue #91).
 export function ActionForm({
   action,
   submit,
@@ -40,6 +41,7 @@ export function ActionForm({
   className,
   variant = "default",
   feedbackLines = 2,
+  confirm,
 }: {
   action: Action;
   submit: string;
@@ -47,16 +49,39 @@ export function ActionForm({
   className?: string;
   variant?: "default" | "outline" | "link";
   feedbackLines?: FeedbackLines;
+  confirm?: (form: FormData) => ConfirmCopy | null;
 }) {
   const [state, run, pending] = useActionState(action, {});
+  const [held, setHeld] = useState<{ form: FormData; copy: ConfirmCopy } | null>(null);
   const formId = useId();
   return (
-    <form action={run} className={className ?? "flex max-w-[640px] flex-col gap-4"}>
+    <form
+      action={run}
+      onSubmit={(e) => {
+        if (!confirm) return;
+        const form = new FormData(e.currentTarget);
+        const copy = confirm(form);
+        if (!copy) return;
+        e.preventDefault();
+        setHeld({ form, copy });
+      }}
+      className={className ?? "flex max-w-[640px] flex-col gap-4"}
+    >
       {children}
       <div className="flex flex-col gap-2">
         <PendingButton pending={pending} label={submit} pendingLabel="Saving…" variant={variant} className="self-start" />
         <FormFeedback state={feedbackOf(state, pending)} id={formId} lines={feedbackLines} />
       </div>
+      {held ? (
+        <ConfirmDialog
+          {...held.copy}
+          open
+          onOpenChange={(o) => !o && setHeld(null)}
+          onConfirm={async () => {
+            startTransition(() => run(held.form));
+          }}
+        />
+      ) : null}
     </form>
   );
 }

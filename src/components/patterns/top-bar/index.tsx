@@ -1,7 +1,7 @@
 "use client";
 // Source: DESIGN.md §5.1, decision D-08 (options), FR-NTF-01, FR-NTF-05, FR-NTF-09, INV-29, BR-18, UX-005, Task R2.2.
 // The top-bar controls. Option A (recommended): the notifications in a right side sheet (Base UI drawer), the user
-// menu as a Base UI menu, the email preferences in a side sheet, no search. Option B adds `RoutePalette`: a "/" key
+// menu as a Base UI menu, the account settings (issue #91) and the email preferences in side sheets, no search. Option B adds `RoutePalette`: a "/" key
 // dialog that only jumps to the sidebar routes (no search feature exists).
 // Behavior kept from `NotificationPanel` and `PreferencesForm`: mark read, mark all read, one form saves every
 // optional switch, "Always on" rows show the reason. The server actions come in as props (the lab passes mocks).
@@ -13,8 +13,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Glyph } from "@/components/patterns/glyphs";
 import { SheetPopup } from "@/components/patterns/side-sheet";
+import { AccountBody, type AccountProfile, type ChangePassword } from "@/components/patterns/top-bar/account";
 import type { NavItem } from "@/components/patterns/sidebar/nav";
 import { Button } from "@/components/ui/button";
+import { formatPht } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 /** The fields of `NotificationItem` (src/server/data/notifications.ts) that the sheet shows. */
@@ -107,7 +109,21 @@ export function NotificationsSheet({
   );
 }
 
-function PreferencesBody({ rows, save, onSaved }: { rows: readonly TopBarPreference[]; save: TopBarActions["savePreferences"]; onSaved?: () => void }) {
+/** The last email to this user that did not send (FR-NTF-07). */
+/** `service`: the email service refused the email, so the address is likely correct (issue #91). */
+export type TopBarEmailProblem = { email: string; at: Date; service?: boolean };
+
+export function PreferencesBody({
+  rows,
+  save,
+  onSaved,
+  problem,
+}: {
+  rows: readonly TopBarPreference[];
+  save: TopBarActions["savePreferences"];
+  onSaved?: () => void;
+  problem?: TopBarEmailProblem | null;
+}) {
   return (
     <form
       action={async (form) => {
@@ -116,6 +132,17 @@ function PreferencesBody({ rows, save, onSaved }: { rows: readonly TopBarPrefere
       }}
       className="flex flex-col gap-4"
     >
+      {problem ? (
+        <p role="status" className="flex items-start gap-2 text-sm font-medium break-words text-tone-returned-fg">
+          <Glyph name="flag" size={16} className="mt-0.5 shrink-0" />
+          <span className="min-w-0">
+            The last email to {problem.email} did not send ({formatPht(problem.at)}).{" "}
+            {problem.service
+              ? "The email service refused it. Your address is likely correct."
+              : "If this address is wrong, ask the Coordinator to change it."}
+          </span>
+        </p>
+      ) : null}
       <p className="text-sm text-muted-foreground">You always get the in-app notification. These switches set the email.</p>
       <ul className="flex flex-col divide-y divide-border">
         {rows.map((r) => (
@@ -156,15 +183,20 @@ export function UserMenu({
   actions,
   onPreferencesSaved,
   defaultOpen,
+  emailProblem,
+  account,
 }: {
+  account: { profile: AccountProfile; changePassword: ChangePassword };
   userName: string;
   roleLabel: string;
   preferences: readonly TopBarPreference[];
+  emailProblem?: TopBarEmailProblem | null;
   actions: Pick<TopBarActions, "savePreferences" | "signOut">;
   onPreferencesSaved?: () => void;
   defaultOpen?: boolean;
 }) {
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   return (
     <>
       <Menu.Root defaultOpen={defaultOpen}>
@@ -181,6 +213,10 @@ export function UserMenu({
                 </Menu.GroupLabel>
               </Menu.Group>
               <Menu.Separator className="my-1 h-px bg-border" />
+              <Menu.Item className={MENU_ITEM} onClick={() => setAccountOpen(true)}>
+                <Glyph name="student" size={20} />
+                Account settings
+              </Menu.Item>
               <Menu.Item className={MENU_ITEM} onClick={() => setPrefsOpen(true)}>
                 <Glyph name="bell" size={20} />
                 Email preferences
@@ -193,10 +229,23 @@ export function UserMenu({
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
+      <Drawer.Root open={accountOpen} onOpenChange={setAccountOpen} swipeDirection="right">
+        <SheetPopup title="Account settings">
+          <AccountBody
+            profile={account.profile}
+            changePassword={account.changePassword}
+            onPreferences={() => {
+              setAccountOpen(false);
+              setPrefsOpen(true);
+            }}
+          />
+        </SheetPopup>
+      </Drawer.Root>
       <Drawer.Root open={prefsOpen} onOpenChange={setPrefsOpen} swipeDirection="right">
         <SheetPopup title="Email preferences">
           <PreferencesBody
             rows={preferences}
+            problem={emailProblem}
             save={actions.savePreferences}
             onSaved={() => {
               setPrefsOpen(false);

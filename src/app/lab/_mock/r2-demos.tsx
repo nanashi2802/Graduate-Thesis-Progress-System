@@ -27,6 +27,10 @@ function PrefsSaved() {
       userName="Ana Cruz"
       roleLabel="Student"
       preferences={PREFS}
+      account={{
+        profile: { name: "Ana Cruz", email: "ana.cruz@example.test", roleLabel: "Student" },
+        changePassword: async () => ({ ok: "Password changed." }),
+      }}
       actions={{ savePreferences: () => wait(), signOut: () => wait() }}
       onPreferencesSaved={() => toast.show({ label: "Preferences saved.", tone: "done" })}
     />
