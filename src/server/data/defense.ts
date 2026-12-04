@@ -461,6 +461,13 @@ async function isVerdictSeat(ctx: DataContext, mctx: MilestoneContext): Promise<
  * FR-DEF-05, FR-DEF-06, FR-DEF-07: what the Defense Day page of one attempt needs: the form, the rubric, the own sheet,
  * and the reason each action is blocked (BR-18). It reads only. The page for the Adviser (A5) and the Panel Member (P4) are one.
  */
+/** The latest of the sheet saves and the verdict time (R7d.4). */
+function lastChange(sheets: readonly { updatedAt: Date }[], verdictAt: Date | null): Date | null {
+  let last: Date | null = verdictAt;
+  for (const e of sheets) if (!last || e.updatedAt > last) last = e.updatedAt;
+  return last;
+}
+
 export async function defensePage(ctx: DataContext, attemptId: string, now: Date = new Date()) {
   const { attempt, mctx } = await loadAttempt(ctx, attemptId);
   const form = evaluationFormFor(mctx.code);
@@ -524,6 +531,8 @@ export async function defensePage(ctx: DataContext, attemptId: string, now: Date
   return {
     identity: { title: who?.title ?? null, student: who?.student ?? "", degreeLevel: who?.degreeLevel ?? "masters" },
     isSubstitute: !!sub,
+    /** R7d.4 (FR-DEF-07): the latest sheet save or verdict of this attempt, for "Updated hh:mm". Null before any. */
+    lastChangeAt: lastChange(sheets, hideVerdict ? null : attempt.verdictAt),
     attempt: hideVerdict ? { ...attempt, verdict: null, verdictByUserId: null, verdictAt: null } : attempt,
     milestone: { id: mctx.milestone.id, code: mctx.code, status: mctx.milestone.status },
     /** The Submission PR of the milestone, for the "Manuscript and comments" tab at the Final (FR-DEF-05). */

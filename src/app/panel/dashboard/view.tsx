@@ -17,6 +17,10 @@ export const P1_TEXT = {
   noQueue: { title: "Nothing is due from you now.", body: "A request appears here when a gate, a sheet or a verdict waits for you." },
   locked: "Locked until the appointment form and your NDA are recorded.",
   ended: "Access to the manuscript has ended.",
+  /** R7d.5: the queue action when the row has no link. */
+  answer: "Answer the Coordinator",
+  noManuscript: "No manuscript yet.",
+  noDefense: "No defense yet.",
 } as const;
 
 const MILESTONE: Record<MilestoneCode, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };
@@ -50,10 +54,21 @@ export function queueOrder(rows: readonly P1Assignment[]): P1Assignment[] {
 function queueRow(a: P1Assignment): P1QueueRow {
   const text = a.actionRequired ?? "";
   const gate = /\(Gate 1b\)/.test(text) ? "Gate 1b" : null;
-  let link: P1QueueRow["link"] = null;
-  if (gate && a.prId && a.access.open) link = { label: "Open the manuscript", href: `/panel/pr/${a.prId}` };
-  else if (/sheet|verdict/.test(text) && a.attemptId) link = { label: "Open Defense Day", href: `/panel/defense/${a.attemptId}` };
-  return { id: a.milestoneId, student: a.student, milestone: MILESTONE[a.milestone], request: text.replace(" (Gate 1b)", ""), gate, defense: a.defense ? formatPht(a.defense.startsAt) : null, link };
+  return { id: a.milestoneId, student: a.student, milestone: MILESTONE[a.milestone], request: text.replace(" (Gate 1b)", ""), gate, defense: a.defense ? formatPht(a.defense.startsAt) : null, action: queueAction(a, text, gate) };
+}
+
+/** R7d.5 (BR-08, BR-18, BR-21): the row's true next step. A locked manuscript is a blocked action with its reason. */
+function queueAction(a: P1Assignment, text: string, gate: string | null): P1QueueRow["action"] {
+  if (gate) {
+    if (!a.prId) return { kind: "note", text: P1_TEXT.noManuscript };
+    if (!a.access.open) return { kind: "blocked", label: "Open the manuscript", reason: a.access.reason };
+    return { kind: "link", label: "Open the manuscript", href: `/panel/pr/${a.prId}` };
+  }
+  if (/sheet|verdict/.test(text)) {
+    if (!a.attemptId) return { kind: "note", text: P1_TEXT.noDefense };
+    return { kind: "link", label: "Open Defense Day", href: `/panel/defense/${a.attemptId}` };
+  }
+  return { kind: "note", text: P1_TEXT.answer };
 }
 
 const defenseFact = (d: P1Assignment["defense"]) => (d ? `${d.status === "scheduled" ? "Defense" : "Defense held"} ${formatPht(d.startsAt)}` : "Defense not scheduled");

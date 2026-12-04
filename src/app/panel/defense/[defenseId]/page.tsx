@@ -70,6 +70,7 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
               recorded: attempt.verdict,
               closed: milestone.status !== "DEFENSE_SCHEDULED",
               heldReason: page.heldBlock ?? undefined,
+              updatedAt: page.lastChangeAt,
             }
           : null
       }

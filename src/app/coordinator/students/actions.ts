@@ -29,7 +29,7 @@ export async function createStudentAction(_prev: FormState, form: FormData): Pro
       undefined,
       { sendSetLink: link.send, sendMail: accountMailPort() },
     );
-    return link.failed() ? LINK_FAILED : "Account made. The Thesis Instance and Milestone 1 are open. The Student gets the sign-in email.";
+    return link.failed() ? LINK_FAILED : "Account made. The Student gets the sign-in email.";
   });
   if (result.ok) revalidatePath("/coordinator/students");
   return result;

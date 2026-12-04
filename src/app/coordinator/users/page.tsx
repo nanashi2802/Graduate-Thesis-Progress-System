@@ -1,43 +1,42 @@
-// `/coordinator/users` (C9): users, roles and email addresses (FR-ACC-05, FR-ACC-06, BR-03).
+// `/coordinator/users` (C9) (R7d.9): the user accounts (FR-ACC-05, FR-ACC-06, BR-03).
+// The R7d loader, live since R7d.11 (gate 1 approved 4 Dec 2026).
+// The data call is the old page's (`listUsers`), and the 3 actions are the old ones. A refused role makes no data
+// call (`pageContext`, issue #58); the data layer checks the role and the own-account limits again (NFR-01).
 import { accountRights } from "@/server/data/accounts";
 import { listEmailProblems } from "@/server/data/notifications";
 import { listUsers } from "@/server/data/users";
 import { pageContext } from "../_lib/action";
-import { PageHeader, Section } from "../_lib/page-header";
+import { addUserAction, setActiveAction, updateUserAction } from "./actions";
 import { emailProblemLine } from "./copy";
-import { AddUserForm, EditUserForm, ROLE_LABEL } from "./user-forms";
+import { roleFilter } from "./filters";
+import { UsersView } from "./view";
 
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<"/coordinator/users">) {
   const ctx = await pageContext();
-  if (!ctx) return null; // The portal layout shows Access Denied.
-  const [users, emailProblems, rights] = await Promise.all([listUsers(ctx), listEmailProblems(ctx), accountRights(ctx)]);
-  // Issue 7: only the account manager adds users or changes sign-in addresses (BR-18).
-  const blockedReason = rights.canManage ? undefined : rights.reason;
+  if (!ctx) return null;
+  // Issue #91: the failed emails (FR-NTF-07) and the account rights (BR-18).
+  const [users, problems, rights, sp] = await Promise.all([listUsers(ctx), listEmailProblems(ctx), accountRights(ctx), searchParams]);
   return (
-    <div className="mx-auto flex flex-col gap-12">
-      <PageHeader
-        title="Users"
-        detail="Each account has one role. A role cannot change after the account acts in it. Deactivate the account and make a new one instead."
-      />
-      <Section title="Add a user">
-        <AddUserForm blockedReason={blockedReason} />
-      </Section>
-      <Section title={`All users (${users.length})`}>
-        <ul className="flex flex-col">
-          {users.map((u) => (
-            <li key={u.id} className="flex flex-col gap-3 border-b border-border py-4">
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{u.fullName}</span> · {ROLE_LABEL[u.role]}
-                {u.isActive ? "" : " · Deactivated"}
-              </p>
-              {emailProblems.has(u.id) ? (
-                <p className="text-sm font-medium text-tone-returned-fg">{emailProblemLine(emailProblems.get(u.id)!)}</p>
-              ) : null}
-              <EditUserForm user={u} self={u.id === ctx.actor.userId} emailBlockedReason={blockedReason} />
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
+    <UsersView
+      base="/coordinator/users"
+      filter={roleFilter(sp)}
+      selfId={ctx.actor.userId}
+      users={users.map((u) => {
+        const problem = problems.get(u.id);
+        return {
+          id: u.id,
+          fullName: u.fullName,
+          email: u.email,
+          role: u.role,
+          isActive: u.isActive,
+          hasSignIn: u.authUserId !== null,
+          emailProblem: problem && emailProblemLine(problem),
+        };
+      })}
+      blockedReason={rights.canManage ? undefined : rights.reason}
+      onAdd={addUserAction}
+      onUpdate={updateUserAction}
+      onSetActive={setActiveAction}
+    />
   );
 }

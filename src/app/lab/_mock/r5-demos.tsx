@@ -78,12 +78,13 @@ const PdfViewer = dynamic(() => import("@/components/patterns/pdf-viewer"), {
   loading: () => <p className="text-sm text-muted-foreground">Loading the viewer…</p>,
 });
 
-export function LabPdf({ mode = "file", page, locked, nextFor }: { mode?: "file" | "error"; page?: number; locked?: string; /** UX-P-05 (approved): the role whose next step shows after a failed "Try again". */ nextFor?: "student" | "adviser" | "panel_member" }) {
+export function LabPdf({ mode = "file", page, locked, nextFor, fileName }: { fileName?: string; mode?: "file" | "error"; page?: number; locked?: string; /** UX-P-05 (approved): the role whose next step shows after a failed "Try again". */ nextFor?: "student" | "adviser" | "panel_member" }) {
   const url = useFakePdf(mode);
   const [attempt, setAttempt] = useState(0);
   if (!url) return <p className="text-sm text-muted-foreground">Opening the file…</p>;
   return (
     <PdfViewer
+      fileName={fileName}
       key={`${url}-${attempt}`}
       url={url}
       page={page}

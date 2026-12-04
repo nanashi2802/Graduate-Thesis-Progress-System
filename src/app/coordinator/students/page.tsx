@@ -1,74 +1,40 @@
-// `/coordinator/students` (C2): the create-account form and the Student list (FR-ACC-04, FR-ACC-07).
-import { EmptyState } from "@/components/empty-state";
+// `/coordinator/students` (C2) (R7d.8): the Student accounts (FR-ACC-04, FR-ACC-07, BR-17, D-15 A).
+// The R7d loader, live since R7d.11 (gate 1 approved 4 Dec 2026).
+// The data calls are the old page's (`listStudents` with D-15 `residency`, `listActiveUsers`). The action is the old
+// `createStudentAction`. A refused role makes no data call (`pageContext`, issue #58); the data layer checks again (NFR-01).
 import { accountRights } from "@/server/data/accounts";
 import { listStudents } from "@/server/data/students";
 import { listActiveUsers } from "@/server/data/users";
+import type { MilestoneCode } from "@/server/domain/milestone";
 import { pageContext } from "../_lib/action";
-import { PageHeader, Section, td, th } from "../_lib/page-header";
-import { CreateStudentForm } from "./create-student-form";
+import { studentFilter } from "../_lib/student-filters";
+import { createStudentAction } from "./actions";
+import { StudentsView } from "./view";
 
-const LEVEL = { masters: "Master's", doctoral: "Doctoral" } as const;
-const MILESTONE: Record<string, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };
-
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<"/coordinator/students">) {
   const ctx = await pageContext();
-  if (!ctx) return null; // The portal layout shows Access Denied.
-  const [students, advisers, rights] = await Promise.all([listStudents(ctx), listActiveUsers(ctx, "adviser"), accountRights(ctx)]);
+  if (!ctx) return null;
+  const [students, advisers, rights, sp] = await Promise.all([listStudents(ctx), listActiveUsers(ctx, "adviser"), accountRights(ctx), searchParams]);
   return (
-    <div className="mx-auto flex flex-col gap-12">
-      <PageHeader
-        title="Accounts"
-        detail="Make a Student account only after the Student is eligible. The system then opens the Thesis Instance and Milestone 1."
-      />
-      <Section title="New Student account">
-        {advisers.length === 0 ? (
-          <EmptyState
-            title="No active Adviser exists."
-            detail="Each Student needs one Adviser. Add an Adviser account on the Users page first."
-          />
-        ) : (
-          <CreateStudentForm advisers={advisers} blockedReason={rights.canManage ? undefined : rights.reason} />
-        )}
-      </Section>
-      <Section title="Students">
-        {students.length === 0 ? (
-          <EmptyState title="No Student accounts yet." detail="New accounts appear here after you make them." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <th className={th}>Student</th>
-                  <th className={th}>Adviser</th>
-                  <th className={th}>Degree</th>
-                  <th className={th}>Start term</th>
-                  <th className={th}>Milestone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s) => {
-                  const current = s.milestones.at(-1);
-                  return (
-                    <tr key={s.thesisId}>
-                      <td className={td}>
-                        <div className="font-medium">{s.studentName}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {s.email}
-                          {s.isActive ? "" : " · Deactivated"}
-                        </div>
-                      </td>
-                      <td className={td}>{s.adviserName}</td>
-                      <td className={td}>{LEVEL[s.degreeLevel]}</td>
-                      <td className={td}>{s.programStartTerm}</td>
-                      <td className={td}>{current ? `${MILESTONE[current.code]} · ${current.status}` : "None"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
-    </div>
+    <StudentsView
+      base="/coordinator/students"
+      filter={studentFilter(sp)}
+      advisers={advisers.map((a) => ({ id: a.id, fullName: a.fullName }))}
+      onCreate={createStudentAction}
+      blockedReason={rights.canManage ? undefined : rights.reason}
+      students={students.map((s) => {
+        const current = s.milestones.at(-1);
+        return {
+          thesisId: s.thesisId,
+          student: s.studentName,
+          email: s.email,
+          isActive: s.isActive,
+          degreeLevel: s.degreeLevel,
+          adviser: s.adviserName,
+          milestone: current ? { id: current.id, code: current.code as MilestoneCode, status: current.status } : null,
+          residency: s.residency,
+        };
+      })}
+    />
   );
 }

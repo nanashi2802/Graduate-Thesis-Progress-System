@@ -4,9 +4,11 @@
 // The record: the stamp and the name, the Student and the milestone, a 2-step state bar, the actions, a result slot
 // and the file details (always shown). The page owns the actions (Verify in a ConfirmDialog, Return in the composer).
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
+import { BlockedAction } from "@/components/patterns/blocked-action";
 import { Glyph } from "@/components/patterns/glyphs";
 import { DocumentStamp, type DocumentState } from "@/components/patterns/status";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function Inbox({ label, list, viewer, record }: { label: string; list: ReactNode; viewer: ReactNode; record: ReactNode }) {
@@ -102,6 +104,44 @@ export function StateBar({ steps }: { steps: readonly StateStep[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * The 2 actions of a record, always 2 and always full width (R7d.12): the maroon one (Verify, Confirm date), then
+ * Return. A blocked first action keeps its place and shows its reason (BR-18).
+ */
+export function InboxActions({
+  primaryLabel,
+  onPrimary,
+  blocked,
+  onReturn,
+  returnRef,
+}: {
+  primaryLabel: string;
+  onPrimary: () => void;
+  /** Why the first action is not possible now (SITEMAP §9 words). */
+  blocked?: string;
+  onReturn: () => void;
+  /** The composer gives the focus back to Return on "Cancel". */
+  returnRef?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <>
+      {blocked ? (
+        <BlockedAction reason={blocked} wrapperClassName="w-full" className="w-full">
+          {primaryLabel}
+        </BlockedAction>
+      ) : (
+        <Button type="button" className="w-full" onClick={onPrimary}>
+          {primaryLabel}
+        </Button>
+      )}
+      <Button ref={returnRef} type="button" variant="return" className="w-full" onClick={onReturn}>
+        <Glyph name="return" size={16} />
+        Return
+      </Button>
+    </>
   );
 }
 

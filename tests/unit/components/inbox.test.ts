@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Inbox, InboxList, InboxRecord, StateBar, type InboxItem } from "@/components/patterns/inbox";
+import { Inbox, InboxActions, InboxList, InboxRecord, StateBar, type InboxItem } from "@/components/patterns/inbox";
 
 const ITEMS: InboxItem[] = [
   { id: "b", href: "?scan=b", student: "Bea Santos", ageDays: 3, late: false, form: "TDW_07", state: "scan_uploaded", milestone: "Proposal" },
@@ -64,5 +64,28 @@ describe("inbox (R3.3)", () => {
     expect(html).toContain("ACTIONS");
     expect(html).toContain("SHA-256");
     expect(html).toContain("ab".repeat(32));
+  });
+});
+
+// R7d.12 (design/screens/C4.md, C5.md, BR-18): the record has exactly 2 full-width actions.
+describe("inbox actions (R7d.12)", () => {
+  const html = (p: Partial<Parameters<typeof InboxActions>[0]> = {}) =>
+    renderToStaticMarkup(createElement(InboxActions, { primaryLabel: "Verify", onPrimary: () => {}, onReturn: () => {}, ...p }));
+  const buttons = (out: string) => out.match(/<button[^>]*>/g) ?? [];
+
+  it("gives exactly 2 full-width actions: the maroon one first, then Return", () => {
+    const out = html();
+    expect(buttons(out)).toHaveLength(2);
+    for (const b of buttons(out)) expect(b).toMatch(/class="[^"]*\bw-full\b/);
+    expect(buttons(out)[0]).toMatch(/\bbg-primary\b/);
+    expect(buttons(out)[1]).not.toMatch(/\bbg-primary\b/);
+    expect(out.indexOf("Verify")).toBeLessThan(out.indexOf("Return"));
+  });
+
+  it("a blocked first action keeps its place and shows its reason (BR-18)", () => {
+    const out = html({ primaryLabel: "Confirm date", blocked: "The printed copies are not received." });
+    expect(buttons(out)).toHaveLength(2);
+    expect(buttons(out)[0]).toContain('aria-disabled="true"');
+    expect(out).toContain("The printed copies are not received.");
   });
 });

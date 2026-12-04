@@ -55,7 +55,7 @@ test.describe("account settings, actions", () => {
 test("Forgot password refuses a domain that does not exist", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Forgot password").click();
-  await page.getByLabel("Reset link email").fill("someone@no-such-domain.invalid");
+  await page.getByLabel("Email address for the reset link").fill("someone@no-such-domain.invalid");
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText("This email domain does not exist or does not accept email. Check the address.")).toBeVisible();
 });

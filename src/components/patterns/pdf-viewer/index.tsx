@@ -74,7 +74,41 @@ const GAP = 16;
 /** A4 height over width, until the first page gives its own ratio. */
 const START_RATIO = 1.414;
 
+/** The zoom steps of the scan bar, in percent of the fit width (R7d.12, design/screens/C4.md). */
+export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
+export function nextZoom(zoom: number, dir: 1 | -1): number {
+  const next = dir === 1 ? ZOOM_STEPS.find((z) => z > zoom) : [...ZOOM_STEPS].reverse().find((z) => z < zoom);
+  return next ?? zoom;
+}
+
+const ZOOM_BUTTON =
+  "flex size-11 items-center justify-center rounded-control border border-border bg-card text-base text-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50 lg:size-8";
+
+/** The bar of a scan: only the file name and zoom. An end button stays focusable, with `aria-disabled`. */
+function ScanBar({ fileName, zoom, onZoom }: { fileName: string; zoom: number; onZoom: (dir: 1 | -1) => void }) {
+  return (
+    <div data-slot="scan-bar" className="flex items-center justify-between gap-3">
+      <span title={fileName} className="min-w-0 truncate font-mono text-[0.8rem] text-text-secondary">
+        {fileName}
+      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label="Zoom out" aria-disabled={zoom === ZOOM_STEPS[0] || undefined} onClick={() => onZoom(-1)} className={ZOOM_BUTTON}>
+          −
+        </button>
+        <span aria-live="polite" className="w-12 text-center font-mono text-[0.8rem] tabular-nums text-foreground">
+          {zoom}%
+        </span>
+        <button type="button" aria-label="Zoom in" aria-disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1] || undefined} onClick={() => onZoom(1)} className={ZOOM_BUTTON}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export type PdfViewerProps = {
+  /** A scan (R7d.12): show the bar with this file name and zoom. Leave it out for a manuscript. */
+  fileName?: string;
   url: string;
   page?: number;
   onRetry: () => void;
@@ -86,11 +120,13 @@ export type PdfViewerProps = {
   retried?: boolean;
 };
 
-export default function PdfViewer({ url, page: target, onRetry, locked, nextStep, retried = false }: PdfViewerProps) {
+export default function PdfViewer({ url, page: target, onRetry, locked, nextStep, retried = false, fileName }: PdfViewerProps) {
   const error = <PdfLoadError onRetry={onRetry} nextStep={nextStep} retried={retried} />;
   const [pages, setPages] = useState(0);
   const [page, setPage] = useState(target ? clamp(target, 0) : 1);
-  const [width, setWidth] = useState(START_WIDTH);
+  const [fitWidth, setWidth] = useState(START_WIDTH);
+  const [zoom, setZoom] = useState(100);
+  const width = Math.round((fitWidth * zoom) / 100);
   const [ratio, setRatio] = useState(START_RATIO);
   // A file that did not load shows only the error with "Try again": no count line under it.
   const [failed, setFailed] = useState(false);
@@ -139,18 +175,19 @@ export default function PdfViewer({ url, page: target, onRetry, locked, nextStep
           <span>{locked}</span>
         </div>
       ) : null}
+      {fileName ? <ScanBar fileName={fileName} zoom={zoom} onZoom={(dir) => setZoom((z) => nextZoom(z, dir))} /> : null}
       <div
         ref={frame}
         data-slot="pdf-page"
         tabIndex={0}
-        aria-label="Manuscript page"
+        aria-label={fileName ? "Scan page" : "Manuscript page"}
         aria-keyshortcuts="PageUp PageDown Home End"
         onKeyDown={onKey}
         onScroll={(e) => setPage(pageInRegion(e.currentTarget, height, GAP, pages))}
         className="h-[min(80vh,1000px)] min-w-0 overflow-y-auto rounded-control bg-muted p-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Document file={url} options={options} suspense={false} error={error} loading={<p className="text-sm text-muted-foreground">{pageLabel(1, 0)}</p>} onLoadError={() => setFailed(true)} onLoadSuccess={(pdf) => setPages(pdf.numPages)}>
-          <div className="flex flex-col items-center" style={{ gap: GAP }}>
+          <div className="mx-auto flex w-fit min-w-full flex-col items-center" style={{ gap: GAP }}>
             {Array.from({ length: pages || 1 }, (_, i) => i + 1).map((n) =>
               pages === 0 || shown.has(n) ? (
                 // A later page range can fail too, for example after the signed link expires (300 s).

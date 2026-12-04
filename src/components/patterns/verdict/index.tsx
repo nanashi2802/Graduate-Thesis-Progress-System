@@ -48,7 +48,8 @@ export type VerdictProps = {
   recorded?: VerdictValue | null;
   /** The defense is closed: read only. */
   closed?: boolean;
-  updatedAt: Date;
+  /** The time of the last change (R7d.4). Null: nothing has changed yet, so no time shows. */
+  updatedAt: Date | null;
   /** Load the sheets again (the page: router.refresh()). */
   onRefresh: () => void;
   onRecord: (verdict: VerdictValue) => Promise<{ error?: string } | void>;
@@ -118,7 +119,7 @@ export function Verdict({ members, canRecord, recordReason, recorded = null, clo
     <section data-slot="verdict" aria-label="Verdict" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          Updated {HHMM.format(updatedAt)} PHT
+          {updatedAt ? `Updated ${HHMM.format(updatedAt)} PHT` : null}
         </p>
         <Button type="button" variant="outline" size="defense" onClick={onRefresh}>
           Refresh

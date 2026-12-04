@@ -15,6 +15,15 @@ for (const role of ROLES) {
       await expect(page.getByRole("heading", { level: 1, name: role.heading })).toBeVisible();
     });
 
+    // P3-E07-T06 (INV-24, NFR-01): the P0-E04 file spike is gone. Moved here at R7d.2: a signed-out request now goes
+    // to /login (issue #93), so only a signed-in Coordinator can see the 404.
+    if (role.name === "coordinator") {
+      test("gets 404 for the old file spike route", async ({ page }) => {
+        const res = await page.goto("/coordinator/spike-files");
+        expect(res?.status()).toBe(404);
+      });
+    }
+
     test("sees Access Denied on another portal", async ({ page }) => {
       const other = ROLES.find((r) => r.name !== role.name)!;
       await page.goto(other.home);

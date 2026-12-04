@@ -59,6 +59,13 @@ describe("verdict panel (R6.4)", () => {
     expect(html).toMatch(/<button[^>]*>[\s\S]*?Refresh<\/button>/);
   });
 
+  // R7d.4 (FR-DEF-07): with no sheet and no verdict there is no change time, so the panel shows no time.
+  it("shows no Updated line when nothing has changed yet, and keeps Refresh", () => {
+    const html = render({ updatedAt: null });
+    expect(html).not.toContain("Updated");
+    expect(html).toMatch(/<button[^>]*>[\s\S]*?Refresh<\/button>/);
+  });
+
   it("refreshes every 30 s", () => {
     expect(REFRESH_MS).toBe(30_000);
   });

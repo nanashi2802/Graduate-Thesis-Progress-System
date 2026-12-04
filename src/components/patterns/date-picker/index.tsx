@@ -1,6 +1,6 @@
 "use client";
 // Source: USWDS date picker, WAI-ARIA APG date picker grid (DESIGN.md §7.4 `date-picker`), BR-09, BR-18, UX-022,
-// Task R6.2. Screen: S4 only (R6-a A). An inline month grid, no popover. A day is a PHT day ("yyyy-mm-dd"), so the
+// Task R6.2. Screens: S4 (inline, R6-a A) and the C10 date filters (in `DateField`'s popover, owner, 4 Dec 2026). No earliest day: no day is blocked. A day is a PHT day ("yyyy-mm-dd"), so the
 // grid never shifts a day across the UTC+8 line. A day before `earliest` stays focusable, has `aria-disabled` and
 // names the BR-09 reason; the server still checks the date. Keyboard: arrows move one day or one week, Home and End go
 // to the start and the end of the week, Page Up and Page Down move one month, Enter and Space choose the day.
@@ -104,8 +104,10 @@ export type DatePickerProps = {
   label: string;
   /** The form field name. The value is sent as "yyyy-mm-dd" (PHT). */
   name?: string;
-  /** The first day that is allowed (BR-09: Gate 1b plus the notice period). */
-  earliest: Date;
+  /** The first day that is allowed (BR-09: Gate 1b plus the notice period). Without it, every day is allowed. */
+  earliest?: Date;
+  /** Inside `DateField`'s popover: the label is for screen readers only, and the "Chosen date" line is left out. */
+  bare?: boolean;
   value: DayKey | null;
   onChange: (day: DayKey) => void;
   /** For tests and /lab. Default: now. */
@@ -118,8 +120,9 @@ const Chevron = ({ dir }: { dir: "left" | "right" }) => (
   </svg>
 );
 
-export function DatePicker({ id, label, name, earliest, value, onChange, today }: DatePickerProps) {
-  const min = phtDay(earliest);
+export function DatePicker({ id, label, name, earliest, bare, value, onChange, today }: DatePickerProps) {
+  // "" is before every day, so no day is blocked without `earliest`.
+  const min = earliest ? phtDay(earliest) : "";
   const now = phtDay(today ?? new Date());
   const [focus, setFocus] = useState<DayKey>(value ?? (now > min ? now : min));
   const moved = useRef(false);
@@ -150,7 +153,7 @@ export function DatePicker({ id, label, name, earliest, value, onChange, today }
 
   return (
     <div data-slot="date-picker" role="group" aria-labelledby={labelId} className="flex w-fit flex-col gap-3">
-      <span id={labelId} className="text-sm font-medium text-foreground">
+      <span id={labelId} className={bare ? "sr-only" : "text-sm font-medium text-foreground"}>
         {label}
       </span>
       <div className="flex items-center justify-between gap-2">
@@ -211,13 +214,15 @@ export function DatePicker({ id, label, name, earliest, value, onChange, today }
           ))}
         </tbody>
       </table>
-      <p className="flex items-center gap-1 text-[0.8rem] leading-4 font-medium text-muted-foreground">
-        <Glyph name="lock" size={16} />
-        <span>
-          Days before {short(min)} are blocked. <span id={reasonId}>{DATE_REASON}</span>
-        </span>
-      </p>
-      <p aria-live="polite" className="text-sm text-foreground">
+      {min ? (
+        <p className="flex items-center gap-1 text-[0.8rem] leading-4 font-medium text-muted-foreground">
+          <Glyph name="lock" size={16} />
+          <span>
+            Days before {short(min)} are blocked. <span id={reasonId}>{DATE_REASON}</span>
+          </span>
+        </p>
+      ) : null}
+      <p aria-live="polite" className={cn("text-sm text-foreground", bare && "hidden")}>
         {value ? (
           <>
             Chosen date: <span className="font-medium">{short(value)}</span>
