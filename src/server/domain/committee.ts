@@ -8,6 +8,12 @@ export type DegreeLevel = "masters" | "doctoral";
 export type MemberStatus = "proposed" | "accepted" | "declined";
 export type CommitteeKind = "evaluation_committee" | "final_panel";
 
+/** The appointment form of each committee: TDW 06 (Evaluation Committee) and TDW 11 (Final Panel). */
+export const APPOINTMENT_FORM: Record<CommitteeKind, "TDW_06" | "TDW_11"> = {
+  evaluation_committee: "TDW_06",
+  final_panel: "TDW_11",
+};
+
 /** Seat sizes from the template (ERD `template_version.panel_size_*`). */
 export type PanelSizes = {
   masters: { proposal: number; final: number };

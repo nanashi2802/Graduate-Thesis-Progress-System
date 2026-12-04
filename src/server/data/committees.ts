@@ -5,6 +5,7 @@
 import "server-only";
 import { and, count, eq, gt, inArray, ne } from "drizzle-orm";
 import {
+  APPOINTMENT_FORM,
   checkAppointment,
   checkProposeSeat,
   checkSeatStatus,
@@ -58,10 +59,6 @@ const refuse = <T>(code: BoardBlockCode, reason?: string): BoardResult<T> => ({
 });
 
 const KIND_MILESTONE: Record<CommitteeKind, MilestoneCode> = { evaluation_committee: "proposal", final_panel: "final" };
-const APPOINTMENT_FORM: Record<CommitteeKind, "TDW_06" | "TDW_11"> = {
-  evaluation_committee: "TDW_06",
-  final_panel: "TDW_11",
-};
 
 // C3 is a Coordinator screen. Every function here starts with this check (NFR-01).
 function requireCoordinator(ctx: DataContext): void {

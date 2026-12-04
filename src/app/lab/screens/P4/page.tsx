@@ -55,6 +55,7 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/P4">) {
           recorded: q.differs === "1" ? "approved_with_revisions" : null,
           closed: false,
           heldReason: "Record the verdict before you mark the defense held.",
+          updatedAt: new Date("2027-02-01T06:05:00Z"),
         }
       : null,
   };

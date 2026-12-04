@@ -51,6 +51,8 @@ export type PanelDefenseViewProps = {
     closed: boolean;
     /** The data layer's reason when "Mark the defense held" is blocked, or undefined. */
     heldReason: string | undefined;
+    /** The last sheet save or verdict (R7d.4, FR-DEF-07), or null before any. */
+    updatedAt: Date | null;
   } | null;
   onSave: (form: FormData) => Result;
   /** `recordVerdictAction`, bound to the milestone in the page. The form sends `verdict`. */
@@ -82,7 +84,7 @@ function MyEvaluation(p: PanelDefenseViewProps) {
 function VerdictTab({ v, onRecord, onMarkHeld, student }: { v: NonNullable<PanelDefenseViewProps["verdict"]>; onRecord: PanelDefenseViewProps["onRecord"]; onMarkHeld: PanelDefenseViewProps["onMarkHeld"]; student: string }) {
   return (
     <div className="flex max-w-[720px] flex-col gap-6">
-      <VerdictPanel members={v.members} canRecord={v.canRecord} recordReason={v.reason} recorded={v.recorded} closed={v.closed} updatedAt={new Date()} record={onRecord} student={student} />
+      <VerdictPanel members={v.members} canRecord={v.canRecord} recordReason={v.reason} recorded={v.recorded} closed={v.closed} updatedAt={v.updatedAt} record={onRecord} student={student} />
       {v.closed ? null : <ActionForm action={onMarkHeld} submitLabel="Mark the defense held" variant="outline" blockedReason={v.heldReason} resetOnSuccess={false} />}
     </div>
   );

@@ -71,6 +71,40 @@ describe("P1 view (R7c.1)", () => {
     expect(out).not.toContain("PST");
   });
 
+  // R7d.5 (PR #100 review note, BR-08, BR-18, BR-21): each queue row with no link says its true next step.
+  describe("queue rows with no link (R7d.5)", () => {
+    const queue = (r: Row) => {
+      const out = html({ assignments: [r] });
+      return out.slice(out.indexOf("Action queue"), out.indexOf("</table>"));
+    };
+    const gate = "Review the commit and endorse it (Gate 1b).";
+
+    it("a proposed seat: Answer the Coordinator", () => {
+      const out = queue(row({ actionRequired: "You are proposed for this seat. Tell the Coordinator your answer." }));
+      expect(out).toContain("Answer the Coordinator");
+    });
+
+    it("a gate with the access locked: Open the manuscript blocked with the access reason, not Answer the Coordinator", () => {
+      const out = queue(row({ actionRequired: gate, access: { open: false, ended: false, reason: "Record the appointment form first." } }));
+      expect(out).toMatch(/aria-disabled="true"[^>]*>[^<]*Open the manuscript/);
+      expect(out).toContain("Record the appointment form first.");
+      expect(out).not.toContain("Answer the Coordinator");
+    });
+
+    it("a gate after the access ended: the ended reason (BR-21)", () => {
+      const out = queue(row({ actionRequired: gate, access: { open: false, ended: true, reason: P1_TEXT.ended } }));
+      expect(out).toContain(P1_TEXT.ended);
+      expect(out).not.toContain("Answer the Coordinator");
+    });
+
+    it("a gate with no Submission PR, and a sheet with no defense: a plain note, not Answer the Coordinator", () => {
+      expect(queue(row({ actionRequired: gate, prId: null }))).toContain(P1_TEXT.noManuscript);
+      const sheet = queue(row({ actionRequired: "Save your evaluation sheet.", attemptId: null }));
+      expect(sheet).toContain(P1_TEXT.noDefense);
+      expect(sheet).not.toContain("Answer the Coordinator");
+    });
+  });
+
   it("a substitute shows the word on the row", () => {
     expect(html({ assignments: [row({ isSubstitute: true, designation: "none" })] })).toContain("Substitute");
   });

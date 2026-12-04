@@ -75,9 +75,9 @@ describe("navFor (R2.1)", () => {
     expect(item("panel_member", { ...f, panelAccess: true }, "Manuscript").href).toBe("/panel/pr/pr-1");
   });
 
-  it("gives the Coordinator every routed item, none locked (Defense, Audit, Submission have no list route yet)", () => {
+  it("gives the Coordinator every routed item, none locked (Defense and Submission have no list route; Audit joined in R7d.11)", () => {
     const items = navFor("coordinator", NO_FACTS);
-    expect(items.map((i) => i.label)).toEqual(["Overview", "Students", "Committees", "Documents", "Schedule", "Clearance", "Templates", "Users"]);
+    expect(items.map((i) => i.label)).toEqual(["Overview", "Students", "Committees", "Documents", "Schedule", "Clearance", "Templates", "Users", "Audit"]);
     expect(items.every((i) => i.lockedReason === null && i.href !== null)).toBe(true);
   });
 
