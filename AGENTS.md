@@ -55,7 +55,7 @@ Tools can add trailers even when their settings say no. So the rules have three 
 | Local check | `.githooks/pre-push` | Reject a push of a `.env` file and added lines that look like a secret |
 | Agent session settings | `.claude/agent-session.json` (builders), `.claude/agent-review-session.json` (reviewer) | Autonomous build mode only: bypass permission mode (no pauses), and deny each role the commands it must not run. Deny rules apply in bypass mode too. `scripts/agents-run.sh` passes them to each `claude -p` run. |
 | CI check | `.github/workflows/commit-policy.yml` (job `commit-policy`), `.github/workflows/ci.yml` (job `ci`) | Commit check, lint, type check, tests and build on every pull request and every push to `main` or `dev` |
-| GitHub rules | Repository rulesets and settings | `main` is locked: nobody can push or merge into it. `dev` needs a pull request and the checks `ci`, `commit-policy` and `agent-review`. No force push or delete on `dev`, `agent-a` or `agent-b`. Secret scanning with push protection is on. The default branch is `dev`. |
+| GitHub rules | Repository rulesets and settings | `main` takes no direct push. It takes only a merge of a pull request from `dev`, with the checks `ci`, `commit-policy` and `release-source` (`.github/workflows/release-source.yml`). `dev` needs a pull request and the checks `ci`, `commit-policy` and `agent-review`. No force push or delete on `dev`, `agent-a` or `agent-b`. Secret scanning with push protection is on. The default branch is `dev`. |
 
 The human must also require the CI check and pull requests on `main` in the repository settings.
 
