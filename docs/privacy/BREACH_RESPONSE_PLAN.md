@@ -1,7 +1,7 @@
 # Personal data breach response plan: ThesIsko
 
-**Status:** Draft, 5 December 2026. Not approved. Not legal advice. Fill each `[CONFIRM]` before real use.
-**Basis:** Republic Act 10173 §20(f) and NPC Circular 16-03. The circular details here come from secondary summaries: check the circular text.
+**Status:** Draft, 6 December 2026. Not approved. Not legal advice. Fill each `[CONFIRM]` before real use.
+**Basis:** Republic Act 10173 §20(f) and NPC Circular 16-03. The circular details here come from secondary summaries: check the circular text (section 9, item 2).
 
 ## 1. What counts
 
@@ -96,4 +96,40 @@ Do not put another person's data, or details that help an attacker, in a notice.
 - [ ] Each processor has our security contact.
 - [ ] The Neon DPA is signed, and the Vercel terms problem is resolved (`DATA_PRIVACY.md` §6).
 - [ ] A restore from a Neon branch was tried once.
-- [ ] The team ran one tabletop exercise. Repeat it each year.
+- [ ] The team ran one tabletop exercise (section 10). Repeat it each year.
+
+## 9. Owners of the open points
+
+The owners are proposals. The system owner accepts or changes each one.
+
+| # | Open point | Where | Owner |
+| :---- | :---- | :---- | :---- |
+| 1 | Names, contacts and backups of the team | §2, §8 | System owner |
+| 2 | Check the notification tests, the deadlines and the concealment wording against the text of NPC Circular 16-03 and RA 10173 §30 | §3 | System owner gets the text. PUP Data Protection Officer confirms. |
+| 3 | Is this system part of PUP's annual security incident report? | §6 | PUP Data Protection Officer |
+| 4 | Access to Vercel, Neon, Resend and Google for containment | §8 | Technical lead |
+| 5 | Our security contact at each processor | §8 | System owner |
+| 6 | Neon DPA signature and the Vercel terms problem | §8 | System owner, PUP |
+| 7 | One restore from a Neon branch | §8 | Technical lead |
+| 8 | Tabletop exercise | §8, §10 | Incident lead |
+
+## 10. Tabletop exercise
+
+Use fake data only. Do not change the live system. Plan one hour.
+
+**Scenario:** On Friday at 17:00, a Student reports that they can open the manuscript of another Student. The incident lead is away.
+
+| Question | Section |
+| :---- | :---- |
+| Who takes the report, and who acts for the incident lead? | §2, §4 |
+| Which evidence do you copy first? | §5 |
+| How do you contain the problem? | §5 |
+| When does the 72-hour clock start, and when does it end? | §3 |
+| Is this case notifiable? Who decides? | §3, §4 |
+| What do you tell the affected Student? | §7 |
+
+**Record of each run** (add one row after a real run):
+
+| Date | Roles present | Gaps found | Actions, owner and date |
+| :---- | :---- | :---- | :---- |
+| Not run yet | | | |

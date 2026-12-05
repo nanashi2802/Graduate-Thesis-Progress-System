@@ -21,6 +21,11 @@ describe("privacy notice", () => {
     for (const name of ["Vercel", "Neon", "Resend", "Google", "National Privacy Commission", "dataprivacy@pup.edu.ph"]) expect(html).toContain(name);
   });
 
+  it("names the stored data that is easy to miss (NFR-07)", () => {
+    const html = page();
+    for (const item of ["publication proofs", "ethics, IPMO, RPO and copyright", "your email choices", "IP address and browser type"]) expect(html).toContain(item);
+  });
+
   it("is linked from the sign-in page", () => {
     const html = renderToStaticMarkup(createElement(LoginView, { urlError: null, signIn: idle, requestReset: idle, onGoogle: () => {} }));
     expect(html).toContain('href="/privacy"');
