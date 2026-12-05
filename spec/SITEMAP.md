@@ -13,7 +13,7 @@
 | Item | Value |
 | :---- | :---- |
 | Portals | 4: `/student`, `/adviser`, `/panel`, `/coordinator` |
-| Routes | 32: 2 public (`/`, and `/login` with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
+| Routes | 33: 3 public (`/`, `/privacy` (draft privacy notice, NFR-07), and `/login` with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
 | Screens | Landing page, Sign in, 26 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C10), and 1 shared submission view (SV) on 4 routes |
 | Page-frame panels | 4, with no route: notification center, account settings, preferences, search |
 
