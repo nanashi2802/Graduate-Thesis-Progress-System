@@ -5,6 +5,7 @@
 // Regions: the filters (action chips ?g=, and a GET form for Student, actor and dates), the results (queue table),
 // "Export CSV" (secondary). Read only: no row action, no maroon button.
 import { useTransition } from "react";
+import Link from "next/link";
 import { DateField } from "@/components/patterns/date-picker/date-field";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FilterChips } from "@/components/patterns/filter-chips";
@@ -184,7 +185,8 @@ export function AuditView({ rows, students, actors, filters, base, limit, onExpo
             ...AUDIT_GROUP_KEYS.map((g) => ({ label: AUDIT_GROUP_LABEL[g], href: filterHref(base, filters, "g", g), current: filters.group === g })),
           ]}
         />
-        <form method="get" action={base.split("?")[0]} className="grid grid-cols-1 items-end gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_11rem_11rem_auto]">
+        {/* The key remounts the fields when the filters change: "Clear filters" navigates with no reload. */}
+        <form method="get" key={JSON.stringify(filters)} action={base.split("?")[0]} className="grid grid-cols-1 items-end gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_11rem_11rem_auto]">
           {baseFields(base)}
           {filters.group ? <input type="hidden" name="g" value={filters.group} /> : null}
           <FormField label="Student" id="audit-s" reserve={false}>
@@ -215,9 +217,9 @@ export function AuditView({ rows, students, actors, filters, base, limit, onExpo
               Apply filters
             </Button>
             {any ? (
-              <a href={base} className="text-sm text-primary underline-offset-4 hover:underline">
+              <Link href={base as never} className="text-sm text-primary underline-offset-4 hover:underline">
                 Clear filters
-              </a>
+              </Link>
             ) : null}
           </div>
         </form>

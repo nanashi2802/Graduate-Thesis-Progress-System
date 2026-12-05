@@ -7,6 +7,7 @@
 // look as the task-list groups (R4-a B). The group opens when the selected commit is in it.
 import { useId, useState } from "react";
 import Link from "next/link";
+import { PendingMark } from "@/components/patterns/loading/pending-mark";
 import { StatusPill } from "@/components/patterns/status";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ function Row({ c, selected, ready, href }: { c: CommitEntry; selected: boolean; 
         href={href}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "grid min-h-11 grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-control border-l-[3px] border-l-transparent px-3 py-2 text-sm hover:bg-muted aria-[current=true]:border-l-primary aria-[current=true]:bg-muted",
+          "relative grid min-h-11 grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-control border-l-[3px] border-l-transparent px-3 py-2 text-sm hover:bg-muted aria-[current=true]:border-l-primary aria-[current=true]:bg-muted",
           FOCUS,
         )}
       >
@@ -59,6 +60,7 @@ function Row({ c, selected, ready, href }: { c: CommitEntry; selected: boolean; 
         </span>
         <span className="justify-self-end">{ready ? <StatusPill tone="active" label="Ready" /> : null}</span>
         {c.changeNote ? <span className="col-start-2 col-end-4 truncate text-[0.8rem] text-muted-foreground">{c.changeNote}</span> : null}
+        <PendingMark />
       </Link>
     </li>
   );
