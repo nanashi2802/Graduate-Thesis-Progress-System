@@ -3,6 +3,7 @@
 // Mock data only: fake names, no server import (eslint rule for src/app/lab).
 import type { ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
+import { Button } from "@/components/patterns/button";
 import { Docket } from "@/components/patterns/docket";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { Flag } from "@/components/patterns/flag";
@@ -15,7 +16,7 @@ import { Demo, LabHeader, ThemePanels } from "./panels";
 
 const SAMPLE = new Date("2027-01-12T01:00:00Z");
 
-export const PATTERNS: Record<string, { title: string; states: string[]; body: ReactNode }> = {
+export const PATTERNS: Record<string, { title: string; states: string[]; body: ReactNode; round?: string }> = {
   status: {
     title: "Status: pill, document stamp, outside chip",
     states: ["13 milestone statuses", "6 document states", "outside chips", "labels for codes (UX-016)", "PHT dates (UX-021)"],
@@ -167,6 +168,30 @@ export const PATTERNS: Record<string, { title: string; states: string[]; body: R
       </>
     ),
   },
+  button: {
+    title: "Button: the page entry to ui/button (R8-a A)",
+    round: "R8 · no gate (no visual change)",
+    states: ["primary, secondary, return, text, ghost", "default, small and defense sizes", "aria-disabled"],
+    body: (
+      <>
+        <Demo title="Variants (DESIGN.md §8.3)">
+          <Button>Primary</Button>
+          <Button variant="outline">Secondary</Button>
+          <Button variant="return">Return</Button>
+          <Button variant="link">Text</Button>
+          <Button variant="ghost">Ghost</Button>
+        </Demo>
+        <Demo title="Sizes">
+          <Button size="sm" variant="outline">Small</Button>
+          <Button variant="outline">Default</Button>
+          <Button size="defense">Defense Day</Button>
+        </Demo>
+        <Demo title="aria-disabled (use blocked-action for a reason, BR-18)">
+          <Button aria-disabled="true">Primary</Button>
+        </Demo>
+      </>
+    ),
+  },
   "theme-toggle": {
     title: "Theme toggle: pill switch (UX-D-01, owner request)",
     states: ["sun when light, moon when dark", "follows the OS until clicked", "default and compact sizes"],
@@ -187,7 +212,7 @@ export function PatternLab({ name }: { name: keyof typeof PATTERNS & string }) {
   const p = PATTERNS[name]!;
   return (
     <>
-      <LabHeader title={p.title} round="R1 · UX-P-01" states={p.states} />
+      <LabHeader title={p.title} round={p.round ?? "R1 · UX-P-01"} states={p.states} />
       <ThemePanels>
         <div className="flex flex-col gap-6">{p.body}</div>
       </ThemePanels>

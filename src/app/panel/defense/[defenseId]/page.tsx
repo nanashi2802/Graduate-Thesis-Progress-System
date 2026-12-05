@@ -4,11 +4,12 @@
 // The data call is the old page's (`defensePage`), with the D-11 fields (identity, isSubstitute), so the page does not
 // read the manuscript. The same 3 server actions as the old page: `saveSheetAction`, `recordVerdictAction`,
 // `markHeldAction` (the last two for the verdict seat only).
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { markHeldAction, recordVerdictAction, saveSheetAction } from "@/app/_lib/defense-actions";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPht } from "@/lib/date";
-import { getRoleState } from "@/server/auth/session";
+import { getRoleState, PORTAL } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
@@ -29,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
   try {
     page = await defensePage(ctx, defenseId);
   } catch (e) {
-    if (e instanceof AccessDeniedError) return <AccessDenied reason="You cannot open this defense. It belongs to another thesis." />;
+    if (e instanceof AccessDeniedError) return <AccessDeniedPage homeHref={PORTAL.panel_member} signOutAction={signOut} reason={RECORD_REASON.defense} />;
     if (e instanceof InputProblem) return <EmptyState title="This defense was not found." body="Open it from your dashboard." />;
     throw e;
   }

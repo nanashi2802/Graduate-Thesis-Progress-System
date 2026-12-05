@@ -19,6 +19,24 @@ const eslintConfig = defineConfig([
     // Agent worktrees (AGENTS.md §13). Each one is a full checkout with its own build output.
     ".claude/**",
   ]),
+  // Layer 3 (DESIGN.md §7.1, R8.1): a page or a view composes patterns only. /lab is out of scope.
+  {
+    files: ["src/app/**/page.tsx", "src/app/**/view.tsx"],
+    ignores: ["src/app/lab/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/components/ui/*", "@/components/ui/**", "lucide-react", "motion/react", "@base-ui*", "@base-ui*/**"],
+              message: "Pages use patterns only (DESIGN.md §7.1).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // The /lab showcase uses mock data only (IMPLEMENTATION_PLAN.md Task 2.1, UX-D-05).
   // Type-only imports stay allowed, so mock data can use the real view-model types.
   {

@@ -11,7 +11,7 @@ import { InfoPopover } from "@/components/patterns/info-popover";
 import { formLabel, type DocumentState } from "@/components/patterns/status";
 import { Tabs } from "@/components/patterns/tabs";
 import { TaskList, type TaskGroup, type TaskItem } from "@/components/patterns/task-list";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/patterns/button";
 import { documentGuide } from "@/lib/document-guide";
 import { docAnchor } from "@/lib/forms";
 import { cn } from "@/lib/utils";

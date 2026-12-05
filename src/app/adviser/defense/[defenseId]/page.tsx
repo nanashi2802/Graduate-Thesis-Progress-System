@@ -3,11 +3,12 @@
 // The data call is `defensePage` (as the old page). The identity line (title, Student, degree level) comes from its D-11
 // field, as on P4, so the sheet does not read the manuscript (BR-21) and a defense with no Submission PR still shows
 // its title (R7c.6). The same server action.
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { saveSheetAction } from "@/app/_lib/defense-actions";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPht } from "@/lib/date";
-import { getRoleState } from "@/server/auth/session";
+import { getRoleState, PORTAL } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
@@ -28,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
   try {
     page = await defensePage(ctx, defenseId);
   } catch (e) {
-    if (e instanceof AccessDeniedError) return <AccessDenied reason="You cannot open this defense. It belongs to another thesis." />;
+    if (e instanceof AccessDeniedError) return <AccessDeniedPage homeHref={PORTAL.adviser} signOutAction={signOut} reason={RECORD_REASON.defense} />;
     if (e instanceof InputProblem) return <EmptyState title="This defense was not found." body="Open it from your dashboard." />;
     throw e;
   }

@@ -257,7 +257,7 @@ export function UserMenu({
         {/* Issue 8: a failed email shows a mark here, so the user sees it without opening the preferences. A flag only (BR-17). */}
         <Menu.Trigger
           aria-label={emailProblem ? `${userName}, account menu. The last email to you did not send.` : undefined}
-          className={cn(ICON_BUTTON, "w-auto max-w-[200px] gap-1 px-2 text-sm")}
+          className={cn(ICON_BUTTON, "w-auto max-w-[200px] gap-1 px-2 text-sm max-sm:max-w-32")}
         >
           <span className="truncate">{userName}</span>
           <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />

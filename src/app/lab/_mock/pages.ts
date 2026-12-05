@@ -20,6 +20,7 @@ export const GATES: Record<string, GateState> = {
   "UX-P-06": "Approved",
   "UX-P-07a": "Approved",
   "UX-P-07": "Not shown",
+  "UX-P-08": "Approved",
 };
 
 export const LAB_PAGES: LabPage[] = [
@@ -85,4 +86,7 @@ export const LAB_PAGES: LabPage[] = [
   { path: "/lab/screens/C2", title: "Screen: C2 (Students)", round: "R7d", gate: "UX-P-07d1", built: true },
   { path: "/lab/screens/C9", title: "Screen: C9 (Users)", round: "R7d", gate: "UX-P-07d1", built: true },
   { path: "/lab/screens/C10", title: "Screen: C10 (Audit log)", round: "R7d", gate: "UX-P-07d1", built: true },
+  { path: "/lab/patterns/button", title: "Pattern: button (R8-a A, no visual change)", round: "R8", gate: "UX-P-08", built: true },
+  { path: "/lab/screens/DENIED#r86", title: "Screen: Access Denied with a record reason (R8.6, R8-c A, live)", round: "R8", gate: "UX-P-08", built: true },
+  { path: "/lab/patterns/sidebar#r87", title: "Pattern: sidebar, locked reason popover (R8.7, issue #96, live)", round: "R8", gate: "UX-P-08", built: true },
 ];

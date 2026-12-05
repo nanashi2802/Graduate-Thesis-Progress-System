@@ -18,7 +18,7 @@ import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table"
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { MilestoneStatusPill, StatusPill } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import type { MilestoneCode, MilestoneStatus } from "@/server/domain/milestone";
 import type { Residency } from "@/server/domain/residency";
 import { STUDENT_FILTERS, STUDENT_FILTER_LABEL, withQuery, type StudentFilter } from "../_lib/student-filters";

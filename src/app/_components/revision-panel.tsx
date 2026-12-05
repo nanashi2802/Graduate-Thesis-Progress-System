@@ -1,8 +1,9 @@
 // The revision items of one defense attempt (FR-REV-13): the list, the Student's commit link and each member's Accept.
 // `RevisionItemsForm` is the Coordinator's entry form for the Minutes recommendations (C6).
-import { ActionForm, areaClass, Field, inputClass } from "@/app/_components/action-form";
+import { ActionForm } from "@/app/_components/action-form";
 import { acceptItemAction, addItemsAction, linkItemAction } from "@/app/_lib/revision-actions";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { control, FormField } from "@/components/patterns/form-field";
 import type { DataContext } from "@/server/data/access";
 import { listRevisionItems } from "@/server/data/revisions";
 
@@ -15,7 +16,7 @@ export async function RevisionPanel({ ctx, attemptId, commits }: { ctx: DataCont
         Revision items
       </h2>
       {items.length === 0 ? (
-        <EmptyState title="No revision items." detail="The Coordinator lists the recommendations of the Minutes here after a defense with revisions." />
+        <EmptyState title="No revision items." body="The Coordinator lists the recommendations of the Minutes here after a defense with revisions." />
       ) : (
         <ul className="flex flex-col divide-y divide-border border-y border-border">
           {items.map((i) => (
@@ -28,15 +29,15 @@ export async function RevisionPanel({ ctx, attemptId, commits }: { ctx: DataCont
               </p>
               {role === "student" && commits.length > 0 && !i.allAccepted ? (
                 <ActionForm action={linkItemAction.bind(null, i.id)} submitLabel="Link commit" variant="outline" className="flex flex-wrap items-end gap-2" resetOnSuccess={false}>
-                  <Field label="Commit that answers this item">
-                    <select name="commitId" className={inputClass} defaultValue={commits.find((c) => c.ordinal === i.linkedCommitOrdinal)?.id ?? commits.at(-1)!.id}>
+                  <FormField label="Commit that answers this item" id={`revision-commit-${i.id}`} reserve={false}>
+                    <select name="commitId" className={control.input} defaultValue={commits.find((c) => c.ordinal === i.linkedCommitOrdinal)?.id ?? commits.at(-1)!.id}>
                       {commits.map((c) => (
                         <option key={c.id} value={c.id}>
                           v{c.ordinal}
                         </option>
                       ))}
                     </select>
-                  </Field>
+                  </FormField>
                 </ActionForm>
               ) : null}
               {i.mine !== null ? (
@@ -58,9 +59,9 @@ export async function RevisionPanel({ ctx, attemptId, commits }: { ctx: DataCont
 export function RevisionItemsForm({ attemptId }: { attemptId: string }) {
   return (
     <ActionForm action={addItemsAction.bind(null, attemptId)} submitLabel="Add revision items">
-      <Field label="Recommendations of the Minutes (one revision item for each line)">
-        <textarea name="items" required className={areaClass} />
-      </Field>
+      <FormField label="Recommendations of the Minutes (one revision item for each line)" id={`revision-items-${attemptId}`} reserve={false}>
+        <textarea name="items" required className={control.textarea} />
+      </FormField>
     </ActionForm>
   );
 }

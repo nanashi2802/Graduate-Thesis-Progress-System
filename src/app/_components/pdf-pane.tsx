@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { commitUrl } from "@/app/_lib/pr-actions";
 import { PdfErrorBoundary, pdfNextStep } from "@/components/pdf-load-error";
 
-const PdfViewer = dynamic(() => import("@/components/pdf-viewer"), {
+const PdfViewer = dynamic(() => import("@/components/patterns/pdf-viewer"), {
   ssr: false,
   loading: () => <p className="text-sm text-muted-foreground">Loading the viewer…</p>,
 });

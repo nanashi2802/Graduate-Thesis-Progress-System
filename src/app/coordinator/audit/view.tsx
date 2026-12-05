@@ -12,7 +12,7 @@ import { FormField, control } from "@/components/patterns/form-field";
 import { Glyph } from "@/components/patterns/glyphs";
 import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { formatPht } from "@/lib/date";
 import type { AuditRow } from "@/server/data/audit";
 import { AUDIT_GROUP_KEYS, AUDIT_GROUP_LABEL, filterHref, type C10Filters } from "./filters";
@@ -184,7 +184,7 @@ export function AuditView({ rows, students, actors, filters, base, limit, onExpo
             ...AUDIT_GROUP_KEYS.map((g) => ({ label: AUDIT_GROUP_LABEL[g], href: filterHref(base, filters, "g", g), current: filters.group === g })),
           ]}
         />
-        <form method="get" action={base.split("?")[0]} className="grid grid-cols-1 items-end gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_11rem_11rem_auto]">
+        <form method="get" action={base.split("?")[0]} className="grid grid-cols-1 items-end gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_11rem_11rem_auto]">
           {baseFields(base)}
           {filters.group ? <input type="hidden" name="g" value={filters.group} /> : null}
           <FormField label="Student" id="audit-s" reserve={false}>

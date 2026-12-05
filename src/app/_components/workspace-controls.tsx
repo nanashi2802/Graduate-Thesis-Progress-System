@@ -16,7 +16,6 @@ import {
   returnToStudent,
 } from "@/app/_lib/pr-actions";
 import type { Result } from "@/app/_lib/run";
-import { ActionButton } from "@/components/action-button";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { ConfirmDialog, confirmCopy, GATE1B_LABEL } from "@/components/patterns/dialog";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
@@ -106,9 +105,9 @@ export function EndorseButton({
   const e = ENDORSE[kind];
   return (
     <div className="flex flex-col gap-1">
-      <ActionButton type="button" blockedReason={blockedReason} onClick={() => blockedReason === undefined && setOpen(true)}>
+      <BlockedAction type="button" reason={blockedReason} onClick={() => blockedReason === undefined && setOpen(true)}>
         {e.label}
-      </ActionButton>
+      </BlockedAction>
       <ConfirmDialog
         {...confirmCopy(e.copy === "endorse1b" ? { kind: e.copy, locks, student } : { kind: e.copy, student })}
         open={open}

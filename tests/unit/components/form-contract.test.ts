@@ -7,9 +7,12 @@ const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const actionForm = read("src/app/_components/action-form.tsx");
 
 describe("shared form classes (R3.10)", () => {
-  it("the old class names are the form-field control classes (44 px on tablet)", () => {
-    expect(actionForm).toMatch(/export const inputClass = control\.input;/);
-    expect(actionForm).toMatch(/export const areaClass = control\.textarea;/);
+  // R8.5: the old names (Field, inputClass, areaClass) are gone. Callers use form-field directly (44 px on tablet).
+  it("action-form keeps no old field part or class names; the revision forms use the form-field control classes", () => {
+    expect(actionForm).not.toMatch(/export (function Field|const inputClass|const areaClass)/);
+    const revision = read("src/app/_components/revision-panel.tsx");
+    expect(revision).toMatch(/<select name="commitId" className=\{control\.input\}/);
+    expect(revision).toMatch(/<textarea name="items" required className=\{control\.textarea\} \/>/);
   });
 });
 

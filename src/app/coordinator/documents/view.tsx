@@ -22,7 +22,7 @@ import { ReturnComposer, ReturnResult } from "@/components/patterns/return-compo
 import { DocumentStamp, OutsideChip, type DocumentState, type OutsideValue } from "@/components/patterns/status";
 import { Tabs } from "@/components/patterns/tabs";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { outsideStatusView } from "@/components/status/tones";
 import { cn } from "@/lib/utils";
 import type { ScanTarget } from "@/server/data/documents";
