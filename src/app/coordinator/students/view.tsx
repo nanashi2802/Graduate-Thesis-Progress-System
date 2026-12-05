@@ -128,7 +128,7 @@ function CreateStudent({ advisers, onCreate, blockedReason, defaultOpen }: Creat
         <FormField label="Email address" id={`${id}-email`} hint="The sign-in email goes to this address.">
           <input name="email" type="email" required autoComplete="off" className={control.input} />
         </FormField>
-        <FormField label="Working thesis title" id={`${id}-title`} hint="The Student can edit it until Gate 1b (FR-ACC-09).">
+        <FormField label="Working thesis title" id={`${id}-title`} hint="The Student can edit it, and you can correct it, until Gate 1b (FR-ACC-09).">
           <input name="title" required maxLength={300} className={control.input} />
         </FormField>
         <FormField label="Adviser" id={`${id}-adviser`} hint="One Adviser for each Student (FR-ACC-07).">

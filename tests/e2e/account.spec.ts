@@ -26,7 +26,7 @@ for (const role of ROLES) {
       // role of this account and a fake address (AGENTS.md §11).
       await expect(sheet.getByRole("definition").nth(1)).toContainText("@example.test");
       await expect(sheet.getByRole("definition").nth(2)).toHaveText(LABEL[role.name]);
-      await expect(sheet.getByText("To change your email address, ask the Coordinator.")).toBeVisible();
+      await expect(sheet.getByText("To change your name or email address, ask the Coordinator.")).toBeVisible();
     });
   });
 }

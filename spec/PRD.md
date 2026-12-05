@@ -334,6 +334,8 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | D-27 | An advisee-limit parameter in C8, Off by default. When on, it raises a flag only. | Owner, 24 Nov 2026 (CP-04). FR-TRK-06. The number is `[CONFIRM]`. |
 | D-28 | The Coordinator has two decisions on a document: Verify or Return. Verify means the signed paper matches the scan and is final. The states Physical received and Mismatch are removed. A paper difference is a Return with a reason. | Owner, 24 Nov 2026 (CP-05). FR-DOC-02, FR-DOC-06, FR-DOC-07, BR-12. Needs a migration of `document_state`. |
 | D-29 | The Coordinator may also correct a thesis title on C2. The lock of D-24 applies to the Coordinator too (BR-07). | Owner, 4 Dec 2026 (issue #83). Extends D-24. FR-ACC-09. |
+| D-30 | A new account and a C9 email change mark the typed address as verified, so Google sign-in can link it (D-23). Accepted risk: a wrong but valid address also gets the set-password link, so the confirm step is the guard. | Owner, 5 Dec 2026 (PR #102, agent-r note 1). FR-ACC-05, FR-ACC-08. `src/server/auth/admin.ts`. |
+| D-31 | When the app cannot read the Neon Auth role, `accountRights` lets the account action go on. Neon Auth refuses a non-admin with 403, so it is the control. The app check only gives the clear reason. | Owner, 5 Dec 2026 (PR #102, agent-r note 4). FR-ACC-05, NFR-01. `src/server/data/accounts.ts`. |
 
 ## 14. Open items
 
@@ -378,4 +380,4 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | 2.1 draft | 22 Nov 2026 | Source check against the Guidelines and TDW forms: BR-21 (`[CONFIRM]`), Q8 (retention), G24 and G25. No product rule invented. |
 | 2.2 draft | 22 Nov 2026 | Section 8 approved (D-22). Adds `BUILD_PLAN.md` to the document map. |
 | 2.3 draft | 24 Nov 2026 | Design-session decisions D-24 to D-28. Governing sources move to Unified Thesis Process v1.2 and Functional Requirements v1.2. |
-| 2.4 draft | 5 Dec 2026 | D-29: the Coordinator may also correct a thesis title. Functional Requirements move to v1.3. |
+| 2.4 draft | 5 Dec 2026 | D-29: the Coordinator may also correct a thesis title. Functional Requirements move to v1.3. D-30 and D-31: two accepted account risks from PR #102. |
