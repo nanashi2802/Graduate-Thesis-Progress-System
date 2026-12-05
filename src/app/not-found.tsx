@@ -16,7 +16,8 @@ export default function NotFound() {
       </h1>
       <p className="text-sm text-muted-foreground">The link is wrong, or the page moved. Check the link.</p>
       <div className="flex flex-col items-center gap-3 pt-2">
-        <Link href="/auth/after-sign-in" className={cn(buttonVariants({ variant: "default" }), "px-4")}>
+        {/* No prefetch: the route signs out a session with no account, so a prefetch on view would end it. */}
+        <Link href="/auth/after-sign-in" prefetch={false} className={cn(buttonVariants({ variant: "default" }), "px-4")}>
           Go to my dashboard
         </Link>
         <Link href="/" className={buttonVariants({ variant: "link" })}>
