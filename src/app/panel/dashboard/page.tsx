@@ -2,9 +2,9 @@
 // BR-08, BR-18, BR-21). Live since R7c.6 (UX-P-07c).
 // The data call is the old page's (`panelDashboard`), with the D-10 field (the defense after the close). No server
 // action. The portal layout checks the role.
+import { loadPanelDashboard } from "@/app/_lib/dashboards";
 import { getRoleState } from "@/server/auth/session";
 import { getDb } from "@/server/data/db";
-import { panelDashboard } from "@/server/data/queues";
 import { PanelDashboardView } from "./view";
 
 /** BR-21: the data layer's reason when the manuscript access has ended (`memberAccess`, code access_ended). */
@@ -13,7 +13,7 @@ const ENDED = "Access to the manuscript has ended.";
 export default async function Page() {
   const state = await getRoleState("panel_member");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
-  const { assignments } = await panelDashboard({ db: getDb(), actor: state.actor });
+  const { assignments } = await loadPanelDashboard(getDb(), state.actor);
 
   return (
     <PanelDashboardView

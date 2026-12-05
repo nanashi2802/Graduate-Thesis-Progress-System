@@ -8,7 +8,7 @@ vi.mock("@/app/coordinator/documents/actions", () => ({ reviewDocumentAction: as
 vi.mock("@/app/_lib/outside-actions", () => ({ setOutsideAction: async () => ({}) }));
 vi.mock("@/app/_lib/scan-actions", () => ({ scanUrlAction: async () => ({}) }));
 vi.mock("@/server/data/students", () => ({ listStudents: async () => [] }));
-vi.mock("@/server/data/outside", () => ({ readOutsideStatuses: async () => ({}) }));
+vi.mock("@/server/data/outside", () => ({ listOutsideStatuses: async () => new Map() }));
 const waiting = (documentId: string, thesisId: string) => ({
   documentId,
   thesisId,

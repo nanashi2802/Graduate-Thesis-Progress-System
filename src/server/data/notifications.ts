@@ -172,7 +172,7 @@ const SERVICE_REFUSAL = /HTTP (401|403|429|5\d\d)\b/;
 
 export type EmailProblem = { at: Date; service: boolean };
 
-export async function listEmailProblems(ctx: DataContext): Promise<Map<string, EmailProblem>> {
+export async function listEmailProblems(ctx: DataContext, opts: { ownOnly?: boolean } = {}): Promise<Map<string, EmailProblem>> {
   requireActive(ctx.actor);
   const latest = await ctx.db
     .selectDistinctOn([emailLog.recipientUserId], {
@@ -182,7 +182,8 @@ export async function listEmailProblems(ctx: DataContext): Promise<Map<string, E
       at: emailLog.createdAt,
     })
     .from(emailLog)
-    .where(ctx.actor.role === "coordinator" ? undefined : eq(emailLog.recipientUserId, ctx.actor.userId))
+    // The top bar asks for its own row only, also for the Coordinator (issue #97). C9 reads every user.
+    .where(ctx.actor.role === "coordinator" && !opts.ownOnly ? undefined : eq(emailLog.recipientUserId, ctx.actor.userId))
     .orderBy(emailLog.recipientUserId, desc(emailLog.createdAt), desc(emailLog.id));
   const problems = new Map(
     latest

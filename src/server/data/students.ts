@@ -173,38 +173,38 @@ export async function listStudents(ctx: DataContext, now: Date = new Date()): Pr
   requireCoordinator(ctx, "reads the Student list");
   const student = alias(appUser, "student");
   const adviser = alias(appUser, "adviser");
-  const rows = await ctx.db
-    .select({
-      thesisId: thesisInstance.id,
-      studentName: student.fullName,
-      email: student.email,
-      isActive: student.isActive,
-      adviserName: adviser.fullName,
-      title: thesisInstance.title,
-      degreeLevel: thesisInstance.degreeLevel,
-      programStartTerm: thesisInstance.programStartTerm,
-      writing1Course: thesisInstance.writing1Course,
-    })
-    .from(thesisInstance)
-    .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
-    .innerJoin(adviser, eq(adviser.id, thesisInstance.adviserUserId))
-    .orderBy(asc(student.fullName));
-  const milestones = await ctx.db
-    .select({
-      id: milestoneInstance.id,
-      thesisId: milestoneInstance.thesisInstanceId,
-      code: milestoneInstance.milestoneCode,
-      status: milestoneInstance.status,
-      targetDate: milestoneInstance.targetDate,
-    })
-    .from(milestoneInstance)
-    .orderBy(asc(milestoneInstance.openedAt));
-  const lockedRows = await ctx.db
-    .select({ thesisId: milestoneInstance.thesisInstanceId })
-    .from(submissionPr)
-    .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
-    .where(isNotNull(submissionPr.lockedAt));
-  const locked = new Set(lockedRows.map((r) => r.thesisId));
+  // Issue #97: two reads that run together. The second one holds the milestones and their manuscript locks.
+  const [rows, milestones] = await Promise.all([
+    ctx.db
+      .select({
+        thesisId: thesisInstance.id,
+        studentName: student.fullName,
+        email: student.email,
+        isActive: student.isActive,
+        adviserName: adviser.fullName,
+        title: thesisInstance.title,
+        degreeLevel: thesisInstance.degreeLevel,
+        programStartTerm: thesisInstance.programStartTerm,
+        writing1Course: thesisInstance.writing1Course,
+      })
+      .from(thesisInstance)
+      .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
+      .innerJoin(adviser, eq(adviser.id, thesisInstance.adviserUserId))
+      .orderBy(asc(student.fullName)),
+    ctx.db
+      .select({
+        id: milestoneInstance.id,
+        thesisId: milestoneInstance.thesisInstanceId,
+        code: milestoneInstance.milestoneCode,
+        status: milestoneInstance.status,
+        targetDate: milestoneInstance.targetDate,
+        lockedAt: submissionPr.lockedAt,
+      })
+      .from(milestoneInstance)
+      .leftJoin(submissionPr, eq(submissionPr.milestoneInstanceId, milestoneInstance.id))
+      .orderBy(asc(milestoneInstance.openedAt)),
+  ]);
+  const locked = new Set(milestones.filter((m) => m.lockedAt !== null).map((m) => m.thesisId));
   const today = pstDate(now);
   return rows.map((r) => ({
     ...r,

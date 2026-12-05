@@ -8,7 +8,7 @@ import { setOutsideAction } from "@/app/_lib/outside-actions";
 import { scanUrlAction } from "@/app/_lib/scan-actions";
 import type { DataContext } from "@/server/data/access";
 import { deliverables, documentHistory, scanInbox } from "@/server/data/documents";
-import { readOutsideStatuses } from "@/server/data/outside";
+import { listOutsideStatuses } from "@/server/data/outside";
 import { listStudents, type StudentRow } from "@/server/data/students";
 import type { MilestoneCode } from "@/server/domain/milestone";
 import { pageContext } from "../_lib/action";
@@ -19,14 +19,17 @@ import { DocumentsView } from "./view";
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 // One row for each Student: their newest milestone, and Ethics from the Proposal milestone.
-async function outsideRow(ctx: DataContext, s: StudentRow): Promise<OutsideRow[]> {
-  const latest = s.milestones.at(-1);
-  if (!latest) return [];
-  const proposal = s.milestones.find((m) => m.code === "proposal") ?? latest;
-  const current = await readOutsideStatuses(ctx, latest.id);
-  const first = proposal.id === latest.id ? current : await readOutsideStatuses(ctx, proposal.id);
-  const code = latest.code as MilestoneCode;
-  return [{ milestoneId: latest.id, student: s.studentName, milestone: MILESTONE_LABEL[code], cells: outsideCells(code, first, current) }];
+// Issue #97: one read for all Students, not 3 to 6 reads for each one.
+async function outsideRows(ctx: DataContext, students: StudentRow[]): Promise<OutsideRow[]> {
+  const picked = students.flatMap((s) => {
+    const latest = s.milestones.at(-1);
+    return latest ? [{ s, latest, proposal: s.milestones.find((m) => m.code === "proposal") ?? latest }] : [];
+  });
+  const statuses = await listOutsideStatuses(ctx, [...new Set(picked.flatMap((p) => [p.latest.id, p.proposal.id]))]);
+  return picked.map(({ s, latest, proposal }) => {
+    const code = latest.code as MilestoneCode;
+    return { milestoneId: latest.id, student: s.studentName, milestone: MILESTONE_LABEL[code], cells: outsideCells(code, statuses.get(proposal.id)!, statuses.get(latest.id)!) };
+  });
 }
 
 // One read for each record, for the one chosen Student (FR-DOC-11).
@@ -61,7 +64,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/doc
   const thesis = one(sp.thesis);
   const chosen = students.find((s) => s.thesisId === thesis);
   const [outside, history] = await Promise.all([
-    Promise.all(students.map((s) => outsideRow(ctx, s))),
+    outsideRows(ctx, students),
     chosen ? historyOf(ctx, chosen) : null,
   ]);
   const now = new Date();
@@ -72,7 +75,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/doc
       scans={scans.map((r) => toScan(r, now))}
       selected={one(sp.scan)}
       first={scans.find((r) => r.thesisId === thesis)?.documentId ?? null}
-      outside={outside.flat()}
+      outside={outside}
       students={students.map((s) => ({ thesisId: s.thesisId, name: s.studentName }))}
       history={history}
       onReview={reviewDocumentAction}

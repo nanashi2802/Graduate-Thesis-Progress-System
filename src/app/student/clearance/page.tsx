@@ -1,11 +1,11 @@
 // `/student/clearance` (S6) (R7a.10): the exit checklist of the Final milestone (FR-CLR-01, FR-CLR-02, FR-CLR-04).
 // Reads: `clearanceView` (with D-2: the
 // evidence state and the Return reason) and `studentTracker` (existing) for the identity line and the outside values.
+import { loadStudentTracker } from "@/app/_lib/dashboards";
 import { getRoleState } from "@/server/auth/session";
 import { clearanceView } from "@/server/data/clearance";
 import { getDb } from "@/server/data/db";
 import { readableMilestones } from "@/server/data/documents";
-import { studentTracker } from "@/server/data/tracker";
 import { ClearanceView, type ClearanceItemView } from "./view";
 
 const OUTSIDE = ["ipmo", "rpo", "copyright"] as const;
@@ -16,7 +16,7 @@ export default async function Page() {
   const ctx = { db: getDb(), actor: state.actor };
   const final = (await readableMilestones(ctx)).find((m) => m.code === "final");
   const view = final ? await clearanceView(ctx, final.id) : null;
-  const t = await studentTracker(ctx);
+  const t = await loadStudentTracker(ctx.db, ctx.actor);
 
   const items: ClearanceItemView[] = (view?.rows ?? []).map((r) => {
     const outside = (OUTSIDE as readonly string[]).includes(r.kind) && t ? (r.kind as (typeof OUTSIDE)[number]) : null;

@@ -184,6 +184,14 @@ describe("listEmailProblems (issue #91, FR-NTF-07, NFR-01)", () => {
     expect((await listEmailProblems(as(seed.coordinator))).has(seed.student.id)).toBe(true);
   });
 
+  // Issue #97: the top bar reads one row, also for the Coordinator.
+  it("gives the Coordinator their own row only when the top bar asks for it", async () => {
+    await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
+    await log(seed.coordinator.id, "failed", "2027-01-01T00:00:00Z");
+    expect([...(await listEmailProblems(as(seed.coordinator), { ownOnly: true })).keys()]).toEqual([seed.coordinator.id]);
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(2);
+  });
+
   it("gives a user their own row only", async () => {
     await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
     await log(seed.adviser.id, "failed", "2027-01-01T00:00:00Z");

@@ -10,8 +10,8 @@ import { residency, type Residency } from "@/server/domain/residency";
 import { nextAction, type NextAction } from "@/server/domain/next-action";
 import { pstDate } from "@/server/notify/time";
 import { requireActive, AccessDeniedError, type DataContext } from "./access";
-import { printedCopyStatus } from "./defense";
-import { loadMilestoneContext, loadMilestoneFacts } from "./milestone-facts";
+import { printedCopiesDueDate } from "./defense";
+import { gate1bCompletedDate, loadMilestoneContext } from "./milestone-facts";
 import { currentOutsideStatuses, type OutsideStatuses } from "./outside";
 import { requireThesisRead } from "./scope";
 import { titleLocked } from "./students";
@@ -22,6 +22,7 @@ import {
   defenseAttempt,
   documentRecord,
   milestoneInstance,
+  templateVersion,
   thesisInstance,
 } from "./schema";
 
@@ -53,21 +54,24 @@ type Db = DataContext["db"];
 
 // The readiness checklist (FR-DOC-08), the same list as the date confirmation. Call only after an access check.
 async function loadChecklist(db: Db, milestoneId: string, code: MilestoneCode, committeeId: string | null) {
-  // D-25: an optional copy never counts in the checklist (FR-DOC-12).
-  const docs = await db
-    .select()
-    .from(documentRecord)
-    .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), eq(documentRecord.optional, false)));
+  // Issue #97: the three reads run together.
+  const [docs, seatNdas, outside] = await Promise.all([
+    // D-25: an optional copy never counts in the checklist (FR-DOC-12).
+    db
+      .select()
+      .from(documentRecord)
+      .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), eq(documentRecord.optional, false))),
+    committeeId
+      ? db
+          .select({ ndaDocumentId: committeeMember.ndaDocumentId })
+          .from(committeeMember)
+          .where(and(eq(committeeMember.committeeId, committeeId), ne(committeeMember.status, "declined")))
+      : [],
+    currentOutsideStatuses(db, milestoneId),
+  ]);
   const documents: Record<string, DocumentState | undefined> = {};
   for (const d of docs) documents[formKey(d.formCode)] = d.state as DocumentState;
-  const seatNdas = committeeId
-    ? await db
-        .select({ ndaDocumentId: committeeMember.ndaDocumentId })
-        .from(committeeMember)
-        .where(and(eq(committeeMember.committeeId, committeeId), ne(committeeMember.status, "declined")))
-    : [];
   const ndas = seatNdas.map((s) => (docs.find((d) => d.id === s.ndaDocumentId)?.state ?? "not_started") as DocumentState);
-  const outside = await currentOutsideStatuses(db, milestoneId);
   const checklist = complianceChecklist(code, {
     documents,
     ndas,
@@ -104,35 +108,39 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
   const mctx = await loadMilestoneContext(ctx.db, current.id);
   if (!mctx) return null;
   const code = current.milestoneCode;
-  const facts = await loadMilestoneFacts(ctx.db, mctx, now);
-  const [adviser] = await ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, thesis.adviserUserId));
-
-  // Appointed committee or Final Panel members (names only).
-  const appointed = await ctx.db
-    .select({ name: appUser.fullName })
-    .from(committeeMember)
-    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
-    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
-    .where(and(eq(committee.thesisInstanceId, thesis.id), eq(committeeMember.status, "accepted")))
-    .orderBy(asc(appUser.fullName));
-
-  const { checklist, outside } = await loadChecklist(ctx.db, current.id, code, mctx.committeeId);
-
-  // The defense card shows after the date is confirmed (FR-DEF-03): the latest attempt with a start time.
-  const [scheduled] = await ctx.db
-    .select()
-    .from(defenseAttempt)
-    .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held"])))
-    .orderBy(desc(defenseAttempt.attemptNo))
-    .limit(1);
+  // Issue #97: these reads do not depend on each other, so they run together. Only the two milestone facts that S1
+  // shows are read, not every fact.
+  const [[version], gate1bCompletedOn, [adviser], appointed, { checklist, outside }, [scheduled], locked] = await Promise.all([
+    ctx.db.select().from(templateVersion).where(eq(templateVersion.id, current.templateVersionId)),
+    gate1bCompletedDate(ctx.db, mctx),
+    ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, thesis.adviserUserId)),
+    // Appointed committee or Final Panel members (names only).
+    ctx.db
+      .select({ name: appUser.fullName })
+      .from(committeeMember)
+      .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+      .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
+      .where(and(eq(committee.thesisInstanceId, thesis.id), eq(committeeMember.status, "accepted")))
+      .orderBy(asc(appUser.fullName)),
+    loadChecklist(ctx.db, current.id, code, mctx.committeeId),
+    // The defense card shows after the date is confirmed (FR-DEF-03): the latest attempt with a start time.
+    ctx.db
+      .select()
+      .from(defenseAttempt)
+      .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held"])))
+      .orderBy(desc(defenseAttempt.attemptNo))
+      .limit(1),
+    titleLocked(ctx.db, thesis.id),
+  ]);
+  const minNoticeDays = version?.minNoticeDays ?? 7;
   const defenseDate = scheduled?.scheduledStartAt ? pstDate(scheduled.scheduledStartAt) : null;
   // The due date follows the template value (BR-09, FR-DEF-04), the same as the Coordinator screen.
-  const printedCopiesDue = scheduled ? (await printedCopyStatus(ctx, scheduled.id, now)).dueDate : null;
+  const printedCopiesDue = scheduled?.scheduledStartAt ? printedCopiesDueDate(scheduled.scheduledStartAt, version?.printedCopiesDueDays) : null;
 
   return {
     identity: {
       title: thesis.title,
-      titleEditable: !(await titleLocked(ctx.db, thesis.id)),
+      titleEditable: !locked,
       degreeLevel: thesis.degreeLevel,
       adviserName: adviser?.name ?? "",
       committeeNames: appointed.map((a) => a.name),
@@ -141,7 +149,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     current: { milestoneId: current.id, code, status: current.status },
     next: nextAction(code, current.status, {
       returnReason: current.returnReason,
-      minNoticeDays: facts.minNoticeDays,
+      minNoticeDays,
       defenseDate,
       dataGatheringApproved: current.dataGatheringApprovedAt !== null,
     }),
@@ -150,7 +158,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     defense: defenseDate && printedCopiesDue ? { attemptId: scheduled!.id, date: defenseDate, roomOrLink: scheduled!.roomOrLink, printedCopiesDue } : null,
     residency: residency(thesis.degreeLevel, thesis.programStartTerm, pstDate(now)),
     keyDates: {
-      earliestDefenseDate: facts.gate1bCompletedOn ? addDays(facts.gate1bCompletedOn, facts.minNoticeDays) : null,
+      earliestDefenseDate: gate1bCompletedOn ? addDays(gate1bCompletedOn, minNoticeDays) : null,
       printedCopiesDue,
       targetDate: current.targetDate,
     },

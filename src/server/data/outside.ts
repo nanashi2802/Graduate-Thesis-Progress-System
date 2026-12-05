@@ -1,6 +1,6 @@
 // Outside statuses: the Coordinator records each change (FR-WFL-10, BR-14, INV-27, AD-A-017). Server only.
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
@@ -17,13 +17,8 @@ export type OutsideStatuses = {
 
 const START: OutsideStatuses = { ethics: "NOT_SUBMITTED", ipmo: "NOT_SUBMITTED", rpo: "NOT_SUBMITTED", copyright: "NOT_APPLIED" };
 
-// The current status of each kind: the latest event (ERD §4.2). Call only after an access check.
-export async function currentOutsideStatuses(db: Db, milestoneId: string): Promise<OutsideStatuses> {
-  const events = await db
-    .select({ kind: outsideStatusEvent.kind, value: outsideStatusEvent.value })
-    .from(outsideStatusEvent)
-    .where(eq(outsideStatusEvent.milestoneInstanceId, milestoneId))
-    .orderBy(desc(outsideStatusEvent.id));
+// The current status of each kind: the latest event (ERD §4.2). The events must be newest first.
+function latestOf(events: readonly { kind: string; value: string }[]): OutsideStatuses {
   const out: Record<string, string> = { ...START };
   const seen = new Set<string>();
   for (const e of events) {
@@ -32,6 +27,30 @@ export async function currentOutsideStatuses(db: Db, milestoneId: string): Promi
     out[e.kind] = e.value;
   }
   return out as OutsideStatuses;
+}
+
+// Call only after an access check.
+export async function currentOutsideStatuses(db: Db, milestoneId: string): Promise<OutsideStatuses> {
+  return latestOf(
+    await db
+      .select({ kind: outsideStatusEvent.kind, value: outsideStatusEvent.value })
+      .from(outsideStatusEvent)
+      .where(eq(outsideStatusEvent.milestoneInstanceId, milestoneId))
+      .orderBy(desc(outsideStatusEvent.id)),
+  );
+}
+
+// C4 "Outside offices": every Student's milestones in one query (issue #97). The Coordinator reads all rows (ERD §8).
+export async function listOutsideStatuses(ctx: DataContext, milestoneIds: readonly string[]): Promise<Map<string, OutsideStatuses>> {
+  requireCoordinator(ctx, "reads the outside statuses of all Students");
+  const events = milestoneIds.length
+    ? await ctx.db
+        .select({ milestoneId: outsideStatusEvent.milestoneInstanceId, kind: outsideStatusEvent.kind, value: outsideStatusEvent.value })
+        .from(outsideStatusEvent)
+        .where(inArray(outsideStatusEvent.milestoneInstanceId, [...milestoneIds]))
+        .orderBy(desc(outsideStatusEvent.id))
+    : [];
+  return new Map(milestoneIds.map((id) => [id, latestOf(events.filter((e) => e.milestoneId === id))]));
 }
 
 // Every role with access to the thesis sees the statuses (BR-14: the Coordinator sets them).

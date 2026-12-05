@@ -15,7 +15,7 @@ import {
   rubricTotal,
   type Tdw10Section,
 } from "@/server/domain/evaluation";
-import { addDays, type Verdict } from "@/server/domain/milestone";
+import { addDays, type Verdict, type PstDate } from "@/server/domain/milestone";
 import { appLink } from "@/server/notify/link";
 import { pstDate } from "@/server/notify/time";
 import { uploadProblem } from "@/server/files/rules";
@@ -450,11 +450,16 @@ export type PrintedCopyStatus = {
   late: boolean;
 };
 
+/** The day the printed copies are due: the template's days before the defense (BR-09, FR-DEF-04). */
+export function printedCopiesDueDate(startsAt: Date, daysBefore: number | undefined): PstDate {
+  return addDays(pstDate(startsAt), -(daysBefore ?? 7));
+}
+
 export async function printedCopyStatus(ctx: DataContext, attemptId: string, now: Date = new Date()): Promise<PrintedCopyStatus> {
   const { attempt, mctx } = await loadAttempt(ctx, attemptId);
   const [v] = await ctx.db.select().from(templateVersion).where(eq(templateVersion.id, mctx.milestone.templateVersionId));
   const [receipt] = await ctx.db.select().from(printedCopyReceipt).where(eq(printedCopyReceipt.defenseAttemptId, attemptId));
-  const dueDate = attempt.scheduledStartAt ? addDays(pstDate(attempt.scheduledStartAt), -(v?.printedCopiesDueDays ?? 7)) : null;
+  const dueDate = attempt.scheduledStartAt ? printedCopiesDueDate(attempt.scheduledStartAt, v?.printedCopiesDueDays) : null;
   const doctoral = mctx.degreeLevel === "doctoral";
   const receivedOn = receipt ? pstDate(receipt.receivedAt) : null;
   return {

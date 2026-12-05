@@ -2,6 +2,7 @@
 // the notification center. Wrap it inside `RoleGate`, so only the right role gets here. Server only.
 // The sidebar facts come from data functions that exist and check access (approved at UX-P-02):
 // Student studentTracker + submissionFor, Adviser adviserDashboard, Panel Member panelDashboard. Coordinator: none.
+import { loadAdviserDashboard, loadPanelDashboard, loadStudentTracker, loadSubmission } from "@/app/_lib/dashboards";
 import "server-only";
 import { cache, Suspense, type ReactNode } from "react";
 import { endSession } from "@/app/(auth)/login/actions";
@@ -16,12 +17,9 @@ import { NO_FACTS, navFor, type NavFacts } from "@/components/patterns/sidebar/n
 import { getSessionState } from "@/server/auth/session";
 import type { DataContext } from "@/server/data/access";
 import { getDb } from "@/server/data/db";
-import { submissionFor } from "@/server/data/manuscript";
 import { listEmailProblems, listMyNotifications, unreadCount } from "@/server/data/notifications";
 import { listMyPreferences } from "@/server/data/preferences";
-import { adviserDashboard, panelDashboard } from "@/server/data/queues";
 import type { UserRole } from "@/server/data/schema";
-import { studentTracker } from "@/server/data/tracker";
 import { getUser } from "@/server/data/users";
 
 const LABEL: Record<UserRole, string> = ROLE_LABEL;
@@ -30,12 +28,12 @@ const LABEL: Record<UserRole, string> = ROLE_LABEL;
 async function factsFor(role: UserRole, ctx: DataContext): Promise<NavFacts> {
   try {
     if (role === "student") {
-      const t = await studentTracker(ctx);
-      const prId = t ? await submissionFor(ctx, t.current.milestoneId).then((s) => s.pr.id, () => null) : null;
+      const t = await loadStudentTracker(ctx.db, ctx.actor);
+      const prId = t ? await loadSubmission(ctx.db, ctx.actor, t.current.milestoneId).then((s) => s.pr.id, () => null) : null;
       return studentNavFacts(t, prId);
     }
-    if (role === "adviser") return adviserNavFacts(await adviserDashboard(ctx));
-    if (role === "panel_member") return panelNavFacts(await panelDashboard(ctx));
+    if (role === "adviser") return adviserNavFacts(await loadAdviserDashboard(ctx.db, ctx.actor));
+    if (role === "panel_member") return panelNavFacts(await loadPanelDashboard(ctx.db, ctx.actor));
   } catch {
     return NO_FACTS;
   }
@@ -63,7 +61,7 @@ async function TopBarWithData({ label }: { label: string }) {
     listMyNotifications(ctx, { limit: 10 }),
     unreadCount(ctx),
     listMyPreferences(ctx),
-    listEmailProblems(ctx),
+    listEmailProblems(ctx, { ownOnly: true }),
   ]);
   const failed = emailProblems.get(state.actor.userId);
   return (

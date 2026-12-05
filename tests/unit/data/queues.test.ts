@@ -41,12 +41,55 @@ async function seat(userId: string, designation: "none" | "lead_panel_member" | 
   return m!;
 }
 
+let queries = 0;
+
 beforeEach(async () => {
-  ({ db } = await makeTestDb());
+  ({ db } = await makeTestDb(() => queries++));
   seed = await seedMilestone1(db);
 });
 
 describe("adviserDashboard (A1)", () => {
+  // Issue #97: the number of database trips must not grow with the number of advisees.
+  it("reads the same number of times for one advisee and for three (NFR-04)", async () => {
+    await readyCommit();
+    await setStatus("COMMITTEE_APPOINTED");
+    const count = async () => {
+      queries = 0;
+      await adviserDashboard(adviser());
+      return queries;
+    };
+    const one = await count();
+    for (const n of [2, 3]) {
+      const student = await makeUser(db, "student");
+      const [thesis] = await db
+        .insert(s.thesisInstance)
+        .values({ studentUserId: student.id, adviserUserId: seed.adviser.id, degreeLevel: "masters", programStartTerm: "2025-1", writing1Course: "RSH_641", createdByUserId: seed.coordinator.id })
+        .returning();
+      const [milestone] = await db
+        .insert(s.milestoneInstance)
+        .values({ thesisInstanceId: thesis!.id, templateVersionId: seed.versions.proposal.id, milestoneCode: "proposal", status: "COMMITTEE_APPOINTED" })
+        .returning();
+      const [pr] = await db.insert(s.submissionPr).values({ milestoneInstanceId: milestone!.id }).returning();
+      const [c] = await db
+        .insert(s.manuscriptCommit)
+        .values({ submissionPrId: pr!.id, ordinal: 1, fileKey: `test/queues/${n}.pdf`, sha256: "a".repeat(64), sizeBytes: 1024, uploadedByUserId: student.id })
+        .returning();
+      await db.update(s.submissionPr).set({ readyCommitId: c!.id }).where(eq(s.submissionPr.id, pr!.id));
+    }
+    expect(await count()).toBe(one);
+    expect((await adviserDashboard(adviser())).queue.filter((q) => q.kind === "gate_1b")).toHaveLength(3);
+  });
+
+  // A Return starts a new round (AD-A-018): an endorsement from before it no longer counts.
+  it("queues Gate 1b again after a Return", async () => {
+    const { commitId } = await readyCommit();
+    await setStatus("COMMITTEE_APPOINTED");
+    const base = { milestoneInstanceId: seed.milestone.id, gate: "gate_1b" as const, actorUserId: seed.adviser.id, actorRole: "adviser" as const, commitId };
+    await db.insert(s.gateAction).values({ ...base, result: "endorsed" });
+    await db.insert(s.gateAction).values({ ...base, result: "returned", reason: "Fix chapter 3." });
+    expect((await adviserDashboard(adviser())).queue.some((q) => q.kind === "gate_1b")).toBe(true);
+  });
+
   it("lists the advisee roster, and a Ready commit with the TDW 03 upload as the queue", async () => {
     await setStatus("READY");
     const d = await adviserDashboard(adviser());
@@ -126,7 +169,7 @@ describe("adviserDashboard (A1)", () => {
   it("shows only the Adviser's own advisees, and refuses other roles (NFR-01)", async () => {
     const [other] = await db.insert(s.appUser).values({ email: "adv2@example.test", fullName: "Other Adviser", role: "adviser", authUserId: "adv2-auth" }).returning();
     await setStatus("READY");
-    expect(await adviserDashboard({ db, actor: actorOf(other!) })).toEqual({ queue: [], advisees: [], adviseeLimitFlag: false });
+    expect(await adviserDashboard({ db, actor: actorOf(other!) })).toEqual({ queue: [], advisees: [], adviseeLimitFlag: false, bookings: [] });
     for (const u of [seed.student, seed.coordinator, seed.panel[0]!]) {
       await expect(adviserDashboard({ db, actor: actorOf(u) })).rejects.toBeInstanceOf(AccessDeniedError);
     }
