@@ -49,6 +49,8 @@
   --color-divider-strong: var(--divider-strong);
   --color-progress: var(--progress);
   --color-wordmark: var(--wordmark);
+  --color-footnote-ground: var(--footnote-ground); --color-footnote-mid: var(--footnote-mid); --color-footnote-fg: var(--footnote-fg);
+  --color-footnote-line: var(--footnote-line);     --color-footnote-node: var(--footnote-node);
 }
 
 /* Light theme: §12.2 semantic tokens, §12.3 status tokens, §12.4 pattern tokens.
@@ -123,10 +125,24 @@
 
   /* The backdrop of dialogs and side sheets (decision R3-g option A, proposed at UX-P-03). */
   --scrim: rgb(15 23 42 / 0.45);
+  /* LOGIN footnote band (R7d, spec §5.1b): a maroon wash with the triangle lattice. */
+  --footnote-ground: var(--color-maroon-100);
+  --footnote-mid: var(--color-maroon-50);
+  --footnote-fg: var(--color-maroon-700);
+  --footnote-line: rgb(128 0 0 / 0.12);
+  --footnote-node: rgb(202 146 16 / 0.55);
+  /* LOGIN photo side (R7d, spec §5.1a): a soft shade behind white text on the clear photo. The same in both themes. */
+  --photo-shade: rgb(0 0 0 / 0.6);
+  --photo-text-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 12px rgb(0 0 0 / 0.35);
 }
 
 /* Dark theme (UX-D-01): built from the brand colors ("White on Ink", "Golden Yellow on Ink"). Approved in UX-P-01. */
 .dark {
+  --footnote-ground: var(--color-maroon-900);
+  --footnote-mid: rgb(60 7 10 / 0.55);
+  --footnote-fg: var(--color-maroon-200);
+  --footnote-line: rgb(217 179 179 / 0.16);
+  --footnote-node: rgb(244 180 26 / 0.45);
   --background: #0F172A;
   --foreground: #F8FAFC;
   --card: #172033;

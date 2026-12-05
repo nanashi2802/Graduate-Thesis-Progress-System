@@ -7,6 +7,7 @@
 - **Slot list:** a `declined` state for a request in S4 "My requests" (R7a-f A) (§7.4).
 - **Loading:** a `--skeleton` color in light and dark, a deeper pulse, and a visible caption with a spinner on each page preset. New Student presets (feedback pass 1, accepted in pass 2) (§7.4, §12.2, §12.5).
 - **PDF viewer:** one scroll region with every page; Page Up, Page Down, Home and End move one page; no Previous and Next buttons; the scroll passes to the page at the first and the last page (feedback passes 1 and 2) (§7.4).
+- **Landing page and wordmark (23 Nov 2026, branch `feat/landing-page`):** the owner approved the product name ThesIsko as the wordmark (§1.3) and the public landing page at `/` (§5.7). The landing page is light only, also under the dark theme (§5.7).
 
 v0.8, 26 Nov 2026 (decisions in `docs/ui-ux-audit/DESIGN_DECISIONS.md`, approved in UX-P-05):
 - **Workspace:** a split view at laptop (feed 400 px); below 1024 px a "Threads" tab with the count (R5-a A). Nothing in the workspace is sticky or fixed. The S2 upload is a plain region at the foot of the Manuscript column (R5-b A, adapted by the owner) (§5.6, §7.4).
@@ -71,7 +72,7 @@ v0.2, 24 Nov 2026:
 
 v0.2 is in `docs/stale/DESIGN_v0.2.md`. v0.1 is in `docs/stale/DESIGN_v0.1.md`.
 **Change path (UX-D-02):** a change to a rule in this file needs a preview, the owner's approval and a record in `docs/ui-ux-audit/DESIGN_DECISIONS.md`. Then it goes into a new version of this file.
-**Scope:** The visual and interaction design of the web app (31 routes) and the system emails. One spec for each screen is in `design/screens/<ID>.md`. This file holds the principles, the tokens, the patterns and the rules that all screens share.
+**Scope:** The visual and interaction design of the web app (32 routes) and the system emails. One spec for each screen is in `design/screens/<ID>.md`. This file holds the principles, the tokens, the patterns and the rules that all screens share.
 **Not a source:** The Google Stitch screens in `design/stitch/` are a prototype only. This file does not derive from them.
 **Fixed input from the owner:** Use the brand colors (PUP Maroon and Golden Yellow). Do not use the PUP logo or seal (intellectual property constraint, F1). The ThesIsko mark is allowed.
 **Sources:** the ThesIsko brand guide (`docs/reference/brand/ThesIsko-Design-Principles-Brand-Guidelines.docx` v1.0) and its reconciliation (`docs/reference/brand/THESISKO_BRAND_GUIDELINE_RECONCILIATION.md`) for identity, Unified Thesis Process v1.2, Functional Requirements v1.2, `spec/SITEMAP.md`, `GLOSSARY.md`, the change proposals in `spec/proposals/2026-11-24-design-session-changes.md`.
@@ -114,6 +115,16 @@ Each kind of screen borrows from one proven public system. The reference sets th
 | Forms, validation messages and confirm dialogs | Stripe | Label above the field, helper text under it, the error under the field, short confirm dialogs (UX-D-03) |
 | Empty and first-day states | Vercel Geist | Empty states that teach the next step |
 | Review checklist | ui-ux-pro-max skill (`.claude/skills/ui-ux-pro-max/`) | "Accessible and ethical, minimalism and Swiss" checks. We do not use its palette, fonts or layout patterns. |
+
+### 1.3 Wordmark
+
+| Item | Rule |
+| :---- | :---- |
+| Name | **ThesIsko**: Thesis + Isko (from *Iskolar ng Bayan*, the name PUP students use for themselves) |
+| Set | Poppins (`font-serif`, the title face, §4), weight 600. "Thes" is ink and "Isko" is PUP Maroon (`maroon-600`). On a dark ground, "Thes" is white and "Isko" is `#a80000` (the button maroon hue, a little brighter for thin letters on a dark photo; owner feedback, 24 Nov 2026). (Owner reference, 23 Nov 2026.) |
+| Descriptor | "PUP CpE Thesis Progress System" in Inter, uppercase by CSS, small, `neutral-600` |
+| Component | `src/app/_components/landing/wordmark.tsx` |
+| Not allowed | The PUP logo or seal, or a star or other shape from them, next to the wordmark (F1). The official ThesIsko mark is allowed (§7.4 `brand-mark`). |
 
 ---
 
@@ -380,6 +391,27 @@ Use a 4 px base. Tokens: `4, 8, 12, 16, 24, 32, 48, 64`. Each step is at least 2
 | laptop | ≥ 1024 | Full shell. Split workspace: the viewer and a 400 px thread feed. Nothing in the workspace is sticky. |
 
 ---
+
+### 5.7 Landing page (`/`)
+
+The landing page follows the owner's reference design (23 Nov 2026). It is bright and product-led: the student dashboard floats over a campus photo, and each section shows the product at work. It uses the app's fonts and status tones, so the page and the portals read as one product. Landing styles live only in `src/app/landing.css` under `.landing`.
+
+| Part | Rule |
+| :---- | :---- |
+| Visitors | Account holders only. Every call to action is **Sign in** (`/login`). No sign-up, "Get Started" or demo link. |
+| Copy | Describes the product for people. No rules, file names or form numbers. No result claims that no data supports. |
+| Ground and color | White ground, ink `#1E1617`. Maroon for actions and the emphasized words ("path.", "Versioned Journey."). Gold for the hero note card, the latest-version dot and the result quote. Milestone states use the app tones (done green, pending amber, neutral). |
+| Theme | Light only. The landing root has the `light` class and `color-scheme: light`, so a dark theme does not change it (UX-D-01). `tests/e2e/home.spec.ts` checks it. |
+| Type | Inter for headings (600, tight tracking) and body. Poppins for the wordmark (§1.3). Source Serif 4 only for the italic quote "Where is my thesis?" (loads on `/` only). Small uppercase eyebrows above section titles are part of the owner's reference. |
+| Header | Wordmark, section links (Home, About, Features, For Users, as in-page anchors from `md`), maroon Sign in pill. |
+| Hero | Dark hero (owner feedback, 23 Nov 2026): the campus drone shot fills the hero, cropped to show the whole Main Building (the new tower under construction stays out of frame), under a neutral dark scrim with no color tint (`.landing-hero-scrim`, about 0.85 alpha behind the text, lighter on the right). Hero and header text are white; "thesis." and "path." are a bright landing red (`--landing-red`, #F2564D, about 5:1 on the dark photo; landing only, not a status color); the eyebrow and "Isko" are gold-300. Eyebrow, h1 "Your thesis. / One clear path.", one paragraph, Sign in. Right: the compact thesis journey card (`HeroJourney`): on load its track fills from the Proposal to clearance and each milestone checks off, then it slides from the middle of the hero to the right while the hero text builds (`--hb-intro`). The gold "One status. One version. One next action." note. A wave closes the hero. |
+| Sections | The Thesis Journey (four milestones and five inner steps on a dotted grid). Built for Everyone Involved (four role pills that switch one tile: avatar, one line, and what ThesIsko does for that role; `role-switcher.tsx`, WAI-ARIA tabs with arrow keys). More Than a Folder (version list and a pinned comment thread, `VersionsMockup`). The result band (dark photo slot, quote, Sign in, a glass list of what the product gives). Dark footer. |
+| Product windows | Built in code (`src/app/_components/landing/mockups.tsx`) with sample content, labeled "Illustrative". No compare or diff view (deferred, AGENTS.md §9). |
+| Photos | Two drone photos of the PUP Mabini Campus by Patrick Roque (Wikimedia Commons, CC BY-SA 4.0): `public/landing/pup-main-building.jpg` (hero, cropped from the back drone shot) and `pup-campus-skyline.jpg` (result band). The credit with links stays in the footer, as the license requires. Each file carries its origin in a JPEG comment. No photo may show the PUP seal or logo (F1). |
+| Avatars | `chibi-rig.tsx`: animated chibi characters drawn as layered SVG in the style of the owner's character sheet (23 Nov 2026): dark outlines (`#3B2B2B`), cel shading, clumped hair, large anime eyes with two highlights. Student: fluffy black hair, navy hoodie, white tee, backpack straps, tablet, white sneakers. Adviser: long hair with side bangs, round glasses, navy blazer, ID lanyard, papers. Panel Member: tousled hair, rectangular glasses, dark suit, blue shirt, belt, pen and folder. Coordinator: long center-parted hair, lilac blazer, clipboard. Motion follows the Rive state-machine pattern (inputs `lookX`, `lookY`, `pose`, `expression`), rendered with CSS (`.rig*` in `landing.css`): breathing, blinking, head and eyes follow the cursor, the prop lifts when the role is picked, a wave and speech bubble on click. Nothing moves under `prefers-reduced-motion`. A designer-made Rive file with the same inputs can replace the SVG later. The pills use a still, head-only version. |
+| Elevation | Floating windows: a hairline ring plus two soft maroon-tinted shadows (`.landing-window`). |
+| Motion | The hero window rises in (900 ms). The wordmark draws as a stroke, then fills (`stroke-wordmark.tsx`). A dashed-outline sweep moves between "thesis" and "path" in the hero title (`tech-title.tsx`). Blocks rise in on scroll; rows (journey milestones and steps, feature cards, result list) come in one item after another (`.landing-stagger`, CSS scroll timelines, no script). The four feature cards have a solid border and a fixed-height stage. Each stage plays a short scene of its feature only on hover (`.fb-*` in `landing.css`); at rest it shows the final frame. The Thesis Journey section (taller, 12rem padding on wide screens) has a React Bits Aero Shards background (`journey-shards.tsx`, vgpu 0.3.1, WebGPU only): clear glass shards with a light red tint (shard #F1D3D6, accent #E26674), 1000 shards, default spread, no markers, no pulse on click and no hold to gather, in the default diagonal ribbons, with the starts of the three nearest ribbons spread further apart: the middle, the bottom and the top of the left edge. Without WebGPU, a faint red radial tint (`.landing-shards-bg`) shows alone. The roles section has a triangle-lattice backdrop with a gold ring and a maroon square that drift slowly; the avatar stage is a ruled manuscript page with a gold floor light. A fixed blur band covers the bottom 7rem of the screen (`gradual-blur.tsx`, React Bits GradualBlur as published), so blocks rise out of focus and sharpen (blur to 0, scale to 1) as they scroll in; the band fades out at the end of the page. After React Bits Tech Text, Stroke Text, Animated Content and Gradual Blur, rebuilt without `gsap`. Nothing moves under `prefers-reduced-motion`. Buttons press to `scale(0.96)`. |
+| Checks | No horizontal scroll at 360 px. Every Sign in link goes to `/login` (`tests/e2e/home.spec.ts`). |
 
 ## 6. Shape, depth, motion and icons
 

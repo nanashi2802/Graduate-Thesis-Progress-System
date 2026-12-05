@@ -4,7 +4,7 @@
 // Student studentTracker + submissionFor, Adviser adviserDashboard, Panel Member panelDashboard. Coordinator: none.
 import "server-only";
 import { cache, Suspense, type ReactNode } from "react";
-import { signOut } from "@/app/(auth)/login/actions";
+import { endSession } from "@/app/(auth)/login/actions";
 import { ROLE_LABEL, ShellTopBarFallback, SidebarFallback } from "@/app/_components/shell-fallback";
 import { ShellTopBar } from "@/app/_components/shell-top-bar";
 import { markAllReadAction, markReadAction, openNotificationAction, savePreferencesAction } from "@/app/_lib/notification-actions";
@@ -75,7 +75,7 @@ async function TopBarWithData({ label }: { label: string }) {
       unread={unread}
       preferences={preferences}
       emailProblem={user && failed ? { email: user.email, ...failed } : null}
-      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, openNotification: openNotificationAction, savePreferences: savePreferencesAction, signOut }}
+      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, openNotification: openNotificationAction, savePreferences: savePreferencesAction, signOut: endSession }}
     />
   );
 }

@@ -30,5 +30,11 @@ tests/e2e/.auth/
 __pycache__/
 *.pyc
 
+# Avatar work files (design/avatars/BRIEF.md §7)
+design/avatars/work/
+
 # Screenshots of the UI/UX retrofit (docs/ui-ux-audit/)
 ui-shots/
+
+# Local design review output (impeccable skill)
+.impeccable/

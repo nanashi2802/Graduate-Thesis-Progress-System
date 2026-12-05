@@ -7,10 +7,12 @@ import type { ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { IdentityLine } from "@/components/patterns/identity-line";
+import { InfoPopover } from "@/components/patterns/info-popover";
 import { formLabel, type DocumentState } from "@/components/patterns/status";
 import { Tabs } from "@/components/patterns/tabs";
 import { TaskList, type TaskGroup, type TaskItem } from "@/components/patterns/task-list";
 import { buttonVariants } from "@/components/ui/button";
+import { documentGuide } from "@/lib/document-guide";
 import { docAnchor } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +67,36 @@ function Download({ row }: { row: DocRow }) {
   );
 }
 
+// The "i" button next to a document name: what the document is and how to process it (FR-DOC-01).
+export function DocumentInfo({ formCode, label }: { formCode: string; label: string }) {
+  const guide = documentGuide(formCode);
+  if (!guide) return null;
+  return (
+    <InfoPopover label={`About ${formLabel(formCode)}, ${label}`} title={label}>
+      <p className="font-mono text-[0.8rem] text-muted-foreground">
+        {formLabel(formCode)} · Uploads the scan: {guide.uploads}
+      </p>
+      <p className="text-foreground">{guide.what}</p>
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">How to process it</p>
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-foreground marker:text-muted-foreground">
+          {guide.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </div>
+      {guide.note ? <p className="rounded-control bg-muted px-3 py-2 text-muted-foreground">{guide.note}</p> : null}
+    </InfoPopover>
+  );
+}
+
+const withInfo = (formCode: string, label: string, text: ReactNode = label) => (
+  <span className="inline-flex items-center gap-1">
+    {text}
+    <DocumentInfo formCode={formCode} label={label} />
+  </span>
+);
+
 function reasonOf(row: DocRow): TaskItem["reason"] {
   if (row.state === "returned" && row.returnReason) return { text: row.returnReason, kind: "returned" };
   if (row.upload.kind === "other") return { text: `The ${row.upload.who} uploads this form.`, kind: "note" };
@@ -79,10 +111,12 @@ function currentItem(row: DocRow, renderUpload: DocumentsViewProps["renderUpload
     id: row.id,
     stamp: { kind: "document", form: row.formCode, state: row.state },
     // The anchor lets S6 "Upload evidence" open this page at this row (UX-P-07a owner question).
-    label: (
+    label: withInfo(
+      row.formCode,
+      row.label,
       <span id={docAnchor(row.formCode)} className="scroll-mt-24">
         {row.label}
-      </span>
+      </span>,
     ),
     reason: reasonOf(row),
     actions: (
@@ -124,7 +158,7 @@ export function DocumentsView(props: DocumentsViewProps) {
       items: props.advising.map((c) => ({
         id: c.formCode,
         stamp: { kind: "document", form: c.formCode, state: c.state },
-        label: c.label,
+        label: withInfo(c.formCode, c.label),
         actions:
           c.state === "not_started" || OPEN.includes(c.state) ? (
             props.renderUpload(c, "copy")
