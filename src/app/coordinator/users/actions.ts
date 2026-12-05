@@ -39,19 +39,21 @@ export async function updateUserAction(_prev: FormState, form: FormData): Promis
   return done(
     await runAction(async (ctx) => {
       const email = text(form, "email").toLowerCase();
+      const userId = text(form, "userId");
       // Only a changed address is checked, so an old address never blocks a name or role change.
-      const changed = email !== (await getUser(ctx, text(form, "userId")))?.email;
+      const changed = email !== (await getUser(ctx, userId))?.email;
       if (changed) {
         await requireAccountRights(ctx); // Issue 7: a name or role change needs no Neon Auth call.
         await requireLiveDomain(email);
       }
       const user = await updateUser(
         ctx,
-        text(form, "userId"),
+        userId,
         { fullName: text(form, "fullName"), email, role: text(form, "role") as UserRole },
         neonMoveAuthEmail,
       );
-      if (!changed || !user.authUserId) return "Saved.";
+      // The Coordinator keeps their own password, so their own change sends no link.
+      if (!changed || !user.authUserId || userId === ctx.actor.userId) return "Saved.";
       try {
         await neonSendSetLink(user.email);
       } catch {

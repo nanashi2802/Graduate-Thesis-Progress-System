@@ -131,6 +131,12 @@ describe("updateUserAction after an email change (issue #91, FR-ACC-08, BR-18)",
     });
   });
 
+  // The confirm dialog tells the Coordinator "Your password stays the same", so no password link goes out.
+  it("sends no link when the Coordinator changes their own email", async () => {
+    await expect(updateUserAction({}, form({ userId: "c", email: "new@example.org" }))).resolves.toEqual({ ok: "Saved." });
+    expect(mocks.sendLink).not.toHaveBeenCalled();
+  });
+
   it("sends no link when the email did not change", async () => {
     await updateUserAction({}, form({ userId: "u", email: "old@example.org", fullName: "B" }));
     expect(mocks.sendLink).not.toHaveBeenCalled();
