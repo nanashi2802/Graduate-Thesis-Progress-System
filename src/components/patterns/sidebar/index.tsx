@@ -13,6 +13,7 @@ import { Popover } from "@base-ui/react/popover";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 import { Glyph } from "@/components/patterns/glyphs";
 import { cn } from "@/lib/utils";
 import { isActive, staysOnCurrentPage, type NavItem } from "./nav";
@@ -60,6 +61,10 @@ function LockedItem({ item }: { item: NavItem }) {
           if (e.currentTarget.matches(":focus-visible")) setOpen(true);
         }}
         onBlur={() => setOpen(false)}
+        // R8.9: close before Tab moves focus, or the open popup's focus guards take the Tab and focus lands on <body>.
+        onKeyDown={(e) => {
+          if (e.key === "Tab") flushSync(() => setOpen(false));
+        }}
         render={<span tabIndex={0} aria-disabled="true" aria-describedby={id} data-locked="true" className={LOCKED_ROW} />}
       >
         <Glyph name={item.glyph} size={20} />

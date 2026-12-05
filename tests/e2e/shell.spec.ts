@@ -102,6 +102,25 @@ test.describe("shell", () => {
     await expect(hint).toHaveText(reason);
   });
 
+  // R8.9 keyboard pass (WCAG 2.4.3, 2.4.7): Tab from a locked item with its reason open moves to the next item, never
+  // to the page body (the popover's focus guards took one Tab before the fix).
+  test("Tab from a locked item with its reason open goes to the next item", async ({ page }) => {
+    await page.goto("/student/dashboard");
+    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
+    const items = nav.locator('a, [data-locked="true"]');
+    const locked = nav.locator('[data-locked="true"]').first();
+    await expect(locked).toBeVisible();
+    const all = await items.evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+    const at = all.indexOf((await locked.textContent()) ?? "");
+    await page.keyboard.press("Tab"); // skip link
+    while (!(await locked.evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
+    await expect(page.locator('[data-slot="locked-hint"]')).toHaveCount(1);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+    if (at + 1 < all.length) await expect(items.nth(at + 1)).toBeFocused();
+    await expect(page.locator('[data-slot="locked-hint"]')).toHaveCount(0);
+  });
+
   // R7a.11 step 2 (issue #90, UX-D-17): a plain click on the current page starts no server render.
   test("a click on the current page starts no navigation; Ctrl and middle click still open it", async ({ page, context }) => {
     await page.goto("/student/dashboard");
