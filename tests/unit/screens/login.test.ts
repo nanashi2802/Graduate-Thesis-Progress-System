@@ -38,6 +38,14 @@ describe("LOGIN view (R7d.6)", () => {
     expect(LOGIN_TEXT.note).toBe("Accounts are made by the CpE Thesis Coordinator.");
   });
 
+  it("has the photo brand side as decoration only, and the footnote band with the photo credit (spec §5.1)", () => {
+    for (const html of [login(), reset("t")]) {
+      expect(html).toMatch(/data-slot="auth-brand"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-slot="auth-brand"/);
+      expect(html).toContain("pup-main-building-vivid.jpg");
+      expect(html).toContain("CC BY-SA 4.0");
+    }
+  });
+
   it("uses the shared fields: each label names its control, and the controls are the shared class (UX-013)", () => {
     const html = login();
     expect(html).toMatch(/<label for="login-email"[^>]*>Email address<\/label>/);

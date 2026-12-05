@@ -18,13 +18,20 @@ type Action = (form: FormData) => Promise<{ ok?: true; error?: string }>;
 type Mode = "in_person" | "online";
 
 export const S4_TEXT = {
-  noBooking: "No consultation booked. Pick one of your Adviser's open slots.",
-  noSlots: "Your Adviser has no open slots yet.",
-  noOpenSlots: "No open slots now. Your Adviser's new slots appear here.",
+  noBooking: { title: "No consultation booked.", body: "Pick one of your Adviser's open slots." },
+  noSlots: { title: "Your Adviser has no open slots yet.", body: "New slots appear here when your Adviser publishes them." },
+  noOpenSlots: { title: "No open slots now.", body: "Your Adviser's new slots appear here." },
   noRequests: { title: "No requests yet.", body: "A request appears here after you request a slot." },
   noLog: { title: "The log is empty.", body: "After a consultation, your Adviser adds it. Then you add the topic." },
   noEarliest: "The earliest date is not known yet. Ask the Coordinator.",
   noWindows: "No common free time yet. Your committee publishes its availability.",
+  hint: {
+    nextBooking: "Your next confirmed consultation with your Adviser.",
+    openSlots: "Request a slot. Your Adviser confirms or declines it.",
+    requests: "Each slot you requested, with its status.",
+    log: "Each consultation your Adviser records (TDW 03). Your Adviser signs the printed form.",
+    defense: "Pick a date after Gate 1b. The Coordinator confirms it.",
+  },
 } as const;
 
 export type ScheduleViewProps = {
@@ -62,17 +69,21 @@ export type ScheduleViewProps = {
 const MODE = { in_person: "In person", online: "Online" } as const;
 const LINK = "text-link underline-offset-4 hover:underline";
 
-function Region({ title, children }: { title: string; children: React.ReactNode }) {
+// A divider between regions (not above the first one), and one hint line under the title.
+function Region({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+    <section aria-label={title} className="flex flex-col gap-4 border-t border-border pt-6 first:border-t-0 first:pt-0">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        {hint ? <p className="max-w-[72ch] text-sm text-muted-foreground">{hint}</p> : null}
+      </div>
       {children}
     </section>
   );
 }
 
 function NextBooking({ b }: { b: ScheduleViewProps["nextBooking"] }) {
-  if (!b) return <p className="text-base text-muted-foreground">{S4_TEXT.noBooking}</p>;
+  if (!b) return <EmptyState framed glyph="schedule" title={S4_TEXT.noBooking.title} body={S4_TEXT.noBooking.body} />;
   return (
     <div className="flex max-w-[640px] flex-col gap-1 rounded-card border border-border bg-card p-6 text-sm">
       <p className="font-mono text-[0.85rem] font-medium text-foreground">{formatPhtRange(b.startsAt, b.endsAt)}</p>
@@ -99,25 +110,25 @@ export function ScheduleView(props: ScheduleViewProps) {
 
   const consultations = (
     <>
-      <Region title="Next booking">
+      <Region title="Next booking" hint={S4_TEXT.hint.nextBooking}>
         <NextBooking b={props.nextBooking} />
       </Region>
-      <Region title="Open slots">
+      <Region title="Open slots" hint={S4_TEXT.hint.openSlots}>
         <SlotList
           label="Open slots"
           slots={props.slots.map((s) => ({ ...s, status: "available" as const }))}
-          empty={<p className="text-base text-muted-foreground">{props.adviserHasSlots ? S4_TEXT.noOpenSlots : S4_TEXT.noSlots}</p>}
+          empty={<EmptyState framed glyph="availability" {...(props.adviserHasSlots ? S4_TEXT.noOpenSlots : S4_TEXT.noSlots)} />}
           action={(s) => <RequestSlot action={props.onRequest.bind(null, s.id)} threads={props.threads} when={formatPhtRange(s.startsAt, s.endsAt)} />}
         />
       </Region>
-      <Region title="My requests">
-        <SlotList label="My requests" slots={props.requests} empty={<EmptyState title={S4_TEXT.noRequests.title} body={S4_TEXT.noRequests.body} />} />
+      <Region title="My requests" hint={S4_TEXT.hint.requests}>
+        <SlotList label="My requests" slots={props.requests} empty={<EmptyState framed glyph="todo" title={S4_TEXT.noRequests.title} body={S4_TEXT.noRequests.body} />} />
       </Region>
-      <Region title="Consultation log">
+      <Region title="Consultation log" hint={S4_TEXT.hint.log}>
         <ConsultationLog
           caption="Consultation log (TDW 03)"
           rows={props.log.map((e) => ({ id: e.id, heldAt: e.heldAt, place: e.place, topics: e.topic, confirmed: e.confirmed }))}
-          empty={<EmptyState title={S4_TEXT.noLog.title} body={S4_TEXT.noLog.body} />}
+          empty={<EmptyState glyph="process" title={S4_TEXT.noLog.title} body={S4_TEXT.noLog.body} />}
         />
         {toConfirm.length > 0 ? (
           <div className="flex flex-col gap-4">
@@ -146,7 +157,7 @@ export function ScheduleView(props: ScheduleViewProps) {
           {defense.proposed.confirmed ? <span className="basis-full text-foreground">{defense.proposed.confirmed}</span> : null}
         </div>
       ) : null}
-      <Region title="Propose your defense date">
+      <Region title="Propose your defense date" hint={S4_TEXT.hint.defense}>
         {defense.block === null ? (
           <>
             <p className="max-w-[72ch] text-sm text-muted-foreground">The date must be at least 7 days after Gate 1b. Pick a day in a period when every member is free.</p>

@@ -102,4 +102,12 @@ describe("S3 history from documentHistory (D-3)", () => {
     expect(html({ ...base, history: [] })).toContain(S3_TEXT.noHistory.title);
     expect(html(base)).not.toContain('role="tab"');
   });
+  it("gives each document with a guide an info button named after it (FR-DOC-01)", () => {
+    const out = html({ ...base, advising: [{ formCode: "TDW_02", label: "Advising Contract", state: "not_started" }] });
+    expect(out).toContain('aria-label="About TDW 07, Request for Proposal Defense"');
+    expect(out).toContain('aria-label="About TDW 08, Proposal Defense Evaluation"');
+    expect(out).toContain('aria-label="About TDW 02, Advising Contract"');
+    // A code with no guide shows no button.
+    expect(html({ ...base, rows: [row({ formCode: "MINUTES", label: "Minutes" })] })).not.toContain('aria-label="About');
+  });
 });

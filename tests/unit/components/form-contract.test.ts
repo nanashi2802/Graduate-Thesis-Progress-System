@@ -27,6 +27,13 @@ describe("coordinator form parts (R3.10)", () => {
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>[\s\S]*Save[\s\S]*Saving…/);
   });
 
+  it("inline: the button takes its own grid cell and the message slot a full row under the fields (C9 Users)", () => {
+    const html = renderToStaticMarkup(createElement(CoordinatorForm, { action: async () => ({}), submit: "Save", inline: true, className: "grid sm:grid-cols-[1fr_auto]" }));
+    expect(html).toContain('<div class="contents"><button type="submit"');
+    expect(html).toMatch(/ self-end"><span class="grid">/);
+    expect(html).toMatch(/<div class="col-span-full"><div[^>]*data-slot="form-feedback"/);
+  });
+
   it("ResultSlot shows an error with role=alert and a result with role=status", () => {
     const err = renderToStaticMarkup(createElement(ResultSlot, { state: { error: "The member declined." } }));
     expect(err).toMatch(/role="alert"/);

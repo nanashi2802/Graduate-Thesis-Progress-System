@@ -4,6 +4,7 @@
 // brand surface (DESIGN.md G4): the masthead rule and the full brand mark. The actions come in as props, so the lab
 // shows the same view with mock actions. Each sign-in error and each reset result shows in one way: the form's
 // FormFeedback slot (issue #88: an error from the address shows there too). No self sign-up (FR-ACC-04).
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BrandMark } from "@/components/patterns/brand-mark";
@@ -20,6 +21,8 @@ export type AuthFormState = { error?: string; message?: string };
 export type AuthAction = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
 
 export const LOGIN_TEXT = {
+  headline: "One clear path, from proposal to clearance.",
+  paragraph: "Students, Advisers, Panel Members and the Coordinator see the same status, the same version and the next step.",
   note: "Accounts are made by the CpE Thesis Coordinator.",
   noToken: "This reset link is not valid. Ask for a new one on the sign-in page.",
   passwordHint: "Use at least 8 characters.",
@@ -38,28 +41,99 @@ const feedback = (state: AuthFormState, pending: boolean): FormFeedbackState =>
         ? { status: "done", message: state.message }
         : { status: "idle" };
 
-/** The public frame: the 3 px maroon masthead rule, the theme switch (UX-D-01), one 400 px column, and the note. */
+/**
+ * The public frame (spec §5.1, option B): the clear campus photo on the brand side (decoration only, aria-hidden, no
+ * PUP logo or seal, F1), and the form side with the 3 px masthead rule, the theme switch (UX-D-01) and the footnote band.
+ */
 function AuthFrame({ title, children, className, embedded }: { title: string; children: ReactNode } & Frame) {
   // The lab shows the frame inside its own <main>, so it uses a <div> there.
   const Main = embedded ? "div" : "main";
   return (
-    <div className={cn("flex min-h-svh flex-col bg-background text-foreground", className)}>
-      <div aria-hidden="true" className="h-[3px] bg-primary" />
-      <div className="flex justify-end px-4 pt-4 sm:px-6">
-        <ThemeToggle compact />
-      </div>
-      <Main id={embedded ? undefined : "main"} className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 sm:items-center sm:pt-0">
-        <div className="flex w-full max-w-[400px] flex-col gap-6">
+    <div className={cn("grid min-h-svh grid-rows-[auto_1fr] bg-background text-foreground md:grid-cols-[2fr_3fr] md:grid-rows-1 lg:grid-cols-2", className)}>
+      <div data-slot="auth-brand" aria-hidden="true" className="relative h-40 overflow-hidden md:h-auto">
+        <Image src={PHOTO_SRC} alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-[58%_50%]" />
+        <div className="absolute inset-0 flex flex-col justify-end p-5 md:justify-between md:p-10">
           {/* UX-D-11 item 6: the full mark (the text treatment until the artwork arrives). */}
-          <BrandMark variant="full" descriptor />
-          <div className="flex flex-col gap-6 rounded-card border border-border bg-card p-6 sm:p-8">
+          <Shade className="self-start">
+            <BrandMark variant="full" descriptor className="*:text-white!" />
+          </Shade>
+          <Shade className="hidden max-w-md text-white lg:block">
+            <div className="h-1 w-12 rounded-full bg-gold-500" />
+            <p className="mt-5 font-serif text-[38px] leading-[1.15] font-semibold">{LOGIN_TEXT.headline}</p>
+            <p className="mt-4 text-base leading-6">{LOGIN_TEXT.paragraph}</p>
+          </Shade>
+        </div>
+      </div>
+      <div className="relative flex flex-col">
+        <div aria-hidden="true" className="h-[3px] bg-primary" />
+        <div className="absolute top-4 right-4 sm:right-6">
+          <ThemeToggle compact />
+        </div>
+        <Main id={embedded ? undefined : "main"} className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
+          <div className="flex w-full max-w-[400px] flex-col gap-6">
             <h1 className="font-serif text-[28px] leading-9 font-semibold">{title}</h1>
             {children}
           </div>
-          <p className="text-center text-sm text-muted-foreground">{LOGIN_TEXT.note}</p>
-        </div>
-      </Main>
+        </Main>
+        <FootnoteBand />
+      </div>
     </div>
+  );
+}
+
+export const PHOTO_SRC = "/login/pup-main-building-vivid.jpg";
+
+/** A soft, blurred shade behind one text block on the photo, so each letter gets 4.5:1 (spec §5.1a). The photo keeps no overlay. */
+function Shade({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "relative isolate [text-shadow:var(--photo-text-shadow)] before:absolute before:-inset-12 before:-z-10 before:rounded-[64px] before:bg-(--photo-shade) before:blur-[24px]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+const footLink = "underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** The note and the photo credit on a maroon wash with the landing page's triangle lattice (spec §5.1b). */
+function FootnoteBand() {
+  const pattern = useId();
+  return (
+    <footer className="relative overflow-hidden bg-linear-to-b from-transparent via-footnote-mid to-footnote-ground px-4 pt-16 pb-6 sm:px-8">
+      <svg aria-hidden="true" className="absolute inset-0 size-full [mask-image:linear-gradient(to_top,black,transparent)]">
+        <defs>
+          <pattern id={pattern} width="40" height="69.28" patternUnits="userSpaceOnUse">
+            <path d="M0 0H40M0 34.64H40M0 0L40 69.28M40 0L0 69.28" fill="none" stroke="var(--footnote-line)" strokeWidth="1" />
+            <g fill="var(--footnote-node)">
+              <circle cx="0" cy="0" r="1.5" />
+              <circle cx="40" cy="0" r="1.5" />
+              <circle cx="20" cy="34.64" r="1.5" />
+              <circle cx="0" cy="69.28" r="1.5" />
+              <circle cx="40" cy="69.28" r="1.5" />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${pattern})`} />
+      </svg>
+      <div className="relative mx-auto max-w-[400px] text-footnote-fg">
+        <p className="text-[13px] leading-5 font-medium">{LOGIN_TEXT.note}</p>
+        <p className="mt-1 text-xs leading-5">
+          Photo:{" "}
+          <a className={footLink} href="https://commons.wikimedia.org/wiki/File:PUP_Mabini_Campus,_NLEX_Connector,_Teresa_drone_(Santa_Mesa,_Manila;_01-05-2026).jpg">
+            PUP Mabini Campus
+          </a>{" "}
+          by Patrick Roque,{" "}
+          <a className={footLink} href="https://creativecommons.org/licenses/by-sa/4.0/">
+            CC BY-SA 4.0
+          </a>
+          , via Wikimedia Commons. Cropped and colour-edited.
+        </p>
+      </div>
+    </footer>
   );
 }
 
