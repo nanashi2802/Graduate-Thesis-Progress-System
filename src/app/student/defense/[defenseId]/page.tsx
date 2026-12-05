@@ -30,11 +30,15 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
     if (e instanceof InputProblem) return <EmptyState title="This defense was not found." body="Open it from your dashboard." />;
     throw e;
   }
-  const attempts = await listAttempts(ctx, page.milestone.id);
+  // Issue #97: these reads run together after `defensePage` passed. Each one keeps its own access check, and
+  // `listRevisionItems` gives a Student no item before the results are visible (FR-DEF-11, NFR-01).
+  const [attempts, items, t] = await Promise.all([
+    listAttempts(ctx, page.milestone.id),
+    listRevisionItems(ctx, defenseId),
+    loadStudentTracker(ctx.db, ctx.actor),
+  ]);
   const current = attempts.find((a) => a.attempt.id === defenseId);
   const visible = current?.resultsVisible ?? false;
-  const items = visible ? await listRevisionItems(ctx, defenseId) : [];
-  const t = await loadStudentTracker(ctx.db, ctx.actor);
   const when = current?.attempt.scheduledStartAt ?? null;
 
   return (
