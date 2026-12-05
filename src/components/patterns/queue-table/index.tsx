@@ -10,6 +10,7 @@
 // Phone (decision R3-b): A stacked rows of label and value pairs (default); B a framed region that scrolls.
 import { Tooltip } from "@base-ui/react/tooltip";
 import Link from "next/link";
+import { PendingMark } from "@/components/patterns/loading/pending-mark";
 import { useCallback, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { Glyph, type GlyphName } from "@/components/patterns/glyphs";
@@ -143,8 +144,9 @@ function ActionCell({ a, look, density }: { a: RowAction; look: "button" | "link
       : cn(buttonVariants({ variant: a.primary ? "default" : "outline", size: "sm" }), "h-(--row-action-h) w-(--row-action-w) justify-center");
   if (a.href) {
     return (
-      <Link href={a.href as never} className={cls}>
+      <Link href={a.href as never} className={cn("relative", cls)}>
         {a.label}
+        <PendingMark className="top-1/2 left-1 -translate-y-1/2" />
       </Link>
     );
   }

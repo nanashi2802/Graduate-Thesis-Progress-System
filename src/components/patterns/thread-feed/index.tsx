@@ -11,6 +11,7 @@
 import { Reveal } from "@/components/patterns/reveal";
 import { useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { PendingMark } from "@/components/patterns/loading/pending-mark";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
@@ -97,8 +98,9 @@ function PageRef({ t, pageHref }: { t: FeedThread; pageHref?: ThreadFeedProps["p
   if (t.page === null) return null;
   const label = `Show page ${t.page} of v${t.commitOrdinal}`;
   return (
-    <Link href={pageHref ? pageHref(t.page, t.commitOrdinal) : `?commit=${t.commitOrdinal}&page=${t.page}`} aria-label={label} className={LINK}>
+    <Link href={pageHref ? pageHref(t.page, t.commitOrdinal) : `?commit=${t.commitOrdinal}&page=${t.page}`} aria-label={label} className={`relative ${LINK}`}>
       p. {t.page}
+      <PendingMark className="top-1/2 left-full ml-1 -translate-y-1/2" />
     </Link>
   );
 }
