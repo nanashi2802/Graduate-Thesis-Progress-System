@@ -8,7 +8,7 @@ import { listActiveUsers } from "@/server/data/users";
 import type { MilestoneCode } from "@/server/domain/milestone";
 import { pageContext } from "../_lib/action";
 import { studentFilter } from "../_lib/student-filters";
-import { createStudentAction } from "./actions";
+import { correctTitleAction, createStudentAction } from "./actions";
 import { StudentsView } from "./view";
 
 export default async function Page({ searchParams }: PageProps<"/coordinator/students">) {
@@ -21,6 +21,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/stu
       filter={studentFilter(sp)}
       advisers={advisers.map((a) => ({ id: a.id, fullName: a.fullName }))}
       onCreate={createStudentAction}
+      onTitle={correctTitleAction}
       blockedReason={rights.canManage ? undefined : rights.reason}
       students={students.map((s) => {
         const current = s.milestones.at(-1);
@@ -31,6 +32,8 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/stu
           isActive: s.isActive,
           degreeLevel: s.degreeLevel,
           adviser: s.adviserName,
+          title: s.title,
+          titleLocked: s.titleLocked,
           milestone: current ? { id: current.id, code: current.code as MilestoneCode, status: current.status } : null,
           residency: s.residency,
         };

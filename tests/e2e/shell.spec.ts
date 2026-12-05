@@ -1,3 +1,4 @@
+import { neon } from "@neondatabase/serverless";
 import { expect, test, type Page } from "@playwright/test";
 import { AUTH_FILE } from "./roles";
 
@@ -229,4 +230,40 @@ test.describe("shell, Coordinator", () => {
 test.describe("shell, Panel Member", () => {
   test.use({ storageState: AUTH_FILE("panel") });
   test("shows the destination skeleton before the server answers, for each sidebar item", ({ page }) => skeletonForEachItem(page, "panel"));
+});
+
+// Issue #95 (FR-NTF-01, UX-011, UX-D-16): "Mark read" shows its pending state at the click, on the production build.
+test.describe("shell, notification sheet", () => {
+  test.use({ storageState: AUTH_FILE("panel") });
+
+  test("Mark read and Mark all read show Marking… until the server answers", async ({ page }) => {
+    // Two unread rows for the fake Panel Member of `pnpm db:seed-dev`. The test removes them.
+    const sql = neon(process.env.DATABASE_URL!);
+    const rows = await sql`insert into app.notification (recipient_user_id, event_code)
+      select a.id, 'B3' from app.app_user a join neon_auth."user" u on u.id::text = a.auth_user_id cross join generate_series(1, 2)
+      where u.email = 'panel@example.test' returning id`;
+    try {
+      expect(rows).toHaveLength(2);
+      await page.goto("/panel/dashboard");
+      // Hold each server action, so the pending state stays long enough to read.
+      await page.route("**/*", async (route) => {
+        if (route.request().headers()["next-action"]) await new Promise((r) => setTimeout(r, 2000));
+        await route.continue();
+      });
+      await page.getByRole("button", { name: /^Notifications,/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Notifications" });
+      const unread = sheet.getByText("Unread.");
+      const marking = sheet.getByRole("button", { name: "Marking…" });
+      await expect(unread.first()).toBeAttached();
+      const before = await unread.count();
+      await sheet.getByRole("button", { name: "Mark read", exact: true }).first().click();
+      await expect(marking).toBeVisible({ timeout: 1500 });
+      await expect(unread).toHaveCount(before - 1);
+      await sheet.getByRole("button", { name: "Mark all read" }).click();
+      await expect(marking).toBeVisible({ timeout: 1500 });
+      await expect(unread).toHaveCount(0);
+    } finally {
+      await sql`delete from app.notification where id = any(${rows.map((r) => r.id)})`;
+    }
+  });
 });

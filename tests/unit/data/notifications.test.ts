@@ -163,6 +163,27 @@ describe("listEmailProblems (issue #91, FR-NTF-07, NFR-01)", () => {
     expect((await listEmailProblems(as(seed.coordinator))).size).toBe(0);
   });
 
+  // Issue 9 of the #91 follow-up: a later send to any user proves that the email service works again.
+  it("clears a service refusal after a later email to any user", async () => {
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 403");
+    await log(seed.adviser.id, "sent", "2027-01-03T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(0);
+    // The user reads no row of another user, and the result is the same (NFR-01).
+    expect((await listEmailProblems(as(seed.student))).size).toBe(0);
+  });
+
+  it("keeps a service refusal when the only send is earlier", async () => {
+    await log(seed.adviser.id, "sent", "2027-01-01T00:00:00Z");
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 429");
+    expect((await listEmailProblems(as(seed.coordinator))).has(seed.student.id)).toBe(true);
+  });
+
+  it("keeps an address failure after a later email to another user", async () => {
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 422");
+    await log(seed.adviser.id, "sent", "2027-01-03T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).has(seed.student.id)).toBe(true);
+  });
+
   it("gives a user their own row only", async () => {
     await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
     await log(seed.adviser.id, "failed", "2027-01-01T00:00:00Z");

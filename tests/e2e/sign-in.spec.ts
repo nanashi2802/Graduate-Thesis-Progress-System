@@ -41,8 +41,11 @@ test("a Student sees Access Denied on the Coordinator portal", async ({ page }) 
   await signIn(page, "student@example.test");
   await page.waitForURL(/\/student\/dashboard$/);
   await page.goto("/coordinator/dashboard");
-  await expect(page.getByRole("heading", { name: "Access Denied" })).toBeVisible();
-  await expect(page.getByText("This page is for another role.")).toBeVisible();
+  // Issue #94: one page for each refusal. It names no role, and it leads to the user's own pages.
+  await expect(page.getByRole("heading", { name: "You can't open this page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to my dashboard" })).toHaveAttribute("href", "/student/dashboard");
+  await expect(page.getByRole("button", { name: "Sign in with another account" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/another role|Coordinator/);
 });
 
 test("a wrong password does not sign in", async ({ page }) => {

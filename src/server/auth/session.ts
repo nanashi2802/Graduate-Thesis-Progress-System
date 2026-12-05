@@ -38,9 +38,10 @@ export const PORTAL: Record<UserRole, string> = {
   coordinator: "/coordinator/dashboard",
 };
 
-export type RoleCheck = { ok: true; actor: Actor } | { ok: false; reason: string };
+// `home` is the user's own home page, or null for a user with no dashboard (issue #94). A refusal carries no reason.
+export type RoleCheck = { ok: true; actor: Actor } | { ok: false; home: string | null };
 
-// A route is open to its role only. Other users get the reason for the Access Denied banner.
+// A route is open to its role only. Other users get the Access Denied page.
 // A signed-out user goes to /login.
 export async function checkRole(role: UserRole): Promise<RoleCheck> {
   const state = await getSessionState();
@@ -57,15 +58,8 @@ export async function getRoleState(role: UserRole): Promise<SessionState> {
 }
 
 export function roleDecision(state: Exclude<SessionState, { status: "signed_out" }>, role: UserRole): RoleCheck {
-  if (state.status === "no_account") {
-    return { ok: false, reason: "This sign-in has no account. Ask the Coordinator to make your account." };
-  }
-  if (!state.actor.isActive) {
-    return { ok: false, reason: "Your account is deactivated. Ask the Coordinator." };
-  }
-  if (state.actor.role !== role) {
-    return { ok: false, reason: "This page is for another role." };
-  }
+  if (state.status === "no_account" || !state.actor.isActive) return { ok: false, home: null };
+  if (state.actor.role !== role) return { ok: false, home: PORTAL[state.actor.role] };
   return { ok: true, actor: state.actor };
 }
 

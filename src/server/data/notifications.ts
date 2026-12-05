@@ -189,6 +189,12 @@ export async function listEmailProblems(ctx: DataContext): Promise<Map<string, E
       .filter((r) => r.result === "failed")
       .map((r) => [r.userId, { at: r.at, service: SERVICE_REFUSAL.test(r.error ?? "") }] as const),
   );
+  // A refusal by the email service ends when the service sends any later email (#91, issue 9).
+  // The query reads one time only, so it shows no other user's row (NFR-01).
+  if ([...problems.values()].some((p) => p.service)) {
+    const [last] = await ctx.db.select({ at: emailLog.createdAt }).from(emailLog).where(eq(emailLog.result, "sent")).orderBy(desc(emailLog.createdAt)).limit(1);
+    if (last) for (const [userId, p] of problems) if (p.service && last.at > p.at) problems.delete(userId);
+  }
   if (problems.size === 0) return problems;
   const edits = await ctx.db
     .select({ userId: auditRecord.targetId, detail: auditRecord.detail, at: auditRecord.createdAt })
