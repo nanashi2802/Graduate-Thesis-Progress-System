@@ -15,7 +15,7 @@ import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { RULED_HEADING } from "@/components/patterns/task-list";
 import { Tabs } from "@/components/patterns/tabs";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { useSubmit, type Action } from "../_lib/use-submit";
 import { rubricLinesProblem, type RubricLine, type TemplateRow, type TemplateValues } from "./rows";
 

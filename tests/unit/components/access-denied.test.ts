@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ACCESS_DENIED_TEXT, AccessDeniedPage } from "@/components/patterns/access-denied";
+import { ACCESS_DENIED_TEXT, AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 
 const ROLE_WORDS = ["Student", "Adviser", "Panel Member", "Coordinator", "another role", "another thesis"];
 
@@ -51,5 +51,54 @@ describe("AccessDeniedPage (issue #94)", () => {
     const html = render({ homeHref: "/panel/dashboard" });
     expect(html.match(/<h1/g)?.length).toBe(1);
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+});
+
+// R8.6 (R8-c A, BR-18, NFR-01): the same page for a record refusal (the right role, the wrong record). It shows the
+// reason that the caller gives, in place of the generic line, and keeps "Go to my dashboard".
+describe("AccessDeniedPage with a reason (R8.6)", () => {
+  const REASON = "Your account is not linked to this manuscript.";
+
+  it("shows the reason in place of the generic line, with the same title and both actions", () => {
+    const html = render({ homeHref: "/adviser/dashboard", reason: REASON });
+    expect(html).toContain(ACCESS_DENIED_TEXT.title);
+    expect(html).toContain(REASON);
+    expect(html).not.toContain(ACCESS_DENIED_TEXT.body);
+    expect(html).toContain('href="/adviser/dashboard"');
+    expect(html).toContain("Go to my dashboard");
+    expect(html).toContain("Sign in with another account");
+  });
+
+  it("adds no role word of its own: only the reason differs from the generic page", () => {
+    const withReason = render({ homeHref: "/student/dashboard", reason: REASON });
+    for (const word of ROLE_WORDS) expect(withReason).not.toContain(word);
+    const generic = render({ homeHref: "/student/dashboard" });
+    expect(withReason.replace(REASON, "X")).toBe(generic.replace(ACCESS_DENIED_TEXT.body, "X"));
+  });
+
+  it("refuses a blank reason (BR-18)", () => {
+    expect(() => render({ homeHref: "/student/dashboard", reason: "  " })).toThrow(/BR-18/);
+  });
+
+  it("keeps one maroon action and one heading", () => {
+    const html = render({ homeHref: "/panel/dashboard", reason: REASON });
+    expect(html.match(/data-variant="default"/g)).toHaveLength(1);
+    expect(html.match(/<h1/g)).toHaveLength(1);
+  });
+});
+
+// UX-P-08 (5 Dec 2026): the approved record refusal reasons. Each says why and names no role and no owner.
+describe("RECORD_REASON (R8.6, UX-P-08)", () => {
+  it.each(Object.entries(RECORD_REASON))("%s names no role and no owner", (_key, text) => {
+    expect(text.trim()).not.toBe("");
+    for (const word of ROLE_WORDS) expect(text).not.toContain(word);
+  });
+
+  it("keeps the approved words", () => {
+    expect(RECORD_REASON.manuscript).toBe("Your account is not linked to this manuscript.");
+    expect(RECORD_REASON.panelManuscript).toBe("Your account is not linked to this manuscript, or your appointment form and NDA are not verified yet.");
+    expect(RECORD_REASON.defense).toBe("Your account is not linked to this defense.");
+    expect(RECORD_REASON.panelRecord).toBe("Your account is not linked to this record, or your appointment form and NDA are not verified yet.");
+    expect(RECORD_REASON.record).toBe("Your account is not linked to this record.");
   });
 });

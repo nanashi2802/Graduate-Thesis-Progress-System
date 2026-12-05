@@ -1,16 +1,18 @@
 "use client";
 // Source: DESIGN.md §5.1, design/screens/README.md (Sidebars), brand guide (Sample Application: Web), Task R2.1.
 // Every item of the role. The active item has aria-current="page". A locked item is a focusable span with
-// aria-disabled, a lock glyph, and its reason in a hidden text (aria-describedby) and a tooltip (BR-18, G10).
+// aria-disabled, a lock glyph, and its reason in a hidden text (aria-describedby) and a popover (BR-18, G10).
 // Look (decision R2-a): "brand" = card-white sidebar, the active item on a maroon-50 fill with maroon text and a
 // 3 px maroon left marker (option A, recommended). "neutral" = the v0.2 muted sidebar (option B).
 // Brand rule: 20 px glyphs in the navigation, a label with each glyph.
 // R7a.11 (issue #90, UX-D-17): a plain click on the exact current page starts no navigation (no second server
 // render). It still closes the drawer. `next/link` skips a click whose default is prevented.
-import { Tooltip } from "@base-ui/react/tooltip";
+// R8.7 (issue #96, R8-d A, UX-P-08): the reason opens in a Base UI Popover on hover, keyboard focus, click and tap, so
+// a tap on a tablet shows it (BR-18, G10). It replaced the tooltip. Focus stays on the item; Escape closes the popover.
+import { Popover } from "@base-ui/react/popover";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Glyph } from "@/components/patterns/glyphs";
 import { cn } from "@/lib/utils";
 import { isActive, staysOnCurrentPage, type NavItem } from "./nav";
@@ -40,21 +42,25 @@ function Count({ n }: { n: number }) {
   );
 }
 
+const LOCKED_ROW = cn(ROW, "cursor-default border-transparent text-muted-foreground");
+const HINT_POPUP =
+  "max-w-60 rounded-control border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-[var(--shadow-popover)] transition-opacity duration-(--motion-overlay) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none";
+
 function LockedItem({ item }: { item: NavItem }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        openOnHover
         delay={300}
-        render={
-          <span
-            tabIndex={0}
-            aria-disabled="true"
-            aria-describedby={id}
-            data-locked="true"
-            className={cn(ROW, "cursor-default border-transparent text-muted-foreground")}
-          />
-        }
+        nativeButton={false}
+        // Keyboard focus only: a mouse press or a tap also focuses the item, and its click then opens the popover.
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        render={<span tabIndex={0} aria-disabled="true" aria-describedby={id} data-locked="true" className={LOCKED_ROW} />}
       >
         <Glyph name={item.glyph} size={20} />
         <span>{item.label}</span>
@@ -62,23 +68,23 @@ function LockedItem({ item }: { item: NavItem }) {
         <span id={id} className="sr-only">
           {item.lockedReason}
         </span>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Positioner side="right" sideOffset={8} className="z-50">
-          <Tooltip.Popup className="max-w-60 rounded-control border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-[var(--shadow-popover)] transition-opacity duration-(--motion-overlay) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="right" sideOffset={8} collisionPadding={16} className="z-50">
+          {/* The reason is also in the trigger's description, so the popup is hidden from a screen reader (no double read). */}
+          <Popover.Popup data-slot="locked-hint" initialFocus={false} finalFocus={false} aria-hidden="true" className={HINT_POPUP}>
             {item.lockedReason}
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
 export function Sidebar({ items, activeHref, label, look = "brand", onNavigate }: SidebarProps) {
   return (
     <nav aria-label={label} data-look={look} className={cn("flex-1 py-3", look === "neutral" && "bg-muted")}>
-      <Tooltip.Provider>
-        <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col gap-0.5">
           {items.map((item) => {
             if (item.lockedReason || !item.href) {
               return (
@@ -116,7 +122,6 @@ export function Sidebar({ items, activeHref, label, look = "brand", onNavigate }
             );
           })}
         </ul>
-      </Tooltip.Provider>
     </nav>
   );
 }

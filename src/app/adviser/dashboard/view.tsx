@@ -105,7 +105,7 @@ function AdviseeRow({ a }: { a: A1Advisee }) {
   const position = processPosition(a.milestone, a.status);
   const [fact1, fact2] = adviseeFacts(a);
   return (
-    <li className="flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+    <li className="flex flex-col gap-3 py-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
       <div className="flex min-w-0 flex-col gap-4">
         <p className="flex flex-wrap items-center gap-3">
           <span className="text-base font-semibold text-foreground">{a.student}</span>

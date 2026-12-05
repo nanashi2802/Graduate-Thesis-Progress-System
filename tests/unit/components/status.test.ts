@@ -1,11 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { DocumentStamp, MilestoneStatusPill, OutsideChip, StatusPill } from "@/components/patterns/status";
 import {
-  DocumentStamp,
-  MilestoneStatusPill,
-  OutsideChip,
-  StatusPill,
   documentStateView,
   documentHistoryLabel,
   milestoneStatusView,

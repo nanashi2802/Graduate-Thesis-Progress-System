@@ -35,7 +35,7 @@ import {
   UserRound,
   Users,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/patterns/glyphs/lucide";
 import { cn } from "@/lib/utils";
 import { FeatureCards } from "./_components/landing/feature-cards";
 import GradualBlur from "./_components/landing/gradual-blur";

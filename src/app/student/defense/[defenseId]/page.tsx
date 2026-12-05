@@ -2,10 +2,11 @@
 // next steps and the attempt history (FR-DEF-11, FR-DEF-12, BR-11, BR-15).
 // Reads: `defensePage` (with D-1: the member rows for the Student after the verification), `listAttempts`, and the existing
 // `listRevisionItems` and `studentTracker`, each with its own access check. defenseId is the defense attempt id.
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPht } from "@/lib/date";
-import { getRoleState } from "@/server/auth/session";
+import { getRoleState, PORTAL } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
@@ -25,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
   try {
     page = await defensePage(ctx, defenseId);
   } catch (e) {
-    if (e instanceof AccessDeniedError) return <AccessDenied reason="You cannot open this defense. It belongs to another thesis." />;
+    if (e instanceof AccessDeniedError) return <AccessDeniedPage homeHref={PORTAL.student} signOutAction={signOut} reason={RECORD_REASON.defense} />;
     if (e instanceof InputProblem) return <EmptyState title="This defense was not found." body="Open it from your dashboard." />;
     throw e;
   }

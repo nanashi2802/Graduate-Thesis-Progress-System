@@ -155,7 +155,7 @@ export default function PdfViewer({ url, page: target, onRetry, locked, nextStep
         aria-keyshortcuts="PageUp PageDown Home End"
         onKeyDown={onKey}
         onScroll={(e) => setPage(pageInRegion(e.currentTarget, height, GAP, pages))}
-        className="h-[min(80vh,1000px)] min-w-0 overflow-y-auto rounded-control bg-muted p-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={`${failed ? "h-auto" : "h-[min(80vh,1000px)]"} min-w-0 overflow-y-auto rounded-control bg-muted p-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring`}
       >
         <Document file={url} options={options} suspense={false} error={error} loading={<p className="text-sm text-muted-foreground">{pageLabel(1, 0)}</p>} onLoadError={() => setFailed(true)} onLoadSuccess={(pdf) => setPages(pdf.numPages)}>
           <div className="mx-auto flex w-fit min-w-full flex-col items-center" style={{ gap: GAP }}>

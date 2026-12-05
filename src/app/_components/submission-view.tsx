@@ -2,11 +2,12 @@
 // R7d.21 (gate 2 approved 5 Dec 2026). `submissionView` checks the access (BR-08, NFR-01) and gives the
 // identity line and the gate actors (D-14). The manuscript is the locked commit on the existing signed link (FR-SUB-03).
 // It supersedes AD-B-025 for this screen: design/screens/SV.md asks for the viewer.
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { PdfPane } from "@/app/_components/pdf-pane";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { milestoneStatusView } from "@/components/status";
-import { getSessionState } from "@/server/auth/session";
+import { getSessionState, PORTAL } from "@/server/auth/session";
 import { AccessDeniedError, type DataContext } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
@@ -28,7 +29,7 @@ export async function SubmissionViewScreen({ milestoneId }: { milestoneId: strin
     v = await submissionView(ctx, milestoneId);
   } catch (e) {
     if (e instanceof AccessDeniedError)
-      return <AccessDenied reason={role === "panel_member" ? "You cannot open this record. Panel Members need the verified appointment form and their own verified NDA." : "You cannot open this record. It belongs to another thesis."} />;
+      return <AccessDeniedPage homeHref={PORTAL[role]} signOutAction={signOut} reason={role === "panel_member" ? RECORD_REASON.panelRecord : RECORD_REASON.record} />;
     if (e instanceof InputProblem)
       return (
         <div className="mx-auto max-w-[960px]">

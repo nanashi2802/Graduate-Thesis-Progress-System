@@ -327,8 +327,8 @@ The scale has a 16 px base (1 rem) and a ratio of 1.25. Line height is 1.2 for h
 | Region | Rule |
 | :---- | :---- |
 | Masthead rule | A 3 px PUP Maroon line at the top of every page. The only full-width brand color. |
-| Sidebar | 240 px, card-white fill (`--sidebar`) with a hairline right border (R2-a). Each item has a 20 px domain glyph and a label. The active item has a maroon-50 fill (`--sidebar-accent`), maroon text and a 3 px maroon left marker. Items are 44 px high. The sidebar shows **every** item of the role. An item that is not open yet shows a `lock` glyph, and its reason in a tooltip ("Opens at Gate 1b"). Below 1024 px, the sidebar becomes a drawer (Base UI drawer: focus trap, Escape closes it, focus returns to the menu button). Items that need one record (Submission for the Adviser, the Panel Member and the Coordinator; the Coordinator Defense) are not in the sidebar: they open from a record row (R2-b). With many records, Defense Day and Manuscript link the record with the next defense, else the first. "Thesis process" and "Audit" join when their routes exist. |
-| Top bar | The brand mark (`brand-mark`, text treatment until the artwork arrives), the role label, the theme switch, the notification bell (a right side sheet), the user menu (Base UI menu: Email preferences in a side sheet, Sign out). Card fill with a hairline bottom border. A route or command palette comes later; its scope is open (D-08). |
+| Sidebar | 240 px, card-white fill (`--sidebar`) with a hairline right border (R2-a). Each item has a 20 px domain glyph and a label. The active item has a maroon-50 fill (`--sidebar-accent`), maroon text and a 3 px maroon left marker. Items are 44 px high. The sidebar shows **every** item of the role. An item that is not open yet shows a `lock` glyph. Its reason opens in a popover on hover, keyboard focus, click and tap, and says what opens the item ("Opens at Gate 1b. Gate 1b is done when …", R8.7, UX-P-08). Focus stays on the item, and Escape closes the popover; in the drawer, the drawer stays open. Below 1024 px, the sidebar becomes a drawer (Base UI drawer: focus trap, Escape closes it, focus returns to the menu button). Items that need one record (Submission for the Adviser, the Panel Member and the Coordinator; the Coordinator Defense) are not in the sidebar: they open from a record row (R2-b). With many records, Defense Day and Manuscript link the record with the next defense, else the first. "Thesis process" and "Audit" join when their routes exist. |
+| Top bar | The brand mark (`brand-mark`, text treatment until the artwork arrives), the role label, the theme switch, the notification bell (a right side sheet), the user menu (Base UI menu: Email preferences in a side sheet, Sign out). The name truncates at 200 px, and at 128 px below 640 px (UX-042). Card fill with a hairline bottom border. A route or command palette comes later; its scope is open (D-08). |
 | Content | `<main id="main">`, maximum 1280 px wide (R2-c, brand guide Spacing and Layout). Gutters: 24 px from 640 px, 16 px on phone. Reading text keeps a 72ch measure. A skip link ("Skip to content") is the first focusable element. |
 
 ### 5.2 Identity line
@@ -545,6 +545,7 @@ A lint rule can enforce layer 3: no import from `@/components/ui/*` or a library
 | Return composer (inline reason) | `return-composer` | Own | C4, C5, C6, C7 |
 | Dialog (gate, Return, Verify) | `dialog` | Primer dialog, Base UI dialog: `ConfirmDialog` and `confirmCopy`, focus starts on Cancel (R3-e A), the error stays in the dialog | A2, P2, A5, P4, C4 to C7 |
 | Status pill, document stamp, outside chip | `status` | Own | All |
+| Button (the page entry to `ui/button`: the same `Button` and `buttonVariants`, R8-a A) | `button` | shadcn/ui Button on Base UI (§8.3) | All |
 | Disabled action with reason | `blocked-action` | Own (BR-18) | All |
 | Flag line | `flag` | Own (BR-17) | S1, C1, C5, P4 |
 | Empty state | `empty-state` | Vercel Geist | All |
@@ -580,6 +581,8 @@ Four nodes: Proposal, Pre-Final, Final, Clearance. Stage 0 (the advising forms) 
 | Locked | A `--divider-strong` outline circle with a `lock` glyph, and the label in muted text |
 
 The line between nodes is maroon after a completed node and `--divider-strong` after other nodes. No star or other shape from the PUP logo (F1). Source: the brand guide sample (UX-D-08, UX-D-11 item 2).
+
+**Phone (below 640 px, UX-041, R8.8, owner 5 Dec 2026):** only the current node keeps its visible label. The other labels stay for screen readers, and the lines are 16 px. The four nodes then fit a 390 px screen.
 
 ### 8.3 Buttons
 

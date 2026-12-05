@@ -30,7 +30,7 @@ describe("navFor (R2.1)", () => {
   });
 
   it("locks Clearance before Milestone 3 with the SITEMAP reason", () => {
-    expect(item("student", { ...NO_FACTS, milestone: 2 }, "Clearance")).toMatchObject({ href: null, lockedReason: "Opens at Milestone 3." });
+    expect(item("student", { ...NO_FACTS, milestone: 2 }, "Clearance")).toMatchObject({ href: null, lockedReason: LOCKED.clearance });
     expect(item("student", M3, "Clearance")).toMatchObject({ href: "/student/clearance", lockedReason: null });
   });
 
@@ -42,7 +42,7 @@ describe("navFor (R2.1)", () => {
   it("links Defense results only after the sheets are verified", () => {
     expect(item("student", { ...M3, sheetsVerified: false }, "Defense results")).toMatchObject({
       href: null,
-      lockedReason: "Opens when the Coordinator verifies the sheets.",
+      lockedReason: LOCKED.results,
     });
     expect(item("student", M3, "Defense results").href).toBe("/student/defense/d-3");
   });
@@ -55,12 +55,12 @@ describe("navFor (R2.1)", () => {
   it("gives the Adviser the README items; Submission is left out by default (R2-b option A)", () => {
     expect(labels("adviser")).toEqual(["Advisees", "Review queue", "Consultations", "Availability", "Defense Day"]);
     expect(labels("adviser", NO_FACTS, { recordItems: "locked" })).toContain("Submission");
-    expect(navFor("adviser", NO_FACTS, { recordItems: "locked" }).at(-1)).toMatchObject({ href: null, lockedReason: "Open it from a record." });
+    expect(navFor("adviser", NO_FACTS, { recordItems: "locked" }).at(-1)).toMatchObject({ href: null, lockedReason: LOCKED.fromRecord });
   });
 
   it("locks Defense Day until the scheduled start, and shows it open when the start is not known", () => {
     const f = { ...NO_FACTS, defenseId: "d-1" };
-    expect(item("adviser", { ...f, defenseStarted: false }, "Defense Day")).toMatchObject({ href: null, lockedReason: "Opens at the scheduled start." });
+    expect(item("adviser", { ...f, defenseStarted: false }, "Defense Day")).toMatchObject({ href: null, lockedReason: LOCKED.defenseDay });
     expect(item("adviser", { ...f, defenseStarted: true }, "Defense Day").href).toBe("/adviser/defense/d-1");
     expect(item("adviser", { ...f, defenseStarted: null }, "Defense Day").href).toBe("/adviser/defense/d-1");
   });
@@ -70,7 +70,7 @@ describe("navFor (R2.1)", () => {
     const f = { ...NO_FACTS, prId: "pr-1" };
     expect(item("panel_member", { ...f, panelAccess: false }, "Manuscript")).toMatchObject({
       href: null,
-      lockedReason: "Opens when your appointment and NDA are recorded.",
+      lockedReason: LOCKED.panelManuscript,
     });
     expect(item("panel_member", { ...f, panelAccess: true }, "Manuscript").href).toBe("/panel/pr/pr-1");
   });
@@ -109,7 +109,7 @@ describe("Sidebar (R2.1)", () => {
       expect(id).toBeTruthy();
       expect(html).toContain(`id="${id}"`);
     }
-    expect(html).toContain("Opens at Milestone 3.");
+    expect(html).toContain(LOCKED.clearance);
     expect(html).not.toMatch(/<a[^>]*aria-disabled/);
   });
 
@@ -127,6 +127,26 @@ describe("Sidebar (R2.1)", () => {
     expect(html).toMatch(/data-look="brand"/);
     const b = renderToStaticMarkup(createElement(Sidebar, { items: navFor("coordinator", NO_FACTS), activeHref: "/coordinator/dashboard", label: "Coordinator menu", look: "neutral" }));
     expect(b).toMatch(/data-look="neutral"/);
+  });
+});
+
+// R8.7 (issue #96, R8-d A, UX-P-08, BR-18, G10): a locked item opens its reason in a popover on hover, keyboard focus,
+// click and tap. The markup for a screen reader stays: a focusable span with aria-disabled and the reason linked by
+// aria-describedby. The browser behavior (click, tap, Escape, the drawer stays open) is in tests/e2e/shell.spec.ts.
+describe("Sidebar locked popover (R8.7)", () => {
+  const items = navFor("student", { ...NO_FACTS, milestone: 2, milestoneId: "m-2", prId: "pr-2" });
+  const html = renderToStaticMarkup(createElement(Sidebar, { items, activeHref: "/student/pr/pr-2", label: "Student menu" }));
+  const locked = html.match(/<span[^>]*data-locked="true"[^>]*>/g) ?? [];
+
+  it("makes each locked item a popover trigger, so a click or a tap opens the reason", () => {
+    expect(locked).toHaveLength(3);
+    for (const tag of locked) expect(tag).toMatch(/aria-haspopup="dialog"/);
+  });
+
+  it("gives each locked text a second sentence that says what opens the item (UX-P-08)", () => {
+    for (const text of Object.values(LOCKED)) expect(text.split(". ").length).toBe(2);
+    expect(LOCKED.clearance.startsWith("Opens at Milestone 3.")).toBe(true); // SITEMAP §9 first
+    expect(LOCKED.submission.startsWith("Opens at Gate 1b.")).toBe(true);
   });
 });
 

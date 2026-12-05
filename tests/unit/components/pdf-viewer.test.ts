@@ -18,7 +18,7 @@ vi.mock("react-pdf", () => ({
   },
 }));
 
-const { default: PdfViewer } = await import("@/components/pdf-viewer");
+const { default: PdfViewer } = await import("@/components/patterns/pdf-viewer");
 const { PdfLoadError, PdfErrorBoundary, PDF_LOAD_ERROR } = await import("@/components/pdf-load-error");
 
 describe("PdfLoadError", () => {

@@ -23,7 +23,7 @@ import { ReturnComposer, ReturnResult } from "@/components/patterns/return-compo
 import { StatusPill, type OutsideValue } from "@/components/patterns/status";
 import { TaskList, type TaskItem } from "@/components/patterns/task-list";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { outsideStatusView } from "@/components/status/tones";
 import { cn } from "@/lib/utils";
 import type { ScanTarget } from "@/server/data/documents";

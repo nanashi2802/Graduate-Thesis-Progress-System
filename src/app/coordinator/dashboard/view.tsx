@@ -14,7 +14,7 @@ import { KpiStrip, type KpiItem } from "@/components/patterns/kpi-strip";
 import { LATE_POLICIES, isLate, type QueueKind as KpiKind } from "@/components/patterns/kpi-strip/late";
 import { QueueTable, TipText, type QueueColumn, type RowAction, type SortState } from "@/components/patterns/queue-table";
 import { MilestoneStatusPill, formLabel } from "@/components/patterns/status";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/patterns/button";
 import type { MilestoneCode, MilestoneStatus, PstDate } from "@/server/domain/milestone";
 import type { Residency } from "@/server/domain/residency";
 import type { QueueKind } from "@/server/data/overview";

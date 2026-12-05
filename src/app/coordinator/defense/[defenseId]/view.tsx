@@ -23,7 +23,7 @@ import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table"
 import { ReturnComposer } from "@/components/patterns/return-composer";
 import { StatusPill, type DocumentState } from "@/components/patterns/status";
 import { Verdict, VERDICT_LABEL, type VerdictValue } from "@/components/patterns/verdict";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import type { ScanTarget } from "@/server/data/documents";
 import { draftNote, minutesDraft } from "./draft";
 import { SheetUpload, type ConfirmScan, type RequestScan } from "./sheet-upload";

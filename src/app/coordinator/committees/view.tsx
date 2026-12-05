@@ -15,7 +15,7 @@ import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table"
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { StatusPill, type Tone } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { formData, useSubmit, type Action } from "../_lib/use-submit";
 import { activeSeats, needsReplacement, paperText, type CommitteeRow, type PoolMember, type RecordOption, type SeatRow } from "./rows";
 
