@@ -9,14 +9,14 @@ import { C9Demo } from "../../_mock/r7d-demos";
 
 const STATES = ["first-day", "working", "add", "edit", "edit-self"] as const;
 type State = (typeof STATES)[number];
-const ME: C9User = { id: "me", fullName: "Maria Coordinator (mock)", email: "coordinator@example.test", role: "coordinator", isActive: true };
+const ME: C9User = { id: "me", fullName: "Maria Coordinator (mock)", email: "coordinator@example.test", role: "coordinator", isActive: true, hasSignIn: true };
 const USERS: C9User[] = [
   ME,
-  { id: "u1", fullName: "Dr. Rosa Villanueva (mock)", email: "rosa.villanueva@example.test", role: "adviser", isActive: true },
-  { id: "u2", fullName: "Engr. Paolo Cruz (mock)", email: "paolo.cruz@example.test", role: "adviser", isActive: true },
-  { id: "u3", fullName: "Dr. Lea Mercado (mock)", email: "lea.mercado@example.test", role: "panel_member", isActive: true },
-  { id: "u4", fullName: "Engr. Tomas Rivera (mock)", email: "tomas.rivera@example.test", role: "panel_member", isActive: false },
-  { id: "u5", fullName: "Ana Reyes (mock)", email: "ana.reyes@example.test", role: "student", isActive: true },
+  { id: "u1", fullName: "Dr. Rosa Villanueva (mock)", email: "rosa.villanueva@example.test", role: "adviser", isActive: true, hasSignIn: true },
+  { id: "u2", fullName: "Engr. Paolo Cruz (mock)", email: "paolo.cruz@example.test", role: "adviser", isActive: true, hasSignIn: true },
+  { id: "u3", fullName: "Dr. Lea Mercado (mock)", email: "lea.mercado@example.test", role: "panel_member", isActive: true, hasSignIn: true },
+  { id: "u4", fullName: "Engr. Tomas Rivera (mock)", email: "tomas.rivera@example.test", role: "panel_member", isActive: false, hasSignIn: true },
+  { id: "u5", fullName: "Ana Reyes (mock)", email: "ana.reyes@example.test", role: "student", isActive: true, hasSignIn: true },
 ];
 
 export default function Page(props: PageProps<"/lab/screens/C9">) {

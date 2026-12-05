@@ -58,10 +58,14 @@ export function ResetDemo({ token }: { token: string }) {
 }
 
 /** C2 with a mock create action: an email with "taken" answers with the duplicate error, else the account is made. */
-export function C2Demo(props: Omit<ComponentProps<typeof StudentsView>, "onCreate">) {
+export function C2Demo(props: Omit<ComponentProps<typeof StudentsView>, "onCreate" | "onTitle">) {
   return (
     <StudentsView
       {...props}
+      onTitle={async () => {
+        await wait();
+        return { ok: "Title saved." };
+      }}
       onCreate={async (_prev, form) => {
         await wait();
         return String(form.get("email") ?? "").includes("taken") ? { error: "An account with this email address already exists." } : { ok: "made" };

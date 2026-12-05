@@ -27,7 +27,7 @@ for (const role of ROLES) {
     test("sees Access Denied on another portal", async ({ page }) => {
       const other = ROLES.find((r) => r.name !== role.name)!;
       await page.goto(other.home);
-      await expect(page.getByRole("heading", { name: "Access Denied" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "You can't open this page" })).toBeVisible();
     });
 
     // R4.6 (PROCESS, FR-ACC-02): the Thesis process page is for the Student only.
@@ -39,7 +39,7 @@ for (const role of ROLES) {
         const nav = page.getByRole("navigation", { name: "Student menu" });
         await expect(nav.getByRole("link", { name: "Thesis process" })).toHaveAttribute("aria-current", "page");
       } else {
-        await expect(page.getByRole("heading", { name: "Access Denied" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "You can't open this page" })).toBeVisible();
         await expect(page.getByRole("heading", { name: "Thesis process" })).toHaveCount(0);
       }
     });

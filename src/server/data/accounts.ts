@@ -1,8 +1,9 @@
 // Account creation by the Coordinator (FR-ACC-05, BR-03, D-23). Server only.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
+import { InputProblem } from "./coordinator";
 import { appLink } from "@/server/notify/link";
 import { sendEmail } from "@/server/notify/email";
 import { notifyEvent, type EmailPort } from "./notifications";
@@ -54,6 +55,38 @@ export async function createAccount(
   return row!;
 }
 
+// Issue #91, issue 7 (owner decision, 4 Dec 2026, option C): only one Coordinator manages accounts.
+// Neon Auth lets only the role `admin` call admin paths (AD-A-006), and that role also allows delete,
+// impersonate, ban and set-role on the Neon Auth host (FR-ACC-06). So no other Coordinator gets it.
+// This check reads the role, so the screens show the reason before any Neon Auth call (BR-18).
+export type AccountRights = { canManage: true } | { canManage: false; reason: string };
+
+export async function accountRights(ctx: DataContext): Promise<AccountRights> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator manages accounts");
+  let managers: { id: string; full_name: string }[];
+  try {
+    const result = await ctx.db.execute(sql`
+      select au.id, au.full_name from app.app_user au
+      join neon_auth."user" nu on nu.id::text = au.auth_user_id
+      where au.role = 'coordinator' and au.is_active and 'admin' = any(string_to_array(coalesce(nu.role, ''), ','))
+      order by au.created_at`);
+    managers = (result as unknown as { rows: { id: string; full_name: string }[] }).rows;
+  } catch (e) {
+    // Without the role, the action goes on. Neon Auth still refuses a non-admin, and adminStep maps the 403.
+    console.error("The account rights check could not read the Neon Auth role.", e instanceof Error ? e.message : "");
+    return { canManage: true };
+  }
+  if (managers.some((m) => m.id === ctx.actor.userId)) return { canManage: true };
+  const ask = managers.length > 0 ? managers.map((m) => m.full_name).join(" or ") : "the Coordinator who set up the system";
+  return { canManage: false, reason: `Only the account manager can add users or change sign-in addresses. Ask ${ask}.` };
+}
+
+export async function requireAccountRights(ctx: DataContext): Promise<void> {
+  const rights = await accountRights(ctx);
+  if (!rights.canManage) throw new InputProblem(rights.reason);
+}
+
 // The Resend port for E1, when the keys are set. Without keys there is only the in-app row.
 export function accountMailPort(): EmailPort | null {
   const { RESEND_API_KEY, EMAIL_FROM } = process.env;
@@ -75,4 +108,30 @@ export async function afterAccountCreated(ctx: DataContext, userId: string, emai
   } catch {
     console.error("Notice for event E1 failed.");
   }
+}
+
+// Moves the sign-in address of a Neon Auth user. With `revokeAccess`, the old password and
+// sessions end. If a later step fails, it puts `previousEmail` back before it throws.
+// With `sendSetLink`, a password link goes to `email` after the move (a put-back after the
+// password was replaced, issue #91). In the app this is `neonMoveAuthEmail`. Tests pass a fake.
+export type MoveAuthEmail = (input: {
+  authUserId: string;
+  email: string;
+  previousEmail: string;
+  revokeAccess: boolean;
+  sendSetLink?: boolean;
+}) => Promise<void>;
+
+// The Coordinator's messages for a half-finished email change (issue #91, BR-18).
+export const passwordResetNotice = (email: string) =>
+  `The save did not finish, and the address is still ${email}. The old password no longer works, so a password link went to ${email}. If it does not arrive, tell the user to use Forgot password.`;
+export const unfinishedMove = (email: string) => `The sign-in address is now ${email}, but the save did not finish. Save ${email} again.`;
+
+// A Google link belongs to the Google account of the old address, so an email change removes it.
+// The next Google sign-in with the new address links again (D-23). Neon Auth has no admin call
+// for this, so it is a delete in its table (issue #91). The password sign-in stays.
+export async function deleteGoogleLink(ctx: DataContext, authUserId: string): Promise<void> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator removes a Google link");
+  await ctx.db.execute(sql`delete from neon_auth.account where "userId"::text = ${authUserId} and "providerId" = 'google'`);
 }

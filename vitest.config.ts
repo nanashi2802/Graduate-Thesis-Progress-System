@@ -16,5 +16,8 @@ export default defineConfig({
     maxWorkers: 4,
     // The PGlite flow tests run past the 5 s default when two agent runs share the CPU.
     testTimeout: 30_000,
+    // The SDK imports `next/headers` with no file extension. Vite must load it, so a test can run the
+    // real SDK with a fake `next/headers` (tests/unit/auth-sdk-errors.test.ts, issue #91).
+    server: { deps: { inline: ["@neon/auth"] } },
   },
 });

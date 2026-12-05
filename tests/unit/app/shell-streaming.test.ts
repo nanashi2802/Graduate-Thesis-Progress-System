@@ -6,16 +6,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ usePathname: () => "/student/dashboard", useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 const { RoleShellFallback, ShellTopBarFallback } = await import("@/app/_components/shell-fallback");
+const { NO_FACTS, navFor } = await import("@/components/patterns/sidebar/nav");
 
 const src = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
 describe("shell streaming (R7a.8, issue #85)", () => {
-  it("the fallback is the real shell: skip link, brand, role label, sidebar items and a busy content region", () => {
+  // Issue #93: the role check has not run yet, so the fallback names no portal and no menu item.
+  it("the fallback is the shell frame with neutral blocks: skip link, one row for each item, a busy content region", () => {
     const out = renderToStaticMarkup(createElement(RoleShellFallback, { role: "student" }));
     expect(out).toContain("Skip to content");
-    expect(out).toContain("Student");
-    expect(out).toContain("Dashboard");
-    expect(out).toContain("Thesis process");
+    expect(out).not.toMatch(/Student|Dashboard|Thesis process|<nav/);
+    // The same row count and height as the real sidebar, so nothing moves (UX-D-15).
+    expect(out.match(/<li class="flex h-11 /g)).toHaveLength(navFor("student", NO_FACTS).length);
     expect(out).toMatch(/aria-busy="true"/);
     // No lock state before the facts arrive, so no item flips from locked to open (found in the e2e run).
     expect(out).not.toMatch(/aria-disabled="true"|data-locked/);

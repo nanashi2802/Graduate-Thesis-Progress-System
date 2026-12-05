@@ -3,7 +3,7 @@
 import "server-only";
 import { and, asc, eq, ne, or } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { DuplicateEmailError } from "./accounts";
+import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import { appUser, auditRecord, committeeMember, defenseSubstitute, thesisInstance, type AppUser, type UserRole } from "./schema";
@@ -62,7 +62,7 @@ async function roleInUse(ctx: DataContext, userId: string): Promise<boolean> {
 export type UserEdit = { fullName?: string; email?: string; role?: UserRole };
 
 // FR-ACC-05: the Coordinator edits a user. FR-ACC-06, BR-03: one role, and a role in use stays.
-export async function updateUser(ctx: DataContext, userId: string, edit: UserEdit): Promise<AppUser> {
+export async function updateUser(ctx: DataContext, userId: string, edit: UserEdit, moveAuthEmail: MoveAuthEmail): Promise<AppUser> {
   requireCoordinator(ctx, "edits users");
   const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
   if (!user) throw new InputProblem("This user does not exist.");
@@ -101,11 +101,37 @@ export async function updateUser(ctx: DataContext, userId: string, edit: UserEdi
   }
   if (Object.keys(set).length === 0) return user;
 
-  return ctx.db.transaction(async (tx) => {
-    const [row] = await tx.update(appUser).set(set).where(eq(appUser.id, userId)).returning();
-    await recordAudit({ db: tx, actor: ctx.actor }, { action: "user.update", targetTable: "app_user", targetId: userId, detail });
-    return row!;
-  });
+  const save = () =>
+    ctx.db.transaction(async (tx) => {
+      if (move) await deleteGoogleLink({ db: tx, actor: ctx.actor }, move.authUserId);
+      const [row] = await tx.update(appUser).set(set).where(eq(appUser.id, userId)).returning();
+      await recordAudit({ db: tx, actor: ctx.actor }, { action: "user.update", targetTable: "app_user", targetId: userId, detail });
+      return row!;
+    });
+
+  // Neon Auth goes first. If a step fails, both places keep the old address.
+  // The Coordinator keeps their own password and session, so a typing error cannot lock them out.
+  const move =
+    set.email && user.authUserId
+      ? { authUserId: user.authUserId, email: set.email, previousEmail: user.email, revokeAccess: userId !== ctx.actor.userId }
+      : null;
+  if (!move) return save();
+  await moveAuthEmail(move);
+  try {
+    return await save();
+  } catch (e) {
+    // The move replaced the password, so the put-back sends a password link (issue #91).
+    await moveAuthEmail({
+      authUserId: move.authUserId,
+      email: user.email,
+      previousEmail: move.email,
+      revokeAccess: false,
+      sendSetLink: move.revokeAccess,
+    }).catch(() => {
+      throw new InputProblem(unfinishedMove(move.email));
+    });
+    throw move.revokeAccess ? new InputProblem(passwordResetNotice(user.email)) : e;
+  }
 }
 
 // FR-ACC-05, FR-ACC-06: deactivate or reactivate. A deactivated account can do nothing.

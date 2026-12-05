@@ -23,6 +23,8 @@ const st = (n: number, student: string, code: "proposal" | "pre_final" | "final"
   adviser: ADVISERS[n % 2]!.fullName,
   milestone: { id: `m${n}`, code, status },
   residency: { endDate: "2030-12-31", daysLeft: 1488, warning: false },
+  title: "A fake thesis title (mock)",
+  titleLocked: n === 3,
   ...over,
 });
 const STUDENTS: C2Student[] = [

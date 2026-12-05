@@ -27,6 +27,10 @@ function PrefsSaved() {
       userName="Ana Cruz"
       roleLabel="Student"
       preferences={PREFS}
+      account={{
+        profile: { name: "Ana Cruz", email: "ana.cruz@example.test", roleLabel: "Student" },
+        changePassword: async () => ({ ok: "Password changed." }),
+      }}
       actions={{ savePreferences: () => wait(), signOut: () => wait() }}
       onPreferencesSaved={() => toast.show({ label: "Preferences saved.", tone: "done" })}
     />
@@ -37,8 +41,8 @@ export function TopBarDemo({ open }: { open?: "notifications" | "menu" }) {
   return (
     <ToastProvider>
       <div className="flex flex-wrap items-center gap-2">
-        <NotificationsSheet items={NOTES} unread={2} actions={{ markRead: () => wait(), markAllRead: () => wait() }} defaultOpen={open === "notifications"} />
-        <NotificationsSheet items={[]} unread={0} actions={{ markRead: () => wait(), markAllRead: () => wait() }} />
+        <NotificationsSheet items={NOTES} unread={2} actions={{ markRead: () => wait(), markAllRead: () => wait(), openNotification: async () => null }} defaultOpen={open === "notifications"} />
+        <NotificationsSheet items={[]} unread={0} actions={{ markRead: () => wait(), markAllRead: () => wait(), openNotification: async () => null }} />
         <PrefsSaved />
       </div>
     </ToastProvider>

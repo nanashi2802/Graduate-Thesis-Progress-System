@@ -21,6 +21,8 @@ const row = (over: Partial<Row> = {}): Row => ({
   adviser: "Dr. Rosa Villanueva (fake)",
   milestone: { id: "m1", code: "proposal", status: "DRAFT" },
   residency: null,
+  title: "A fake title",
+  titleLocked: false,
   ...over,
 });
 const maroon = (out: string) => out.match(/<(a|button)[^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*>[\s\S]*?<\/(a|button)>/g) ?? [];

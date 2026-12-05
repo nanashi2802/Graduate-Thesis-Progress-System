@@ -7,6 +7,7 @@
 // "Add a Student" is the one maroon action (G1). Residency is a flag glyph with its reason (BR-17).
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { TITLE_LOCKED } from "@/app/student/dashboard/title-editor";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FilterChips } from "@/components/patterns/filter-chips";
@@ -38,6 +39,9 @@ export type C2Student = {
   isActive: boolean;
   degreeLevel: "masters" | "doctoral";
   adviser: string;
+  /** The working thesis title, empty on an old record. */
+  title: string | null;
+  titleLocked: boolean;
   /** The current milestone, or null before Milestone 1 exists. */
   milestone: { id: string; code: MilestoneCode; status: MilestoneStatus } | null;
   residency: Residency | null;
@@ -53,6 +57,10 @@ export type StudentsViewProps = {
   base: string;
   /** `createStudentAction`: the data layer checks the role and the input (NFR-01). */
   onCreate: (prev: FormResult, form: FormData) => Promise<FormResult>;
+  /** `correctTitleAction` (issue #83, decision (a)). Without it, a row has no "Edit title". */
+  onTitle?: (prev: FormResult, form: FormData) => Promise<FormResult>;
+  /** Issue #91: why this Coordinator cannot create accounts (`accountRights`, BR-18). */
+  blockedReason?: string;
   /** Lab only: show the side sheet open, for a still shot. */
   sheetOpen?: boolean;
 };
@@ -63,8 +71,10 @@ const MILESTONE: Record<MilestoneCode, string> = { proposal: "Proposal", pre_fin
 const flagged = (s: C2Student) => s.residency?.warning ?? false;
 const keep = (s: C2Student, f: StudentFilter) => (f === "all" ? true : f === "flagged" ? flagged(s) : s.milestone?.code === f);
 
-/** "Add a Student" and the Create account side sheet. Blocked with its reason when no Adviser exists (BR-18). */
-function CreateStudent({ advisers, onCreate, defaultOpen }: { advisers: StudentsViewProps["advisers"]; onCreate: StudentsViewProps["onCreate"]; defaultOpen: boolean }) {
+type CreateStudentProps = Pick<StudentsViewProps, "advisers" | "onCreate" | "blockedReason"> & { defaultOpen: boolean };
+
+/** "Add a Student" and the Create account side sheet. Blocked with its reason: no account rights, or no Adviser (BR-18). */
+function CreateStudent({ advisers, onCreate, blockedReason, defaultOpen }: CreateStudentProps) {
   const id = useId();
   const router = useRouter();
   const toast = useToast();
@@ -72,7 +82,8 @@ function CreateStudent({ advisers, onCreate, defaultOpen }: { advisers: Students
   const [pending, start] = useTransition();
   const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
   const formId = `${id}-form`;
-  if (advisers.length === 0) return <BlockedAction reason={C2_TEXT.noAdviser}>Add a Student</BlockedAction>;
+  const reason = blockedReason ?? (advisers.length === 0 ? C2_TEXT.noAdviser : undefined);
+  if (reason) return <BlockedAction reason={reason} wrapperClassName="sm:items-end">Add a Student</BlockedAction>;
   return (
     <SideSheet
       open={open}
@@ -105,7 +116,7 @@ function CreateStudent({ advisers, onCreate, defaultOpen }: { advisers: Students
             }
             setState({ status: "idle" });
             setOpen(false);
-            toast.show({ label: C2_TEXT.created, tone: "done" });
+            toast.show({ label: res.ok ?? C2_TEXT.created, tone: "done" });
             router.refresh();
           });
         }}
@@ -161,7 +172,75 @@ function CreateStudent({ advisers, onCreate, defaultOpen }: { advisers: Students
   );
 }
 
-export function StudentsView({ students, advisers, filter, base, onCreate, sheetOpen = false }: StudentsViewProps) {
+/** The title input of the sheet. Read-only with the reason while the manuscript is locked (BR-07, BR-18). */
+export function TitleField({ id, defaultValue, locked }: { id: string; defaultValue: string; locked: boolean }) {
+  return (
+    <FormField label="Working thesis title" id={id} hint={locked ? TITLE_LOCKED : "The audit log keeps the old title."} lines={2}>
+      <input name="title" required maxLength={300} defaultValue={defaultValue} readOnly={locked} className={control.input} />
+    </FormField>
+  );
+}
+
+/** "Edit title" on one row, with its side sheet (FR-ACC-09, issue #83). */
+function EditTitle({ s, onTitle }: { s: C2Student; onTitle: NonNullable<StudentsViewProps["onTitle"]> }) {
+  const id = useId();
+  const router = useRouter();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
+  const formId = `${id}-form`;
+  return (
+    <SideSheet
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setState({ status: "idle" });
+      }}
+      width="480"
+      title={`Thesis title of ${s.student}`}
+      trigger={
+        <Button type="button" variant="link" size="xs" className="ml-auto shrink-0" aria-label={`Edit the thesis title of ${s.student}`}>
+          Edit title
+        </Button>
+      }
+      footer={
+        <>
+          {s.titleLocked ? null : <PendingButton pending={pending} label="Save title" pendingLabel="Saving…" form={formId} />}
+          <SheetClose render={<Button type="button" variant="ghost" />}>{s.titleLocked ? "Close" : "Cancel"}</SheetClose>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (s.titleLocked) return;
+          const data = new FormData(e.currentTarget);
+          start(async () => {
+            setState({ status: "pending" });
+            const res = await onTitle({}, data);
+            if (res.error) {
+              setState({ status: "error", message: res.error });
+              return;
+            }
+            setState({ status: "idle" });
+            setOpen(false);
+            toast.show({ label: res.ok ?? "Title saved.", tone: "done" });
+            router.refresh();
+          });
+        }}
+      >
+        <input type="hidden" name="thesisId" value={s.thesisId} />
+        <TitleField id={`${id}-title`} defaultValue={s.title ?? ""} locked={s.titleLocked} />
+        <FormFeedback state={state} id={id} lines={2} />
+      </form>
+    </SideSheet>
+  );
+}
+
+export function StudentsView({ students, advisers, filter, base, onCreate, onTitle, blockedReason, sheetOpen = false }: StudentsViewProps) {
   const rows = students.filter((s) => keep(s, filter));
   const columns: QueueColumn<C2Student>[] = [
     {
@@ -171,9 +250,10 @@ export function StudentsView({ students, advisers, filter, base, onCreate, sheet
       text: (s) => s.student,
       render: (s) => (
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{s.student}</span>
+          <span className="truncate font-medium" title={s.student}>{s.student}</span>
           {s.isActive ? null : <StatusPill tone="locked" label="Deactivated" className="shrink-0" />}
           {s.residency?.warning ? <Flag compact>{C2_TEXT.residency(s.residency.endDate, s.residency.daysLeft)}</Flag> : null}
+          {onTitle ? <EditTitle s={s} onTitle={onTitle} /> : null}
         </span>
       ),
     },
@@ -188,7 +268,7 @@ export function StudentsView({ students, advisers, filter, base, onCreate, sheet
       render: (s) => (s.milestone ? <MilestoneStatusPill status={s.milestone.status} milestone={s.milestone.code} /> : <span className="text-muted-foreground">None</span>),
     },
   ];
-  const create = <CreateStudent advisers={advisers} onCreate={onCreate} defaultOpen={sheetOpen} />;
+  const create = <CreateStudent advisers={advisers} onCreate={onCreate} blockedReason={blockedReason} defaultOpen={sheetOpen} />;
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
