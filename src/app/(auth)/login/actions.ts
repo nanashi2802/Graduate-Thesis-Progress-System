@@ -7,6 +7,7 @@ import { getAuth } from "@/server/auth/neon-auth";
 import { afterSignInPath } from "@/server/auth/session";
 import { getDb } from "@/server/data/db";
 import { clientIp, withSignInLimit } from "@/server/data/sign-in-limit";
+import { mailDomainProblem } from "@/server/notify/mail-domain";
 
 export type SignInState = { error?: string; message?: string };
 
@@ -24,7 +25,8 @@ export async function signInWithEmail(_prev: SignInState, formData: FormData): P
   }
   if (outcome.kind === "unavailable") return { error: "Sign-in is not available now. Try again in a few minutes." };
   if (outcome.kind === "wrong") return { error: "The email address or the password is not correct." };
-  redirect(await afterSignInPath(outcome.user));
+  // Issue #93: the link the user opened; `afterSignInPath` checks it.
+  redirect(await afterSignInPath(outcome.user, formData.get("next")));
 }
 
 export async function signOut(): Promise<void> {
@@ -47,6 +49,9 @@ const SENT = "If this address has an account, an email with a reset link is on i
 export async function requestReset(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter your email address." };
+  // The answer depends on the domain only, so it tells nothing about accounts.
+  const problem = await mailDomainProblem(email);
+  if (problem) return { error: problem };
   try {
     await neonSendSetLink(email);
   } catch {

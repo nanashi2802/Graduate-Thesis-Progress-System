@@ -1,0 +1,2 @@
+ALTER TABLE "app"."sign_in_attempt" ADD COLUMN "purpose" text DEFAULT 'sign_in' NOT NULL;--> statement-breakpoint
+ALTER TABLE "app"."sign_in_attempt" ADD CONSTRAINT "sign_in_attempt_purpose_check" CHECK ("app"."sign_in_attempt"."purpose" in ('sign_in', 'account_check'));

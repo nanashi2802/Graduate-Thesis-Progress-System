@@ -1,7 +1,7 @@
 # SITEMAP — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.1 draft · 24 Nov 2026 · Change log: 23 Nov 2026, the owner added the public landing page `/`. 24 Nov 2026, design session: Thesis process route, locked sidebar items, design pointer.
+**Version:** 1.2 draft · 3 Dec 2026 (UX-X-04, R7d-g A: `/login/reset` is a sub-route of Sign in). 1 Dec 2026 (issue #91: Account settings panel, failed-email message). 23 Nov 2026 (the owner added the public landing page `/`). 1.1 · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
 **Derived from:** Unified Thesis Process v1.1 (Parts 3 and 4), Operational Flow, DFD and Sitemap v3.1 (Part 4), Functional Requirements v1.1
 **Rule for this file:** This file holds no new rule. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `PRD.md`, `USERFLOW.md`, `DFD.md`, `ERD.md`
@@ -13,9 +13,9 @@
 | Item | Value |
 | :---- | :---- |
 | Portals | 4: `/student`, `/adviser`, `/panel`, `/coordinator` |
-| Routes | 32: 2 public, 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
+| Routes | 32: 2 public (`/`, and `/login` with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
 | Screens | Landing page, Sign in, 26 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C10), and 1 shared submission view (SV) on 4 routes |
-| Page-frame panels | 3, with no route: notification center, preferences, search |
+| Page-frame panels | 4, with no route: notification center, account settings, preferences, search |
 
 ## 2. Global access rules
 
@@ -39,6 +39,7 @@
 | :---- | :---- | :---- | :---- | :---- |
 | `/` | Public | Landing page: what ThesIsko is, and the way in (Sign in). No sign-up. | — | ACC-01, ACC-04 |
 | `/login` | Public | Sign in | — | ACC-01, ACC-08 |
+| `/login/reset` (sub-route of `/login`) | Public | Set a password (the page a reset link opens), on the Sign in design | — | ACC-08 |
 | `/student/dashboard` | Student | Thesis tracker | S1 | TRK-01, TRK-05, WFL-12 |
 | `/student/process` | Student | Thesis process (whole path and forms) | PROCESS | TRK-01, DOC-01 |
 | `/student/pr/[prId]` | Student | Manuscript workspace | S2 | REV-01 to REV-08, REV-14 |
@@ -194,7 +195,7 @@ flowchart LR
 | C6 | Defense | Entry tracker, sheets, verdict, Minutes, revision items, Close, Certification | Close needs every sheet verified and the Minutes issued. |
 | C7 | Clearance | Outside-status selectors, Gate 2 tracker, evidence, Close | CLEARED needs every item verified. |
 | C8 | Templates | Milestone templates, parameters, target dates, email wording | A change makes a new template version. Running instances keep their version. |
-| C9 | Users | User table, role, email address | One role per account (BR-03). |
+| C9 | Users | User table, role, email address, failed-email message | One role per account (BR-03). An email change also changes the sign-in address, ends the old access and sends a password link (FR-ACC-05, FR-ACC-08). |
 | C10 | Audit | Filters (Student, actor, action, date), result table, CSV export | Read only. Includes email events. |
 
 ### 7.5 Shared submission view (SV)
@@ -208,7 +209,8 @@ flowchart LR
 | Panel | Opened from | Purpose |
 | :---- | :---- | :---- |
 | Notification center | Bell in the top bar | In-app events with read and unread state (FR-NTF-01) |
-| Preferences | User menu | Turn off reminders and digests (FR-NTF-05, FR-NTF-09) |
+| Account settings | User menu | Own name, email address and role, and password change (FR-ACC-01) |
+| Preferences | User menu, Account settings | Turn off reminders and digests (FR-NTF-05, FR-NTF-09). Shows a failed last email (FR-NTF-07). |
 | Search and saved filters | Top bar | Find Students, documents and threads the user can access (FR-RPT-04) |
 
 ## 9. Blocked-action messages

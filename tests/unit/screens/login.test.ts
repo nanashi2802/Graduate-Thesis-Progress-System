@@ -1,85 +1,100 @@
-// R7d LOGIN (issue #89, #88, spec docs/superpowers/specs/2026-11-30-login-revamp-design.md): messages and the view.
-import { readFileSync } from "node:fs";
+// Task R7d.6 (design/screens/LOGIN.md, issues #88 and #89, FR-ACC-01, FR-ACC-04, FR-ACC-08, D-23, BR-18, UX-X-04 per R7d-g A):
+// the LOGIN and reset views on the shared form patterns. No sign-in error is silent, and no text offers a self sign-up.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { loginErrorMessage } from "@/app/(auth)/login/errors";
+import { LOGIN_TEXT, LoginView, ResetView } from "@/app/(auth)/login/view";
 
-vi.mock("@neon/auth/next", () => ({ createAuthClient: () => ({ signIn: { social: vi.fn() } }) }));
-vi.mock("@/app/(auth)/login/actions", () => ({ signInWithEmail: vi.fn(), requestReset: vi.fn(), setNewPassword: vi.fn() }));
+const idle = async () => ({});
+const login = (urlError: string | null = null) =>
+  renderToStaticMarkup(createElement(LoginView, { urlError, signIn: idle, requestReset: idle, onGoogle: () => {} }));
+const reset = (token: string) => renderToStaticMarkup(createElement(ResetView, { token, setPassword: idle }));
+const alerts = (html: string) => [...html.matchAll(/role="alert"[^>]*>[\s\S]*?<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
-const { LOGIN_TEXT, loginErrorMessage, signInFeedback, resetFeedback } = await import("@/app/(auth)/login/messages");
-const { LoginView } = await import("@/app/(auth)/login/view");
-const { ResetForm } = await import("@/app/(auth)/login/reset/reset-form");
-
-describe("loginErrorMessage (#88)", () => {
-  it("keeps today's texts and adds account_not_linked and a general text", () => {
-    expect(loginErrorMessage("no_account")).toBe("This sign-in has no account. Only the Coordinator makes accounts. Ask the Coordinator.");
-    expect(loginErrorMessage("deactivated")).toBe("Your account is deactivated. Ask the Coordinator.");
-    expect(loginErrorMessage("account_not_linked")).toBe(
+describe("LOGIN view (R7d.6)", () => {
+  it("shows the account_not_linked error once, in the form feedback slot, with the fix (#88)", () => {
+    const html = login(loginErrorMessage("account_not_linked"));
+    expect(alerts(html)).toEqual([
       "This Google account is not linked to your account. Sign in with your email address and password, or ask the Coordinator.",
-    );
-    expect(loginErrorMessage("x")).toBe("Sign-in did not complete. Try again, or ask the Coordinator.");
-    // A repeated `?error=` is not one value: no message (tests/unit/login-errors.test.ts).
-    expect(loginErrorMessage(["account_not_linked", "x"])).toBeNull();
-    expect(loginErrorMessage("constructor")).toBe(LOGIN_TEXT.errors.other);
+    ]);
+    expect(html).toContain('data-slot="form-feedback"');
   });
 
-  it("shows nothing for no value or an empty value", () => {
-    expect(loginErrorMessage(undefined)).toBeNull();
-    expect(loginErrorMessage("")).toBeNull();
+  it("shows the general message for an unknown error value, never the raw value (#88)", () => {
+    const html = login(loginErrorMessage("state_mismatch"));
+    expect(alerts(html)).toEqual(["Sign-in did not complete. Try again, or ask the Coordinator."]);
+    expect(html).not.toContain("state_mismatch");
+  });
+
+  it("shows no alert with no error", () => {
+    expect(alerts(login())).toEqual([]);
+  });
+
+  it("offers no self sign-up, and names who makes accounts (FR-ACC-04)", () => {
+    const html = login();
+    expect(html).not.toMatch(/sign[ -]?up|register|create (an )?account/i);
+    expect(html).toContain(LOGIN_TEXT.note);
+    expect(LOGIN_TEXT.note).toBe("Accounts are made by the CpE Thesis Coordinator.");
+  });
+
+  it("has the photo brand side as decoration only, and the footnote band with the photo credit (spec §5.1)", () => {
+    for (const html of [login(), reset("t")]) {
+      expect(html).toMatch(/data-slot="auth-brand"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-slot="auth-brand"/);
+      expect(html).toContain("pup-main-building-vivid.jpg");
+      expect(html).toContain("CC BY-SA 4.0");
+    }
+  });
+
+  it("uses the shared fields: each label names its control, and the controls are the shared class (UX-013)", () => {
+    const html = login();
+    expect(html).toMatch(/<label for="login-email"[^>]*>Email address<\/label>/);
+    expect(html).toMatch(/<label for="login-password"[^>]*>Password<\/label>/);
+    expect(html).toMatch(/<input[^>]*id="login-email"[^>]*>/);
+    expect(html).toMatch(/id="login-email"[^>]*autoComplete="email"|autoComplete="email"[^>]*id="login-email"/);
+    expect(html).toMatch(/autoComplete="current-password"/);
+    expect(html.match(/border-input/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("has one maroon action, Sign in, as a pending button; Google is the outline button (G1, D-23)", () => {
+    const html = login();
+    const maroon = html.match(/<button[^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    expect(maroon).toHaveLength(1);
+    expect(maroon[0]).toContain("Sign in");
+    expect(maroon[0]).toContain("Signing in…");
+    expect(html).toContain("Sign in with Google");
+  });
+
+  it("shows the masthead rule and the brand mark (G4)", () => {
+    const html = login();
+    expect(html).toMatch(/aria-hidden="true" class="h-\[3px\] bg-primary"/);
+    expect(html).toContain('data-slot="brand-mark"');
+    expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/);
+  });
+
+  it("keeps Forgot password closed as a toggle button, not <details> (#89)", () => {
+    const html = login();
+    expect(html).not.toContain("<details");
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Forgot password<\/button>/);
+    expect(html).not.toContain("Send reset link");
   });
 });
 
-describe("feedback helpers", () => {
-  it("signInFeedback: pending, then the action error, then the redirect error", () => {
-    expect(signInFeedback({}, "msg", false)).toEqual({ status: "error", message: "msg" });
-    expect(signInFeedback({ error: "bad" }, "msg", false)).toEqual({ status: "error", message: "bad" });
-    expect(signInFeedback({}, "msg", true)).toEqual({ status: "pending" });
-    expect(signInFeedback({}, null, false)).toEqual({ status: "idle" });
+describe("Reset view (R7d.6, UX-X-04 per R7d-g A, FR-ACC-08)", () => {
+  it("with a token: the new password field, its 8-character rule, and Save password", () => {
+    const html = reset("tok");
+    expect(html).toMatch(/<h1[^>]*>Set a password<\/h1>/);
+    expect(html).toMatch(/<label for="reset-password"[^>]*>New password<\/label>/);
+    expect(html).toMatch(/minLength="8"/);
+    expect(html).toContain("Use at least 8 characters.");
+    expect(html).toContain("Save password");
+    expect(html).toContain('href="/login"');
   });
 
-  it("resetFeedback: the result as done, the error as error", () => {
-    expect(resetFeedback({ message: "sent" }, false)).toEqual({ status: "done", message: "sent" });
-    expect(resetFeedback({ error: "e" }, false)).toEqual({ status: "error", message: "e" });
-    expect(resetFeedback({}, true)).toEqual({ status: "pending" });
-  });
-});
-
-describe("LOGIN view (R7d)", () => {
-  const html = (redirectError: string | null) => renderToStaticMarkup(createElement(LoginView, { redirectError }));
-
-  it("shows a redirect error as an alert in the feedback slot", () => {
-    const out = html(LOGIN_TEXT.errors.account_not_linked);
-    expect(out).toMatch(/data-slot="form-feedback"[^]*role="alert"[^]*This Google account is not linked/);
-  });
-
-  it("keeps the fixed feedback slot and shows no alert with no error", () => {
-    const out = html(null);
-    expect(out).toContain('data-slot="form-feedback"');
-    expect(out).not.toContain('role="alert"');
-  });
-
-  it("has the form side text, the footnote band and a decorative brand side", () => {
-    const out = html(null);
-    for (const t of ["Sign in</h1>", LOGIN_TEXT.subtitle, "Sign in with Google", "Forgot password", LOGIN_TEXT.note, "CC BY-SA 4.0"]) {
-      expect(out).toContain(t);
-    }
-    expect(out).not.toContain("PUP CpE Thesis Progress");
-    expect(out).toMatch(/data-slot="auth-brand"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-slot="auth-brand"/);
-    expect(out).toMatch(/<input[^>]*class="[^"]*\bh-11 lg:h-11"[^>]*id="email"/);
-  });
-
-  it("renders the reset form on the patterns", () => {
-    const out = renderToStaticMarkup(createElement(ResetForm, { token: "t" }));
-    expect(out).toContain("New password");
-    expect(out).toContain("Set password");
-    expect(out).toContain('data-slot="form-feedback"');
-  });
-
-  it("uses no raw hex and opens the reset form with Reveal", () => {
-    for (const f of ["src/app/(auth)/login/view.tsx", "src/app/(auth)/_components/auth-shell.tsx"]) {
-      expect(readFileSync(f, "utf8"), f).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    }
-    expect(readFileSync("src/app/(auth)/login/login-form.tsx", "utf8")).toContain("<Reveal open=");
+  it("with no token: the reason and the way back, and no form (BR-18)", () => {
+    const html = reset("");
+    expect(html).toContain(LOGIN_TEXT.noToken);
+    expect(html).not.toContain("<form");
+    expect(html).toContain('href="/login"');
   });
 });

@@ -96,6 +96,14 @@ describe("status shapes (DESIGN.md §7.1)", () => {
     expect(achieved).toContain("M8 4h8v5"); // trophy (D-06 option B)
   });
 
+  // C2 (owner, 4 Dec 2026: the status column): a pill wider than its cell was cut, and the cell drew a loose "…" after
+  // it. The pill now shrinks to its cell: the label shortens inside the pill, and the full label stays in the DOM.
+  it("shrinks to its cell: the label truncates inside the pill", () => {
+    const html = renderToStaticMarkup(createElement(StatusPill, { tone: "locked", label: "Endorsed, manuscript locked" }));
+    expect(html).toMatch(/data-slot="status-pill"[^>]*class="[^"]*\bmax-w-full\b[^"]*\bmin-w-0\b/);
+    expect(html).toMatch(/<span class="[^"]*\btruncate\b[^"]*">Endorsed, manuscript locked<\/span>/);
+  });
+
   it("renders the milestone label in the pill", () => {
     const html = renderToStaticMarkup(createElement(MilestoneStatusPill, { status: "READY" }));
     expect(html).toContain("Ready for review");

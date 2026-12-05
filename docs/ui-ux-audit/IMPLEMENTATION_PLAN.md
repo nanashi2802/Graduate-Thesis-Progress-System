@@ -1,6 +1,6 @@
 # UI/UX retrofit implementation plan
 
-**Status:** v1.13, 30 Nov 2026. UX-P-07b approved; the R7b preview is commit `ac83e9b` (§11.7); R7b.7 is next. v1.12, 30 Nov 2026. R7b preview built (§11.7). v1.11, 30 Nov 2026. R7a.11 approved and committed (`8f4877d`, `47d7db0`, §11.6); #90 and #92 closed; the review comments are issues #93 to #97 (after R7). R7b data gaps D-4b, D-7, D-8 approved; R7b starts on `ui/r7-adviser`. v1.10, 30 Nov 2026. R7a.11 built, not committed (§11.6). v1.9, 30 Nov 2026. R7a.11, the navigation quick fix, is planned before R7b (§11.4). R7a preview committed (`4b17a7d`, `d43139a`); R7a.10 integrated and committed (`428f7a6`, §11.3); `DESIGN.md` is v0.9; R7b is written for a new session (§11, R7b.0). v1.8, 28 Nov 2026. R6 approved (UX-P-06), integrated and committed (`b02175b`, `d50f1f2`) on `ui/r6-forms`; R7a is written for a new session (§11, R7.0) on `ui/r7-student`. v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
+**Status:** v1.17, 3 Dec 2026. R7d.2 to R7d.5 built with issue #93, not committed (§11.13). v1.16, 3 Dec 2026. R7d.0 brief written and approved (§11, R7d.0). v1.15, 3 Dec 2026. R7c.6 committed (`c6d76b0`); the A5 identity fix committed after it (§11.12); PR #100 merged into `dev` (`a08b492`). R7d.2 to R7d.5 added (session refresh and the 3 PR #100 review notes). v1.14, 2 Dec 2026. UX-P-07c approved; R7c.6 integrated on `ui/r7c-panel` (§11.11, §11.12). v1.13, 30 Nov 2026. UX-P-07b approved; the R7b preview is commit `ac83e9b` (§11.7); R7b.7 is next. v1.12, 30 Nov 2026. R7b preview built (§11.7). v1.11, 30 Nov 2026. R7a.11 approved and committed (`8f4877d`, `47d7db0`, §11.6); #90 and #92 closed; the review comments are issues #93 to #97 (after R7). R7b data gaps D-4b, D-7, D-8 approved; R7b starts on `ui/r7-adviser`. v1.10, 30 Nov 2026. R7a.11 built, not committed (§11.6). v1.9, 30 Nov 2026. R7a.11, the navigation quick fix, is planned before R7b (§11.4). R7a preview committed (`4b17a7d`, `d43139a`); R7a.10 integrated and committed (`428f7a6`, §11.3); `DESIGN.md` is v0.9; R7b is written for a new session (§11, R7b.0). v1.8, 28 Nov 2026. R6 approved (UX-P-06), integrated and committed (`b02175b`, `d50f1f2`) on `ui/r6-forms`; R7a is written for a new session (§11, R7.0) on `ui/r7-student`. v1.7, 27 Nov 2026. R5 approved (UX-P-05), integrated and committed (`eff07da`, `8b020e8`); R6 is written for a new session (R6.0). v1.6, 26 Nov 2026: R4 approved (UX-P-04), integrated and committed (`8a24508`, `f4f9ded`); R5 is written for a new session (R5.0). v1.5: R3.10 integrated, not committed (§10.2). v1.4: R3 approved at UX-P-03 and committed (`3b830d7`); R3.10 was written for a new session (§10.1). v1.3: R1 and R2 approved, integrated and committed (`9d663dd`, `ad2c760`). R3 is written for a new session (§10.0). v1.2: R1 approved; R1.5 and R2 were written for a new session (§8 Task R1.5, §9). Round 0, Round 1, Round H, Round 2 and the R1 preview are committed (up to `c7b7a71`). v1.1 (25 Nov 2026) added Round H and the Stage 1 tasks (§6.1). Update the "State" column of §3 and the results log in §13 as you work.
 **Replaces:** `docs/superpowers/plans/2026-11-25-guided-ledger-ui.md`. This plan keeps its tasks and adds an audit, the `/lab` showcase, dark mode and a preview gate before each round.
 **Goal:** Make the app feel complete, consistent, accessible and easy to use in light and dark. Keep every screen, route, flow, role and data contract as it is. Usability first, consistency always, decoration last.
 
@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). R7b.7 not started; the A3 picker question is open. R7c not started. **R7d LOGIN built 30 Nov 2026** on `ui/r7d-login` (issue #89, #88): preview `/lab/screens/LOGIN` approved by the owner 30 Nov 2026, live `/login` and `/login/reset` moved to the design system, screen spec `design/screens/LOGIN_v1.1.md`. The page title is now "Sign in · ThesIsko" (§8 row "Shell and LOGIN"). The rest of R7d not started. |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21), not committed. Next: R7d.13 (C4), with `scanInbox` (D-12 A, approved 3 Dec 2026). **LOGIN photo frame adopted 5 Dec 2026** (owner, on the `feat/landing-page` merge): the R7d.6 view keeps its logic (issues #88, #93, `ResetView`), and its frame is now the photo brand side with the footnote band (spec §5.1, option B) from `ui/r7d-login`. |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -1327,6 +1327,11 @@ Sub-rounds: **R7a Student** (S1 to S6, PROCESS from R4), **R7b Adviser** (A1 to 
 - **C4:** uses `reviewDocument(…, { to: "verified" | "returned" })`. Verify opens `ConfirmDialog`. Return opens `ReturnComposer` inline. "File details" always shows.
 - **C6 sheets:** label the existing `match_result` actions "Verify" (`matched`) and "Return" (`mismatch`, with a reason). No schema change.
 - **C10 (R7d.1):** `/coordinator/audit` (FR-RPT-01, FR-RPT-02, AS-06). If no data function lists audit rows with filters, add `listAudit(ctx, filters)` to `src/server/data/audit.ts` with a Coordinator-only access check (NFR-01). Write its tests first: a refused role gets `AccessDeniedError` and makes no query, and the filters work. Then build the page on `queue-table`, with the CSV export. Tell the owner about this data function in the R7d preview.
+- **Session refresh (R7d.2, found at R7c.6, §11.12):** a portal page fails with "This page couldn't load" (React #441) when the Neon Auth session cookie needs a refresh. The server log says "Cookies can only be modified in a Server Action or Route Handler": `getAuth().getSession()` refreshes the cookie inside the page render, because `src/proxy.ts` runs the Neon Auth middleware only on `/auth/after-sign-in`. Seen with e2e sessions that were 2 days old (A5, P1); a real user with an old session can see it too. Fix: let the proxy refresh the session before the render on the portal routes (FR-ACC-01, NFR-01, NFR-04). Read the Neon Auth middleware docs first. Keep the role checks in the portal layouts and the security headers. Test first: an e2e test with an old session opens a portal page with no error. Check that the public pages (LOGIN) and the static pages keep their cache shape.
+- **Review notes from PR #100 (agent-r, 3 Dec 2026; owner put them into R7d):**
+  - **R7d.3, A5 identity test:** the 2 "A5 page identity" tests in `tests/unit/screens/a5-defense-day.test.ts` match the page source text. A rename breaks them, and a wrong value can still pass. Replace them with a test that renders the A5 page with a mocked `defensePage` (title, Student and degree level set, `prId` null) and finds the 3 values in the output. Keep a check that the page makes no `workspaceFor` call (FR-DEF-05, BR-21).
+  - **R7d.4, verdict panel time:** `src/app/panel/defense/[defenseId]/view.tsx` passes `updatedAt={new Date()}` to `VerdictPanel`, so the panel shows the render time as its update time. Pass the time of the last change instead: the latest sheet save or verdict of the attempt, from `defensePage` (add the field if it is missing, with a test). If no row has a time, show no time (FR-DEF-07, BR-17).
+  - **R7d.5, P1 action text:** `src/app/panel/dashboard/queue.tsx` shows "Answer the Coordinator" on each row with no link. `view.tsx` sets no link when a gate row has no Submission PR or no manuscript access, or when the request is not a sheet or a verdict. Show the true next step for each case, for example the access reason (BR-08, BR-21). Write a test for each case first (FR-TRK-03, BR-18).
 - **S1 title edit, C2 title field, S3 advising copies, C8 advisee limit, A1 and C3 flags:** use the data functions from PR #81 (D-24 to D-28).
 - **LOGIN:** has the theme toggle. Keep the sign-in behavior (email and password, Google, D-23, the linking rules). The scope is issue #89. The error messages change only as issue #88 says: add `account_not_linked`, and add one general message for any other `error` value, so no sign-in error is silent. Decide UX-X-04 (`/login/reset`).
 - **SV:** one `view.tsx` for the four routes, with the role as a prop.
@@ -1642,6 +1647,61 @@ IDs: NFR-01, NFR-04, UX-D-15.
 
 **Known limits:** A1 has no "consultation log entries" queue item (the queue data has none; the A3 "Entries to confirm" holds them). A4 slots have no room field (the slot table has no place column, as in R7a). A5 at the Final shows the recorded verdict only: the members' totals are for the verdict seat (R6.9), and the Adviser is not that seat. The A4 answer buttons and the A3 confirm forms sit higher in their rows because of the reserved 2-line message slot (UX-D-16), as on S3. The A3 phase tab of a locked phase is a normal tab with a lock sentence (the `tabs` pattern has no locked tab state). A3 chip links in `/lab` drop the `state` query (the default state shows all advisees).
 
+### 11.8 R7b.7 integrate: plan (1 Dec 2026)
+
+**Status:** built 1 Dec 2026 (§11.9). UX-P-07b is approved (30 Nov 2026), #99 is in `dev` (`5674992`), and the A3 picker stays as built (1 Dec 2026). Estimate: 2 h.
+
+**Branch:** `ui/r7b-integrate` from `origin/dev`. Commit and push only when the owner says so (AGENTS.md §2).
+
+**§4.4 check (done while planning).** Each old data call and server action of the 5 Adviser routes is in the new loader, or the Adviser cannot reach it:
+
+| Screen | Old page | Kept in `page.r7b.tsx` | Dropped, and why |
+| :---- | :---- | :---- | :---- |
+| A1 | `adviserDashboard`, `approveDataGatheringAction`, `ScanUploader` | All, plus `listBookings` (D-7) | — |
+| A2 | `PrWorkspace` reads (now `loadWorkspace`), `endorseGate1a`, `endorseCommit`, `returnToStudent`, the 3 thread actions, `RevisionPanel` | All | `approveFinalAction` (Gate 2): `PrWorkspace` shows it only to a Panel Member |
+| A3 | `listBookings`, `readableMilestones`, `listLogEntries`, `draftLogAction`, `confirmLogAction` | All; `logBook` replaces `listLogEntries` (D-8) | — |
+| A4 | `AvailabilityPage` with consultations: `listSlots`, `listBookings`, `decideBookingAction`, `publishConsultation`, `publishDefense`, `withdrawSlotAction` | All | — |
+| A5 | `DefenseDay`: `defensePage`, `saveSheetAction`, `markHeldAction`, `recordVerdictAction` | `defensePage`, `saveSheetAction`, plus `workspaceFor` (identity) | `markHeldAction` and `recordVerdictAction`: shown only to the verdict seat, and `isVerdictSeat` is false for every non-Panel Member |
+
+P2, P3 and P4 keep `PrWorkspace`, `AvailabilityPage` and `DefenseDay` until R7c (R7b-a A). No old component is deleted (R8).
+
+**Steps:**
+
+| Step | Work | Done when |
+| :---- | :---- | :---- |
+| 1. Start | §1 session start on the new branch. Baseline: `pnpm lint`, `pnpm typecheck`, full `pnpm test`. A §13 row. | The baseline passes |
+| 2. Skeleton test first | Extend the `shell.spec.ts` test "shows the destination skeleton before the server answers" to the Adviser menu items (saved Adviser session). It fails on the old `PageLoading` files only if they have no `data-page`; if it passes at once, record it as a guard. | The test exists |
+| 3. Rename | `git mv` each of the 5 `page.r7b.tsx` to `page.tsx` (over the old file), then `git restore --staged` until the owner says "commit". Update the "Not a route yet" header comment of each file. | No `page.r7b.tsx` is left; `pnpm typecheck` passes |
+| 4. `loading.tsx` | Each of the 5 routes on its preset with `PageLoadingBlocks`: dashboard `advisees`, pr `workspace`, consultations `consultations`, availability `availability`, defense `defense-day`. `submission/[id]` keeps `RecordLoading` (not an R7b screen). | Step 2 passes on the production build |
+| 5. S2 onto the loader (R7b-b A) | `student/pr/[prId]/page.tsx` calls `loadWorkspace` in place of its own `workspaceFor`, `listAttempts`, commit and page parsing. The degree level comes from `ws.identity.degreeLevel` (D-4b), so the `studentTracker` read goes (one read less). Same view props and server actions. The S2 view tests and `workspace-loader.test.ts` cover it; add one loader case for the Student role (no gate open, `postBlock` undefined) first. | The S2 tests pass; S2 live renders as before |
+| 6. Header comments | Remove the "A2 and P2 keep `PrWorkspace`" note in the S2 page and view and in `lab/screens/S2`. | — |
+| 7. Validate (§4.5) | `pnpm lint`, `pnpm typecheck`, full `pnpm test`, `pnpm build`, `pnpm test:e2e` with `E2E_PORT=3100`. | A §13 row |
+| 8. Live check | Production build, saved Adviser session: A1, A2, A3, A4 (and A5 if the dev data has a defense): HTTP 200, no console error, the expected text. One light shot of each that I look at. S2 with the Student session. | Results in §11.9 and §13 |
+| 9. Records | §3 state, the UX-P-07b record (integrated), §11.9 "as built". Then stop for the owner. | The owner has the result |
+
+**Not in this task:** P2, P3, P4 (R7c); deleting `PrWorkspace`, `AvailabilityPage`, `DefenseDay`, `dash.tsx` or the old `EmptyState` (R8); the reviewer notes (`adviseeLimit`, `ADVISING_LABEL`, the unused import in `manuscript.ts`, the one-time email script). The unused import is the old lint warning: remove it only if the owner says so.
+
+**Known limit:** A5 has no live check if the dev data has no defense (as in R6.9 and the R7b preview). `/lab/screens/A5` and the A5 tests cover it.
+
+IDs: UX-P-07b, R7b-a A, R7b-b A, D-4b, FR-REV-13, NFR-01, UX-D-15.
+
+### 11.9 R7b.7 as built (1 Dec 2026)
+
+**Branch:** `ui/r7b-integrate`, from `origin/dev` (`5674992`). Owner's words before the build: "yes, proceed". Committed and pushed 1 Dec 2026 (owner: "commit and push it").
+
+| Step | As built | IDs |
+| :---- | :---- | :---- |
+| Pages | Each `page.r7b.tsx` replaced the `page.tsx` of A1 to A5. The "Not a route yet" and "old markup" comments are gone. | UX-P-07b |
+| `loading.tsx` | A1 `advisees` (label "Loading the advisees"), A2 `workspace`, A3 `consultations`, A4 `availability`, A5 `defense-day`. New test `a-loading.test.ts` (5, failed first). `submission/[id]` keeps `RecordLoading`. | UX-D-15, issue #85 |
+| S2 | `loadWorkspace` replaces its own reads. The degree level comes from `workspaceFor().identity`, so the `studentTracker` read is gone. 3 assertions added to the Student case of `workspace-loader.test.ts` (guards: they passed at once). | R7b-b A, D-4b, NFR-01 |
+| e2e | The skeleton test of `shell.spec.ts` is now one function, used for the Student and the Adviser menu (the Adviser run is a guard). `portals.spec.ts` expects the heading of each role from `roles.ts`: A1 is "Advisees" (`design/screens/A1.md`), not "Dashboard". The first e2e run failed on that one test. | UX-D-15, FR-ACC-02 |
+| A3 fix | **Found in the live check:** at 1280 px the overview table was 1053 px in a 990 px box and cut the TDW 03 column. "Last meeting" now shows the date with no time; the table is 990 px. Test first (failed first). | FR-SCH-05 |
+| §4.4 | As the §11.8 table. Dropped on the Adviser routes only: `approveFinalAction`, `markHeldAction`, `recordVerdictAction`, which the Adviser could never use. P2, P3 and P4 are unchanged. | FR-WFL-07, FR-DEF-07 |
+
+**Live check** (production build, port 3100, saved sessions, 1280 px, light): A1, A2, A3, A4, S1 and S2 HTTP 200, no console error, the expected text. One shot each of A1, A2, A3 (before and after the fix), A4 and S2 that I looked at.
+
+**Known limits:** A5 has no live check (no defense in the dev data); `/lab/screens/A5` and its tests cover it. The A1 queue and the A4 requests are empty in the dev data, so no live row action was seen. The A3 overview table scrolls sideways at 800 px (822 px in 750 px). The A2 composer of the Adviser says "Upload a commit first." when no commit exists, as the old page did; the Adviser cannot upload one.
+
 ### R7b.0 Brief for R7b (new session)
 
 Read this before you start R7b. It holds what the R7a sessions learned.
@@ -1719,6 +1779,393 @@ Read this before you start R7b. It holds what the R7a sessions learned.
 
 **Environment facts:** the R7.0 and R7.1 lists, plus: `git mv` stages the change, so unstage it (`git restore --staged`) until the owner says "commit". In Git Bash, a route argument such as `/student/dashboard` becomes a Windows path; set `MSYS_NO_PATHCONV=1` and pass Windows paths (`C:/...`) to node scripts. `scripts/agents.sh` has no `status` option: an unknown argument makes the worktrees.
 
+### 11.10 R7c preview as built (1 Dec 2026)
+
+**Branch:** `ui/r7c-panel`, from `ui/r7b-integrate` (`662a23d`). Committed and pushed 1 Dec 2026 as `da3b5be` (owner: "commit and push"). **Approved 1 Dec 2026** (UX-P-07c, owner: "Approve the adviser and panel screen"), with the 5 points below as built. The live Panel pages did not change: each new loader is `page.r7c.tsx` beside the live page.
+
+| Task | As built | IDs |
+| :---- | :---- | :---- |
+| D-10 A | `panelDashboard`: the open attempt, else the last closed one; `defense.status` is new. Tests: `queues.test.ts` (2 new, 1 changed; failed first). | UX-028, NFR-01 |
+| D-11 A | `defensePage` adds `identity` (title, Student, degree level) and `isSubstitute`, after the `loadAttempt` access check. Tests: `defense.test.ts` (2, failed first). | NFR-01, BR-21 |
+| R7c-c A | `src/app/_components/defense-sheet/` holds `rubric-sheet.tsx`, `tdw10-form.tsx` and `MySheet` (the sheet switch from the A5 view). A5 imports it. | FR-DEF-05, FR-DEF-06 |
+| R7c-b A | `src/app/_components/review-view.tsx` (was the A2 view; `role` prop, Gate 2, the Final Panel banner, the closed comment window) and `src/app/_components/availability/` (was the A4 view and parts; `role` prop, no requests and no kind field for the Panel Member). A2 and A4 pages, lab pages and tests import them. | FR-WFL-07, FR-REV-15, FR-SCH-07 |
+| R7c.1 | P1 `panel/dashboard/view.tsx` and `queue.tsx`: the queue ordered by defense date, then name (D-9 B); the rows with the locked pill ("Locked until the appointment form and your NDA are recorded.") or the ended pill, the held date (D-10). Test `p1-dashboard.test.ts`. | FR-TRK-03, BR-08, BR-21 |
+| R7c.2 | P2 on the shared review view, role `panel_member`: Gate 1b, Gate 2, no Return (issue #84), the banner before the Final Defense starts. Test `p2-review.test.ts`. | FR-WFL-04, FR-WFL-07, BR-05, BR-20 |
+| R7c.3 | P3 on the shared availability view: defense slots only, "Publish a slot" with no kind field. Test `p3-availability.test.ts`. | FR-SCH-07, G1 |
+| R7c.4 | P4 `panel/defense/[defenseId]/view.tsx`: tabs (My evaluation, Manuscript and comments at the Final, Verdict for the seat), the shared sheet, `verdict`, "Mark the defense held", the substitute banner. Test `p4-defense-day.test.ts`. | FR-DEF-05 to 07, BR-17, F4 |
+| Lab | `/lab/screens/{P1,P2,P3,P4}`, `_mock/r7c-demos.tsx`, rows in `_mock/pages.ts` (gate UX-P-07c). | — |
+| Fix | **Found in the smoke check:** the shared review view passed a plain function to the client gate box, so P2 (and the live A2 with no gate open) failed to render on the server. It now passes one of the page's server actions. Test first (3 cases failed first). | NFR-01 |
+
+**Validation:** §13 row of 1 Dec 2026. Text checks of 17 `/lab/screens/P*` states; keyboard walk 17 of 17; P1 queue fits at 1019, 1280 and 1440 px; shots of P1, P2, P3 (with the side sheet) and P4 that I looked at. Smoke check of the 4 loaders with the saved Panel session through temporary routes (deleted): P1, P2, P3, P4 render with real data (P4: a closed Pre-Final defense, verified sheet).
+
+**For the owner to check at the gate:** (1) P2 with no gate open shows the blocked "Endorse and lock manuscript" with "No gate is open for you now." (the brief said no button; the gate box always shows its button). (2) The P4 verdict reason is the data layer's "The verdict is for the defense date or later.", not the spec's "Allowed on or after the defense date.". (3) P1 has no Gate 2 queue item: `panelDashboard` gives none (the old page had none). (4) A closed comment window on P2 shows "The comment window is closed." and the data layer's reason. (5) P1 with ended access shows no manuscript button; the pill gives the reason once.
+
+**Known limits:** R7c-d (a fake defense in the dev data) is not done; it is for R7c.6. The P2 PDF does not load in the dev data (the known demo commit with no file).
+
+### 11.11 R7c.6 integrate: plan (1 Dec 2026)
+
+**Status:** built 2 Dec 2026 (§11.12). UX-P-07c is approved (1 Dec 2026). Branch `ui/r7c-panel` (preview `da3b5be`). The 2 approval edits in this file and `DESIGN_DECISIONS.md` go into the R7c.6 commit. Commit and push only when the owner says so (AGENTS.md §2). PR #81 is closed; R7b reached `dev` through #99.
+
+**§4.4 check.** Each old data call and server action of the 4 Panel routes is in the new loader, or the Panel Member cannot reach it:
+
+| Screen | Old page | Kept in `page.r7c.tsx` | Dropped, and why |
+| :---- | :---- | :---- | :---- |
+| P1 | `getRoleState`, `panelDashboard`; links to P2 and P4; no server action | All, plus the D-10 field (the last closed defense) | — |
+| P2 | `PrWorkspace` reads (now `loadWorkspace`), `endorseCommit` (Gate 1b), `approveFinalAction` (Gate 2), `postThreadAction`, `replyAction`, `resolveAction`, `RevisionPanel` (`acceptItemAction`), the BR-08 access-denied text | All | `CommitUploader`, `ReadyButton`, Gate 1a and `ReturnForm`: `PrWorkspace` shows them only to the Student or the Adviser |
+| P3 | `AvailabilityPage` with `withConsultations={false}`: `listSlots`, `publishDefense` (`SlotPublishForm`), `withdrawSlotAction` | All | `listBookings`, `decideBookingAction`: not read when `withConsultations` is false |
+| P4 | `DefenseDay`: `defensePage`, `saveSheetAction`, `recordVerdictAction` and `markHeldAction` (verdict seat only) | All, plus the D-11 fields (identity, `isSubstitute`) | — |
+
+**Steps:**
+
+| Step | Work | Done when |
+| :---- | :---- | :---- |
+| 1. Start | §1 session start. Baseline: `pnpm lint`, `pnpm typecheck`, full `pnpm test` (also the first full run after the review-view fix in `da3b5be`). A §13 row. | The baseline passes |
+| 2. Tests first | `shell.spec.ts`: the skeleton test runs on the Panel Member menu too (saved Panel session). New `p-loading.test.ts` (like `a-loading.test.ts`): each Panel route uses the preset of its screen. `roles.ts`: the Panel home heading is "Assignments" (`portals.spec.ts`). `form-contract.test.ts`: the Record verdict check reads the P4 page and view, not `defense-day.tsx`. | The unit tests fail on the old files |
+| 3. Rename | `git mv` each of the 4 `page.r7c.tsx` to `page.tsx` (over the old file), then `git restore --staged` until the owner says "commit". Remove the "Not a route yet" comments. | No `page.r7c.tsx` is left; `pnpm typecheck` passes |
+| 4. `loading.tsx` | P1 `advisees` ("Loading the assignments"), P2 `workspace`, P3 `availability`, P4 `defense-day`. `submission/[id]` keeps `RecordLoading` (not an R7c screen). | Step 2 passes |
+| 5. R7c-d | `scripts/seed-dev.mjs`: one fake Proposal defense today, for a new fake Student. The Adviser is the account of `adviser@example.test`; the Panel session's account is the Lead Panel Member (verdict seat). Fake data only, idempotent, and no row in an append-only table. The owner is told before it runs (it writes to the Neon dev branch). | The P4 and A5 pages of the new defense render live |
+| 6. R7c-e | Delete `PrWorkspace`, `AvailabilityPage`, `DefenseDay`, `SlotPublishForm`, and each part that only they import, when no file imports them. Update the comments that name them. | `pnpm typecheck` and the full `pnpm test` pass |
+| 7. Validate (§4.5) | `pnpm lint`, `pnpm typecheck`, full `pnpm test`, `pnpm test:e2e` with `E2E_PORT=3100` (it builds). | A §13 row |
+| 8. Live check | Production build, saved Panel session: P1 to P4 HTTP 200, no console error, the expected text. One shot of each that I look at. A5 with the Adviser session on the new defense. | Results in §11.12 and §13 |
+| 9. Records | §3 state, §13, §11.12 "as built", the UX-P-07c record. Then stop for the owner. | The owner has the result |
+
+**Not in this task:** the old components that other routes still use (R8); issue #84; the reviewer notes from #99.
+
+IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
+
+### 11.12 R7c.6 as built (2 Dec 2026)
+
+**Branch:** `ui/r7c-panel`, on `da3b5be`. Owner's words before the build: the R7c.6 request of 1 Dec 2026; before the seed run: "proceed". Not committed: the renames and deletions are unstaged until the owner says "commit".
+
+| Step | As built | IDs |
+| :---- | :---- | :---- |
+| Pages | Each `page.r7c.tsx` replaced the `page.tsx` of P1 to P4. The "Not a route yet" comments are gone. §4.4 as the §11.11 table: nothing the Panel Member could use is dropped. | UX-P-07c |
+| `loading.tsx` | P1 `advisees` ("Loading the assignments"), P2 `workspace`, P3 `availability`, P4 `defense-day`. New test `p-loading.test.ts` (5, failed first). `submission/[id]` keeps `RecordLoading`. | UX-D-15, issue #85 |
+| e2e | `shell.spec.ts`: the skeleton test runs on the Panel Member menu too (a guard: not run against the old loading files). `roles.ts`: the Panel home heading is "Assignments". | UX-D-15, FR-ACC-02 |
+| R7c-d | `scripts/seed-dev.mjs` step 3: "Fake Defense Student" and one Proposal defense today (attempt `fb6bcb0a-…`), Adviser = the account of `adviser@example.test`, Lead Panel Member = the account of `panel@example.test`, verified TDW 06 and 2 TDW 05. No append-only row; skipped when the thesis exists. Run on 2 Dec 2026 on the Neon dev branch. **Also fixed:** the seed sign-ins are linked to app accounts with other addresses (an earlier test run), so the old upsert failed on the unique sign-in link; `upsertAppUser` now keeps such an account. | R7c-d A, FR-DEF-05 to 07 |
+| R7c-e | Deleted `pr-workspace.tsx`, `availability-page.tsx`, `defense-day.tsx`, `slot-publish-form.tsx`, and `_components/slot-list.tsx` (`WithdrawButton`, used only by `AvailabilityPage`). Every other part they used has another importer. `form-contract.test.ts` checks the Record verdict wiring in the P4 page and view (failed first). 10 comments that named the old parts are updated. | R7c-e A, FR-DEF-07 |
+
+**Live check** (production build, port 3200, saved sessions, 1280 px, light): P1, P2, P3, P4 (open defense and the closed Pre-Final) and A5 HTTP 200 with the expected text. One shot each that I looked at, and the P4 Verdict tab. No console error, except P2: the known demo commit with no stored file (on port 3200 the storage refuses the origin, so the browser reports CORS); the page shows its load error and "Try again". P4 open defense: the sheet with Save blocked by "Choose the Action Taken first."; the Verdict tab with the 3 members, the flag "3 sheets are not saved yet." (no block), Record verdict open, "Mark the defense held" blocked with "Record the verdict first.". Port 3100 held another workspace's server, so the live check used 3200 (the e2e run before it used its own server on 3100).
+
+**Found, fixed 3 Dec 2026:** A5 on the seeded defense shows "Thesis title not set" and no Student name: A5 reads the identity through `workspaceFor` and the defense's Submission PR, and the seed has no Submission PR. A real defense always has one. P4 reads `defensePage().identity` (D-11 A) and shows the title. Fix (owner: "Proceed with the fix"): A5 reads `defensePage().identity` and no longer calls `workspaceFor`. One read less, and the sheet no longer depends on manuscript access (BR-21). Test first: `a5-defense-day.test.ts` "A5 page identity" (2 tests failed, then passed). Live (3 Dec 2026, production build, port 3200): A5 on the seeded defense shows "Fake Thesis for the Defense Day Check" and "Fake Defense Student · Master's", HTTP 200, no console error.
+
+**Found (old code):** with the saved e2e sessions from 1 Dec 2026, A5 and P1 failed with "This page couldn't load" (React #441). New sessions (`playwright test --project=setup`) fixed the check. The owner put the fix into R7d as task R7d.2 (3 Dec 2026, §11, "Notes that the specs do not settle").
+
+**Known limits:** no live save, verdict or "held" action was run (it would change the dev data). The P1 queue width was not measured again (R7c.5 measured it at 1019, 1280 and 1440 px).
+
+### R7c.0 Brief for R7c (new session)
+
+**Status:** written and approved 1 Dec 2026 (owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A (`DESIGN_DECISIONS.md` UX-P-07c). Read this before you start R7c. It holds what the R7a and R7b sessions learned.
+
+**State on 1 Dec 2026:** R7b is integrated and pushed on `ui/r7b-integrate` (`662a23d`, §11.9). It has no pull request yet. UX-P-07b is approved and integrated. Issue #84 (Return on P2) is still a rule question: P2 has no Return (owner decision, 26 Nov 2026).
+
+**Branch:** make `ui/r7c-panel` from `origin/dev` after the R7b.7 pull request merges. If it is not merged when R7c starts, make the branch from `ui/r7b-integrate`. Commit and push only when the owner says so (AGENTS.md §2).
+
+**Reading order for the build session:**
+
+1. `AGENTS.md`: §2, §5, §7 (BR-01, BR-05, BR-07, BR-08, BR-10, BR-15, BR-17, BR-18, BR-20, BR-21), §8, §9.
+2. This file: §1, §2, §3, §4, §11 (R7.0, §11.7, §11.8, §11.9 and this brief), §13.
+3. `docs/ui-ux-audit/DESIGN_DECISIONS.md`: UX-P-05, UX-P-06, UX-P-07b.
+4. `DESIGN.md` v0.9: §5.3 (gate box), §5.4 (Defense Day density), §7.4, §8.4, §10.
+5. `design/screens/README.md`, then `P1.md` to `P4.md`, and `A1.md`, `A2.md`, `A4.md`, `A5.md` (the P screens say "Same as" the A screens).
+6. `docs/ui-ux-audit/UI_UX_AUDIT.md` §5 rows P1 to P4: UX-009 (P2 crash, fixed in Round H), UX-021, UX-022, UX-023, UX-025, UX-028, UX-008.
+
+**What R7b built that R7c reuses (do not rebuild):**
+
+| Part | Where | Use in R7c |
+| :---- | :---- | :---- |
+| `loadWorkspace` | `src/app/_lib/workspace-loader.ts` | P2. It already returns the Panel Member's Gate 1b, Gate 2 and post block. |
+| A2 view | `src/app/adviser/pr/[prId]/view.tsx` | P2, if R7c-b is A |
+| A4 view and `PublishSlot` | `src/app/adviser/availability/view.tsx`, `parts.tsx` | P3, if R7c-b is A |
+| A5 sheet parts | `src/app/adviser/defense/[defenseId]/rubric-sheet.tsx`, `tdw10-form.tsx` | P4 (R7c-c) |
+| `verdict`, `tabs`, `flag`, `queue-table`, `identity-line`, `status`, `defense-form`, `dialog` | `src/components/patterns/*` | P1, P4 |
+| Loading presets | `patterns/loading` | P1 `advisees` shape or a new `assignments` preset, P2 `workspace`, P3 `availability`, P4 `defense-day` |
+
+**Today's markup (the start of the §4.4 list):**
+
+| Screen | File | Lines | Data calls | Server actions | Notes |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| P1 | `src/app/panel/dashboard/page.tsx` | 105 | `getRoleState`, `panelDashboard` (designation, substitute, access with reason, action required, defense date and room, attempt id) | None | Old `EmptyState`, `dash.tsx` table, `lucide-react` lock |
+| P2 | `panel/pr/[prId]/page.tsx` → `PrWorkspace` | 8, 198 | The `PrWorkspace` reads (now in `loadWorkspace`) | `endorseCommit` (Gate 1b), `approveFinalAction` (Gate 2), `postThreadAction`, `replyAction`, `resolveAction`; `acceptItemAction` in `RevisionPanel` | The access-denied text names the appointment form and the NDA (BR-08): keep it |
+| P3 | `panel/availability/page.tsx` → `AvailabilityPage` | 6, 87 | `listSlots` | `publishDefense` (`SlotPublishForm`), `withdrawSlotAction` (`WithdrawButton`) | No requests (`withConsultations={false}`) |
+| P4 | `panel/defense/[defenseId]/page.tsx` → `DefenseDay` | 7, 163 | `defensePage` | `saveSheetAction`, `recordVerdictAction`, `markHeldAction` | **The verdict seat keeps "Record verdict" and "Mark the defense held".** `form-contract.test.ts` reads `defense-day.tsx` for the verdict rule: move that check to the P4 file. |
+| Loading | `panel/*/loading.tsx` | 1 each | — | — | P1 `dashboard`, P3 `queue`, P2 and P4 `record` |
+
+**Tasks.** Each screen task follows §11 steps 1 to 4. Write the test first and see it fail. `page.tsx` keeps the role check, the data calls and the server actions. `view.tsx` composes patterns only. The live page keeps its old markup until UX-P-07c passes (new loaders as `page.r7c.tsx`).
+
+| Task | Screen | Test first (First-day text and one rule) | Also | Done when |
+| :---- | :---- | :---- | :---- | :---- |
+| R7c.1 | P1 | First day: "No assignments yet. The Coordinator appoints Panel Members after Gate 1a." Rule: access locked shows a `locked` pill with "Locked until the appointment form and your NDA are recorded." and the manuscript link blocked with that reason (BR-08). | The queue on `queue-table` (Gate 1b, Gate 2, sheet, verdict; one action each; ordering per D-9); one row for each assignment: milestone, designation (and "Substitute"), access status, the defense date once set (UX-028: also after the defense is held, D-10); "PHT" (UX-021). | The test passes; `/lab/screens/P1` shows first day, locked and working |
+| R7c.2 | P2 | First day (no Gate 1b open yet): "No gate is open for you now." and no gate button. Rule: no Return (issue #84); a Panel Member resolves only own threads (BR-05). | Split per R7c-b; P2 on `loadWorkspace`; Gate 1b and, at Milestone 3, Gate 2 in the gate box (`approveFinalAction`); the Final Panel banner before the start: "The Final Panel reads only until the defense starts." (FR-REV-15); Defense Day threads from the start until Gate 2 (BR-20); "The comment window is closed." in place of the composer when the window is closed; `RevisionPanel` kept (FR-REV-13). | The test passes; `/lab/screens/P2` shows Gate 1b, Gate 2, the Final Panel before the start and the closed window |
+| R7c.3 | P3 | First day: "No slots yet. Publish your defense availability so the Coordinator can set dates." Rule: no requests and no kind field (defense only). | "Publish a slot" in the 480 px side sheet (R7b-c A) with the kind fixed to defense; `slot-list` with Remove on an open slot; no page subtitle (G4). | The test passes; `/lab/screens/P3` shows first day and slots |
+| R7c.4 | P4 | Before the start: "Opens at the scheduled start." (BR-10). Rule: the Verdict tab shows only to the verdict seat (Lead Panel Member at Proposal and Pre-Final, Panel Chair at the Final); the verdict control before the date is blocked with "Allowed on or after the defense date." | Tabs per R7c-a: My evaluation, Manuscript and comments (Final only, a link to P2), Verdict; the sheet on the shared parts (R7c-c), with the A5 rules: Save blocked until an Action Taken and every score (UX-P-07b), the save confirm; the verdict on `verdict` (30 s refresh, Refresh button, "Updated hh:mm"); the missing-sheet flag "1 sheet is not saved yet." and the Action Taken flag on a member's row (BR-17, never a block); "Mark the defense held" for the verdict seat; the substitute banner (D-11); 48 px targets (UX-025); a vague reason such as "This status change is not allowed." is replaced by the data layer's own reason where one exists (UX-008). | The test passes; `/lab/screens/P4` shows before the start, member open, verdict seat before the date and open, verified, and the Final |
+| R7c.5 | Validate and show | — | §4.5 checks (full `pnpm test`, never part). Text checks of every `/lab/screens/P*` page, then single shots that I look at (no batch). A keyboard walk of the P1 queue, the P2 gate box, the P3 side sheet, the P4 tabs, steppers and verdict dialog. Then §4.2: the gate message with R7c-a to R7c-e and the data gaps. Stop. | The owner has the gate message |
+| R7c.6 | Integrate (after "R7c approved" only) | — | §4.4 list first (this table is its start). Rename each `page.r7c.tsx`; each `loading.tsx` on a preset (extend the `shell.spec.ts` skeleton test to the Panel menu, test first); approved data additions with their tests first; per R7c-e, delete `PrWorkspace`, `AvailabilityPage`, `DefenseDay`, `SlotPublishForm` when no page uses them. Validate (§4.5) with `pnpm test:e2e` on the production build. Live check of the Panel screens (text checks, one shot each). | §3, §13 and the UX-P-07c record are updated |
+
+**Data gaps.** Each item is a read-only addition after the same access checks, with tests. Each needs the owner's approval. Do not add any of them before the approval.
+
+| ID | Screen | Need | Existing source | Gap and recommendation |
+| :---- | :---- | :---- | :---- | :---- |
+| D-9 | P1 | "Same structure as A1": an action queue, oldest first, with the days waiting | `panelDashboard()` gives `actionRequired` (one sentence) and the defense date, but no "since" date | A: a `since` field on each assignment with an action (the event that started it: Gate 1b open, the defense start, the close). B: no age column; order the queue by the defense date, then the Student name. **Recommended: B.** A Panel Member has few items, and B needs no new data. |
+| D-10 | P1 | The defense date after the defense is held or closed (UX-028: today "Not scheduled" after the close) | `panelDashboard()` reads only scheduled or held attempts | A: also read the last closed attempt and show "Held on …". B: keep as is. **Recommended: A**, one more condition in the same read. |
+| D-11 | P4 | The identity line (title, Student, degree level) and the substitute banner | A5 reads `workspaceFor` through the defense's Submission PR. `defensePage` has no `isSubstitute`. A Panel Member whose access ended (BR-21) gets `AccessDeniedError` from `workspaceFor`. | A: add `identity` (title, Student, degree level) and `isSubstitute` to `defensePage`, after its own access check. B: use `workspaceFor` as on A5, with a fallback line when it refuses, and no substitute banner. **Recommended: A.** One read, and the page does not depend on manuscript access. |
+
+**Decision points for UX-P-07c (each with 2 or 3 options and a recommendation).**
+
+| ID | Question | Options | Recommended |
+| :---- | :---- | :---- | :---- |
+| R7c-a | P4 layout: the spec has 3 tabs; today the sheet and the verdict are 2 sections on one page | A: `tabs` (My evaluation, Manuscript and comments at the Final, Verdict for the seat). B: one page with 2 sections, as today. | A. The spec, and the verdict seat sees the verdict only when they open it (the verdict loads the saved sheets on open). |
+| R7c-b | P2 and P3 are "Same as A2" and "Same as A4" | A: one view for each pair. Move the A2 view and the A4 view to `src/app/_components/` with role props (gate kinds, Return only for the Adviser, requests only for the Adviser, publish kinds). B: own `view.tsx` for P2 and P3 (R7a-a A), copying the A2 and A4 markup. | A. Less code, and the pairs cannot drift. The A2 and A4 tests guard the Adviser screens. Cost: the approved A2 and A4 files change. |
+| R7c-c | Where the shared sheet parts live (A5 and P4) | A: move `rubric-sheet.tsx` and `tdw10-form.tsx` to `src/app/_components/defense-sheet/`; A5 and P4 import them. B: P4 imports them from the Adviser route folder. | A. A route folder should not serve another route. |
+| R7c-d | Test data for the P4 live check (the dev data has no defense) | A: add one defense today to `scripts/seed-dev.mjs` (fake data only; it writes to the Neon dev branch). B: no live check; `/lab` and the tests only, as on A5. | A. P4 records the verdict and marks the defense held, so it is the riskiest screen. It also lets A5 have its first live check. |
+| R7c-e | After R7c no page uses `PrWorkspace`, `AvailabilityPage`, `DefenseDay` or `SlotPublishForm` | A: delete them at R7c.6. B: keep them until R8. | A. They are dead code after R7c.6, and the R8 list gets shorter. |
+
+**Carried items:** issue #84 stays a rule question (no Return on P2); the old components that other routes still use stay until R8; the reviewer notes from #99 (`adviseeLimit`, `ADVISING_LABEL`, the unused import in `manuscript.ts`, the one-time email script) are not in R7c.
+
+**Environment facts:** the R7.0, R7.1 and R7b.0 lists, plus: the project denies `git config core.hooksPath` (also as a read), so do not put it in a commit command. The dev data has one Adviser with 2 advisees, no defense and no pending request. The A3 overview table was too wide at 1280 px with real data: measure each new table at 1019, 1280 and 1440 px on the production build.
+
+### 11.13 R7d.2 to R7d.5 as built (3 Dec 2026)
+
+**Status:** built on `ui/r7d-coordinator`, not committed. Tests first: each new test failed before its fix (R7d.3 and R7d.4 also against the old code).
+
+| Task | Change | Tests |
+| :---- | :---- | :---- |
+| R7d.2 with #93 (R7d-d A) | `src/proxy.ts` runs on `/auth/after-sign-in` and the 4 portals. A portal request with no session cookie gets 307 to `/login?next=<path and query>` before any render. A request with a session cookie goes through the Neon Auth middleware, which refreshes the session and sets its cookies on the response, so a page render never sets a cookie. New `src/lib/safe-next.ts` (OWASP rules: one leading `/`, no `//`, no backslash, no control character, no scheme, decoded and parsed value unchanged, inside the user's own portal). `afterSignInPath(user, next)`; the email form sends `next` (read with `useSyncExternalStore`, so the static LOGIN page does not change); the Google return link carries it. | `safe-next.test.ts` (24), `proxy.test.ts` (4), `auth-after-sign-in.test.ts` (6), `login-next.test.ts` (3); e2e `sign-in.spec.ts`: a signed-out deep link gets 307 from the proxy, then the sign-in opens the same link with its query |
+| R7d.3 | `a5-page.test.ts` renders the A5 page with a mocked `defensePage` (no Submission PR) and a `workspaceFor` that throws. The 2 source-text tests are removed. | Failed against the A5 page of `c6d76b0`, passes now |
+| R7d.4 | `defensePage` returns `lastChangeAt` (the latest sheet save or verdict; null before any, and null for a Student before the results, BR-11). The verdict pattern takes `updatedAt: Date \| null` and shows no time for null. P4 passes the data time. | `defense.test.ts` (1), `verdict.test.ts` (1), `p4-defense-day.test.ts` (1, failed with `new Date()`) |
+| R7d.5 | The P1 queue action is a link, a blocked action with the access reason (BR-08, BR-18, BR-21), or a note: "Answer the Coordinator" (a proposed seat only), "No manuscript yet.", "No defense yet." | `p1-dashboard.test.ts` (4; 3 failed first, the proposed seat is a guard) |
+
+**Test changes:** `tests/e2e/files.spec.ts` is removed. A signed-out request to `/coordinator/spike-files` now goes to `/login`, so the 404 check runs as the Coordinator in `portals.spec.ts`, and `tests/unit/app/spike-route.test.ts` keeps a check in CI (no Neon secrets). In `sign-in.spec.ts`, the deep-link test replaces "a Student signs in and reaches the Student portal" (`auth.setup.ts` covers each home page): Neon Auth limits sign-ins from the one server address (it answered 429 when 2 sign-ins were added), so the file keeps its 4 sign-ins. The "next of another portal" rule is a unit test only.
+
+**Validation:** `pnpm lint` 0 errors (the same 1 warning); `pnpm typecheck` pass; full `pnpm test` 130 files, 1454 tests; `pnpm test:e2e` (`E2E_PORT=3100`, production build) 59 of 59. Live (port 3200): a signed-out portal request gets 307 to `/login?next=%2Fstudent%2Fdashboard`; `/login` and a signed-in portal page return 200; all 3 keep the security headers (`frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`).
+
+**Not proven live:** the session refresh itself. It needs a session that Neon Auth rolls (seen with sessions 2 days old), and a test cannot make one. The cause and the fix come from the `@neon/auth` 0.8.2 code: the render-side `getSession` calls `setCookie` when the upstream answer has `Set-Cookie`; the middleware makes that call first and sets the cookies on its response. Check it again with the next old session.
+
+**Not done (issue #93 item 4):** the `RoleGate` fallback keeps the role's menu names. It is the approved R7a.8 shell (UX-D-15), and with the proxy a signed-out user never sees it. A signed-in user of another role still sees it for a moment before Access Denied. For the owner: keep it, or make it neutral in R8.
+
+### 11.14 R7d.6 as built (3 Dec 2026)
+
+**Status:** built, not committed. Preview only: the live `/login` and `/login/reset` keep their old markup until gate 1 is approved (R7d.11).
+
+| Item | Result |
+| :---- | :---- |
+| View | `src/app/(auth)/login/view.tsx`: `LoginView` and `ResetView` on one frame (3 px maroon masthead rule, theme switch, full brand mark, one 400 px card, the note "Accounts are made by the CpE Thesis Coordinator."). The actions come in as props. |
+| Issue #89 scope 1 to 4 | `FormField` with the shared control class (44 px at every width, UX-003, UX-013); one `FormFeedback` slot for each form, which also shows the `?error=` message (#88); `PendingButton` for "Sign in", "Send reset link", "Save password"; "Forgot password" is a text button with `aria-expanded` that grows the reset form with `Reveal`, and focuses its field after a click only. |
+| Issue #88 | The messages were already in `errors.ts` (`login-errors.test.ts`). The view test checks that each shows once, in the feedback slot, and that the raw value never shows. |
+| UX-X-04 (R7d-g A) | `/login/reset` uses the same frame. With no token, it shows the reason and "Back to sign in", and no form (BR-18). `spec/SITEMAP.md` v1.2 lists it as a sub-route of `/login`; `design/screens/LOGIN.md` has the 2 new states; audit UX-X-04 closed. |
+| Kept | Email and password, Google (D-23) with the `next` link (#93), the rate-limit and reset messages (from `actions.ts`), the theme switch, the page title. |
+| Lab | `/lab/screens/LOGIN?state=…` (default, not-linked, unknown-error, forgot, reset, reset-no-token), mock actions in `src/app/lab/_mock/r7d-demos.tsx`; `pnpm lab:shots r7d` (new list). |
+| Tests | `tests/unit/screens/login.test.ts` (10): failed first (no view), then pass. |
+
+**Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the new test 10 of 10; `lab:shots r7d` at desktop and phone, 18 shots, all 200, no console error. I looked at the not-linked (desktop) and forgot (phone) shots in both themes. The full test run and the keyboard walk are in R7d.10.
+
+### 11.15 R7d.7 as built (3 Dec 2026)
+
+**Status:** built, not committed. Preview only: the live `/coordinator/dashboard` keeps its old markup until gate 1 (R7d.11 renames `page.r7d.tsx`).
+
+| Item | Result |
+| :---- | :---- |
+| View | `src/app/coordinator/dashboard/view.tsx` (client: the queue table takes render functions). KPI strip with the six C1 cells; a cell links to `?q=` and filters the queue. Late after 5 days (R3-a A). The action queue on `queue-table`, grouped and collapsible, sorted by the wait (oldest first), with fixed row actions "Check scan", "Confirm date", "Appoint", "Open defense", "Check item". The Students table with the chips All, Proposal, Pre-Final, Final, Flagged (`?s=`), the status label (never the raw value, UX-016), and compact flags with their reasons for the target date and the residency (BR-17). |
+| Mapping | Data queue kinds to cells: `close_stage`, `certify` and `final_approval` count as "Close defenses". `final_approval` has no screen yet, so its row action is blocked with "No screen records the final approval yet." (BR-18, as the old page). Clearance rows now open C7 (`/coordinator/clearance?thesis=`), which exists. |
+| First day | All counts 0 (muted); the queue empty state has "Add faculty" (`/coordinator/users`) as the one maroon action; the Students empty state has "Add a Student" (outline). |
+| New pattern | `src/components/patterns/filter-chips/` (from the A3 chips): links with `aria-current="page"`, a neutral current chip (G1), 44 px below 1024 px. C2, C9 and C10 reuse it. |
+| Loader | `page.r7d.tsx`: the same `coordinatorOverview` call after `pageContext` (a refused role makes no data call). The query values live in `filters.ts`, a plain module: a constant from a `"use client"` file is only a client reference on the server (the lab shot found this as a page error). |
+| Lab | `/lab/screens/C1?state=first-day` or `working`, with the view's own `?q=` and `?s=`. `pnpm lab:shots r7d` has 4 C1 shots. |
+| Tests | `tests/unit/screens/c1-dashboard.test.ts` (8). |
+
+**Owner check (4 Dec 2026, "The table for C1 Action is broken, move the button to the last column"):** between 640 and 1023 px the queue table did not fill its frame. The Request column was 3 letters wide, the buttons sat one column to the left, and an empty band showed on the right. Cause, in the shared `queue-table` (R3): a `hideBelowLaptop` column used `display:none`, and Chrome ignores it on a `<col>`, so 5 widths fell on 4 cells. Fix: the column stays at 0 width (`max-lg:w-0` on the `<col>`), and its cells are invisible (also to screen readers). No part of the table uses `display:none` below 1024 px. The phone cards (R3-b A) do not change. Test first: `queue-table.test.ts` (one `<col>` for each cell); it failed, then passed. Checked in the browser at 760, 900, 1000, 1100, 1366, 1536 and 1920 px, and at 390 px (cards). **Live too:** A3 (`adviser/consultations/overview.tsx`) uses the same option, so the live A3 table gets the fix now; its column count now equals its cell count.
+
+**Not built (data gap, for the gate message):** C1.md asks for a Form column in the queue and the full thesis title in a tooltip on the Students table. `coordinatorOverview` has neither: no form code on a queue item, no title on a Student row. The queue shows the request text in place of the Form column, and the Students table shows no title. Proposed D-16: add `form` (the TDW code the queue item waits on, or null) to `QueueItem` and `title` to `OverviewStudent`, after the same access check, tests first. It needs the owner's approval (§R7d.0 data gaps). The "Active" and "Status" chips of C1.md are not built: every row of the overview is an active thesis, and a chip for each of the 13 statuses is too many. Milestone and Flagged chips cover the same need.
+
+**Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the test 8 of 8; `lab:shots r7d -g C1` desktop and phone, 12 shots, all 200, no console error after the `filters.ts` fix. I looked at the working (desktop), first-day (desktop) and flagged (phone) shots.
+
+### 11.16 R7d.8 as built (4 Dec 2026)
+
+**Status:** built, not committed. Preview only: the live `/coordinator/students` keeps its old markup until gate 1 (R7d.11 renames `page.r7d.tsx`). D-15 is in the shared data layer, so `listStudents` returns `residency` now; the old page does not show it.
+
+| Item | Result |
+| :---- | :---- |
+| D-15 A | `listStudents(ctx, now)` returns `residency` (end date, days left, warning) from `residency()`, the same rule as `coordinatorOverview`. Test first in `tests/unit/data/students.test.ts` (an old, a new and a bad start term); it failed, then passed. The role check is unchanged (the existing test: every other role is refused). |
+| View | `src/app/coordinator/students/view.tsx`: the page title "Students" with "Add a Student" (the one maroon action, G1); the filter chips (All, Proposal, Pre-Final, Final, Flagged, shared with C1 in `_lib/student-filters.ts`); the table on `queue-table` (Student with the "Deactivated" pill and the residency flag, Degree level, Adviser, Milestone, Status pill, "Open"). "Open" goes to the submission view of the current milestone (`/coordinator/submission/<milestone id>`), which shows its own reason before Gate 1b. |
+| Create account | The 480 px side sheet (R7b-c A) on `FormField` and the shared control classes, with the old fields and hints, and an "Eligibility data" group. The action is the old `createStudentAction`; its error shows in the `FormFeedback` slot; on success the sheet closes, a toast says "Account made. The Student gets the sign-in email.", and the page refreshes. |
+| BR-18 | With no active Adviser, "Add a Student" is a blocked action with "Add an Adviser account first. Each Student needs one Adviser." |
+| Lab | `/lab/screens/C2?state=first-day`, `no-adviser`, `working`, `sheet`; mock action in `r7d-demos.tsx` (an email with "taken" gets the duplicate error). `pnpm lab:shots r7d` has 4 C2 shots. |
+| Tests | `tests/unit/screens/c2-students.test.ts` (6) and the D-15 data test (1). |
+
+**Owner check (4 Dec 2026, "what is wrong with the layout of the status column?"):** the Status column was 200 px (168 px for the pill after the cell padding), but some status pills are wider: "Endorsed, manuscript locked" is 240 px and "Defense scheduled" 174 px (measured in the page font). The pill never shrank, so the cell cut it, and the cell drew its own "…" after it. Fix: (1) the Status column is 272 px on C2 and C1 (the widest pill plus 2 × 16 px); (2) the shared `StatusPill` gets `max-w-full min-w-0` and a truncating label, so a pill shrinks inside a cell that is still too narrow and never spills. The label stays whole in the DOM. No `title`: it would make a screen reader say the label twice, and it doubled the state words that the slot-list and P1 tests count (UX-039). (3) The "Deactivated" pill on C2 keeps its width (`shrink-0`): the Student name shortens instead. Tests first (`status.test.ts`, `c1-dashboard.test.ts`, `c2-students.test.ts`); each failed, then passed. Checked on the dev server at 1440 and 1280 px: no pill is cut on C1 or C2. **Live too:** the pill guard is in the shared pattern; a pill that fits looks the same as before.
+
+**Not built:** the comprehensive exam date stays a native date field (UX-022 names native date fields; the R6 `date-picker` is for defense dates and slots). C2.md says to "keep" the eligibility data, but no data function edits it after the account exists. An edit needs a new write (FR-ACC-04): for the owner, not in this retrofit.
+
+**Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the screen tests and the student and overview data tests, 24 files, 172 tests; `lab:shots r7d -g C2` at desktop, tablet and phone, 16 shots, all 200, no console error. The first run showed "Element type is invalid" for the new lab wrapper: the dev server kept the old export list of `r7d-demos.tsx`. A restart fixed it; no code change. I looked at the working (tablet), sheet (desktop) and no-adviser (desktop) shots. At tablet width the table scrolls inside its frame (the R3 rule).
+
+### 11.20 R7d.11 integrate gate 1 (4 Dec 2026)
+
+**Status:** integrated, not committed. UX-P-07d1 approved ("approved"), with G1-1 to G1-4 A.
+
+| Item | Result |
+| :---- | :---- |
+| Live routes | `/login` and `/login/reset` use `view.tsx`; `/coordinator/dashboard`, `students`, `users` use the R7d loaders (renamed `page.r7d.tsx`); `/coordinator/audit` is a new route with `loading.tsx`. `/login` stays static: the client reads `?error=` and `?next=`. |
+| Removed | `reset-form.tsx`, `create-student-form.tsx`, `user-forms.tsx`, `_components/dash.tsx` (no file imported them, R7d-e A). `_lib/page-header`, `components/banners`, `empty-state` and `status` stay: other pages import them. |
+| Page changes to note (§4.4) | C1: the title "Dashboard" is now "Overview"; the pacing banner is now a flag in each row; clearance rows now open `/coordinator/clearance`. C2: the title "Accounts" is now "Students"; the form is in a side sheet. The posted field names of C2 and C9 are the same as before. |
+| Nav | The Coordinator sidebar has "Audit". `shell.spec.ts` has the Coordinator skeleton test. |
+| D-16 (G1-2 A) | `QueueItem.form` and `OverviewStudent.title` (read only, same access check, 3 tests failed first). C1 shows a Form column and the title in a tooltip on the Student name (`TipText` in `queue-table`). `APPOINTMENT_FORM` moved to `domain/committee.ts`. |
+| Fixes from the live check (real dev data) | C1: an empty queue names "Add faculty" only when no Adviser or Panel Member is active. C10: old action codes and stored values show as words (UX-016); Time is 212 px and Action 210 px, so a 2-digit day is not cut. |
+| Live shots | `ui-shots/r7d-gate1-live/`: LOGIN, LOGIN-reset, C1, C2, C9, C10 on the production build, 66 shots, all HTTP 200, 0 console errors. Taken before the C10 width change. |
+| Open | The C10 width change has no new live check. The full `pnpm test` is not clean after it (3 failures, see §13). Run it before the commit, or let CI run it. |
+
+### 11.21 R7d.12 inbox pattern (4 Dec 2026)
+
+**Status:** done, not committed. UX-P-07d2 (gate 2) not shown yet.
+
+| Item | Result |
+| :---- | :---- |
+| Already there (R3.3) | `patterns/inbox`: the 3 regions, the list (oldest first, age amber when late), the 2-step state bar, "File details". `return-composer` blocks "Send return" with "Write a reason first" (BR-18). |
+| New: `InboxActions` | Always 2 full-width actions: the maroon one (Verify, Confirm date), then Return. A blocked first action keeps its place and shows its reason (BR-18). |
+| New: scan bar | `pdf-viewer` takes `fileName`: the bar shows the file name and zoom (50 to 200% of the fit width), as `design/screens/C4.md` asks. Without `fileName`, the manuscript viewer (S2, A2, P2) shows no bar. A zoomed page scrolls sideways inside the viewer. |
+| Lab | `/lab/patterns/inbox` uses the real viewer with the fake 12-page PDF. The mock scan with buttons that did nothing is removed. |
+| Tests | 4 new tests failed first. Component and screen tests: 68 files, 816 tests pass. The full `pnpm test` was not run. |
+| Browser check | Dev server, 1440, 768 and 390 px: both actions are full width, zoom 100 to 150% grows the page, the left edge is not cut, no page overflow, 0 console errors. |
+| For C4 to C7 | The screens must pass `fileName` to the viewer and use `InboxActions`. The viewer needs a signed link for each scan (`ssr: false`, as in `_components/pdf-pane.tsx`). |
+
+### 11.19 R7d.10 gate 1 validation (4 Dec 2026)
+
+| Check | Result |
+| :---- | :---- |
+| Full checks | Lint 0 errors (the old `manuscript.ts` warning), typecheck pass, `pnpm test` 137 files and 1509 tests pass, `pnpm test:e2e` 59 pass on the production build (`E2E_PORT=3100`), build pass. |
+| Shots | `ui-shots/r7d-gate1/`: 264 shots of LOGIN, C1, C2, C9, C10 (all states), light and dark, desktop, laptop, laptop-sm, tablet, phone, plus reduced motion. All HTTP 200, no console error. |
+| Keyboard walk | 21 of 21 after one fix. The C9 Edit sheet mounted already open, and Base UI then let Tab leave the sheet after "Cancel". Fix: the Edit sheet stays mounted and opens from closed, as "Add faculty" does. The §11.17 note (focus back to "Edit") passes. |
+
+### 11.18 R7d.1 as built (4 Dec 2026)
+
+**Status:** built, not committed. Preview only: `/coordinator/audit` has no route until gate 1 (R7d.11 renames `page.r7d.tsx`).
+
+| Item | Result |
+| :---- | :---- |
+| Data | `listAudit(ctx, filters)` in `src/server/data/audit.ts` (the approved §2 exception). Coordinator only: `requireCoordinator` runs before any query (NFR-01). Read only (BR-19). It merges `audit_record` and `email_log` (FR-NTF-07), newest first. Each row names its Student when its target leads to a thesis (13 target tables; `app_user`, `slot` and `template_version` rows have no Student). Filters: Student (thesis), actor, action group, PHT days (NFR-11). An actor filter leaves out the emails, because the system sends them. Default 200 rows, at most 10,000. |
+| View | `src/app/coordinator/audit/view.tsx`: "Audit log", the read-only note (BR-19), "Export CSV" (secondary, `export` glyph); the action chips (`?g=`, 9 groups); a GET form for Student, actor, From and To; the table: Time (PHT, mono), Actor with role, Action (words, `actionLabel()`; an unknown code shows as it is), Student (hidden below 1024 px), Detail (one line, full text on hover and focus). No row action and no maroon button. When the list reaches the limit, a note says so. |
+| Export | `exportAuditAction` (server action) calls `listAudit` with the same filters and up to 10,000 rows. `csv.ts` quotes each cell and puts an apostrophe before a cell that starts with `=`, `+`, `-` or `@` (CSV injection). The browser saves `audit-log-<date>.csv`. |
+| Date filters (owner, 4 Dec 2026) | From and To are `DateField` (new, `src/components/patterns/date-picker/date-field.tsx`): a `yyyy-mm-dd` text field with a calendar button inside it. The button opens the `date-picker` month grid in a Base UI Popover (no new package). A pick fills the field and closes the calendar; typing still works, so the calendar is optional. `DatePicker` now allows no `earliest` (no day blocked, no BR-09 line) and a `bare` form for the popover; S4 is unchanged. Lab state `calendar`. Tests in `date-picker.test.ts` (3). |
+| Pattern change | `queue-table`: on a phone, a stacked short cell wraps and never cuts (the C10 phone shot cut the time and the actor). It changes the phone layout of every stacked table. Test in `queue-table.test.ts`. |
+| Lab | `/lab/screens/C10?state=working`, `filtered`, `none`, `capped`; the chips filter the mock rows; the mock export makes the CSV of the rows. `pnpm lab:shots r7d` has 4 C10 shots. |
+| Tests | `tests/unit/data/audit-log.test.ts` (5: refused roles make no query, the rows and email events, each filter, the limit, no write); `tests/unit/screens/c10-audit.test.ts` (7). |
+
+**Known limits:** on tablet (640 to 1023 px) the table is wider than the frame and scrolls inside it (the queue-table fallback). The detail shows `key: value` pairs from the record; ids are left out.
+
+**Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; screens, components and the audit data tests 69 files, 809 tests pass; `lab:shots r7d -g C10` at desktop, tablet and phone, no console error.
+
+### 11.17 R7d.9 as built (4 Dec 2026)
+
+**Status:** built, not committed. Preview only: the live `/coordinator/users` keeps its old markup until gate 1 (R7d.11 renames `page.r7d.tsx`).
+
+| Item | Result |
+| :---- | :---- |
+| View | `src/app/coordinator/users/view.tsx`: the title "Users" with "Add faculty" (the one maroon action, G1); the role chips All, Advisers, Panel Members, Coordinators, Students (`?r=`, `filters.ts`); the table on `queue-table` (Name, Role, Email address, Status pill Active or Deactivated, "Edit"). First day (no Adviser and no Panel Member): the approved empty state with "Add faculty"; the header button hides, so one maroon action shows. |
+| Add faculty | The 480 px side sheet: Full name, Email address, Role. The role offers Adviser and Panel Member only (C9.md: "Adviser or Panel Member for faculty"); the old form also offered Coordinator. The action (`addUserAction`) still accepts the Coordinator role. |
+| Edit | One side sheet for the row: name, email, role, Save; "Deactivate account" or "Reactivate account" asks once more in a `ConfirmDialog` (R3-h A). |
+| BR-03 | The role field's hint says "One role for each account (BR-03). A role cannot change after the account acts in it." It shows in the side sheets only (C9.md rule). The data layer still refuses a role change of an account that acts in its role, and the error shows in the form slot. |
+| BR-18 | `editLimits()`: on your own account, the role field is locked with "You cannot change your own role." and "Deactivate account" is blocked with "You cannot deactivate your own account." A Student account keeps the Student role, with the reason. These are the data layer's own refusals (`users.ts`), shown before the click. |
+| Loader | `page.r7d.tsx`: the old `listUsers` call after `pageContext`; the 3 old actions; `selfId` from the session actor. |
+| Lab | `/lab/screens/C9?state=first-day`, `working`, `add`, `edit`, `edit-self`; mock actions in `r7d-demos.tsx`. `pnpm lab:shots r7d` has 5 C9 shots. |
+| Tests | `tests/unit/screens/c9-users.test.ts` (5). |
+
+**For the keyboard walk (R7d.10):** the Edit sheet opens from a row button with no Base UI trigger, so focus may not return to "Edit" when the sheet closes. Check it, and fix it in R7d.10 if it fails.
+
+**Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the test 5 of 5; `lab:shots r7d -g C9` at desktop and phone, 15 shots, all 200, no console error. I looked at the working, edit and edit-self shots (desktop).
+
+### R7d.0 Brief for R7d (new session)
+
+**Status:** written and approved 3 Dec 2026 (owner: "proceed with recommended and approve."): R7d-a to R7d-g A; D-12 to D-15 A (`DESIGN_DECISIONS.md` UX-P-07d). Read this before you start R7d. It holds what the R7a to R7c sessions learned.
+
+**State on 3 Dec 2026:** PR #100 (R7b.7 and R7c) is merged into `dev` (`a08b492`). R7c is approved (UX-P-07c) and integrated. Branch `ui/r7d-coordinator` is made from `origin/dev` and holds `02625de` (R7d.3 to R7d.5 written). The old branch `ui/r7d-login` (`d43139a`) is already inside `dev`: do not use it.
+
+**Branch:** `ui/r7d-coordinator`. Commit and push only when the owner says so (AGENTS.md §2).
+
+**Reading order for the build session:**
+
+1. `AGENTS.md`: §2, §5, §7 (BR-02, BR-03, BR-07, BR-08, BR-09, BR-13, BR-17, BR-18, BR-19), §8, §9.
+2. This file: §1, §2, §3, §4, §4.5.1, §11 (the notes, §11.11, §11.12, and this brief), §13.
+3. `docs/ui-ux-audit/DESIGN_DECISIONS.md`: UX-P-05 to UX-P-07c.
+4. `DESIGN.md` v0.9: §5 (KPI strip, queue table, inbox), §7.4, §8.4, §8.9, §10, G4 (LOGIN is the public brand surface).
+5. `design/screens/README.md`, then `C1.md` to `C10.md`, `SV.md`, `LOGIN.md`.
+6. `docs/ui-ux-audit/UI_UX_AUDIT.md` §5 rows LOGIN, C1 to C10, SV: UX-003, UX-008, UX-010, UX-012, UX-014, UX-016, UX-017, UX-018, UX-024, UX-028, UX-033, UX-034, UX-X-04.
+7. Issues #88, #89 (LOGIN), #93 (signed-out link), #97 (C4 speed).
+
+**What R7a to R7c built that R7d reuses (do not rebuild):** `queue-table`, `tabs`, `verdict`, `flag`, `identity-line`, `status`, `dialog` (`ConfirmDialog`, `confirmCopy`), `form-field`, `defense-form`, the Return composer (R5), the side sheet (R7b-c A), the loading presets, the PDF viewer (`PdfPane`), the shared views in `src/app/_components/`.
+
+**Today's markup (the start of the §4.4 list):**
+
+| Screen | File(s) | Lines | Data calls | Server actions | Notes |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| LOGIN | `(auth)/login/page.tsx`, `login-form.tsx`, `reset/page.tsx`, `reset-form.tsx` | 34, 58, 19, 25 | Neon Auth (client) | — | Native inputs, 2 error styles, `<details>` (issue #89). `account_not_linked` is silent (#88). |
+| C1 | `coordinator/dashboard/page.tsx` | 155 | `coordinatorOverview` (kpis, queue with `since` and `daysWaiting`, students with pacing and residency flags) | None | Old `dash.tsx` table; no "Add faculty" (UX-033) |
+| C2 | `students/page.tsx`, `create-student-form.tsx` | 73, 51 | `listStudents`, `listActiveUsers` | `createStudentAction` | Inline form; "DRAFT" shown raw (UX-016) |
+| C3 | `committees/page.tsx`, `committee-forms.tsx` | 189, 148 | `appointmentBoard` (workload and availability, FR-CMT-02), `deliverables`, `listStudents` | `proposeSeatAction`, `seatAnswerAction`, `linkAppointmentAction`, `linkNdaAction`, `markAppointedAction`, `advanceMilestoneAction` | |
+| C4 | `documents/page.tsx`, `review-form.tsx` | 130, 46 | `listStudents`, then `deliverables` and `documentHistory` per milestone | `reviewDocumentAction`; outside setters (`_lib/outside-actions`) | A Student chooser, not the scan inbox (UX-034); slow (#97) |
+| C5 | `schedule/page.tsx`, `schedule-forms.tsx` | 135, 86 | `listStudents`, `listAttempts`, `printedCopyStatus`, `readinessChecklist`, `checkTransition` | `confirmDateAction`, `returnDateAction`, `recordCopiesAction`, `checkCopiesAction` | No held or closed defenses (UX-028) |
+| C6 | `defense/[defenseId]/page.tsx`, `defense-forms.tsx` | 126, 152 | `defenseDetail`, `evaluationFormFor` | `requestSheetScan`, `confirmSheetScan`, `verifySheetAction`, `issueMinutesAction`, `closeDefenseAction`, `certifyAction`; `RevisionItemsForm` | Score "None" as text; vague reasons (UX-008) |
+| C7 | `clearance/page.tsx`, `forms.tsx` | 77, 41 | `listStudents`, `clearanceView`, `checkTransition` | `verifyItemAction`, `closeClearanceAction`; outside setters | `ClearanceList` (shared with S6 before R7a) |
+| C8 | `templates/page.tsx`, `template-forms.tsx` | 77, 87 | `listTemplates`, `listStudents` | `saveTemplateAction`, `setTargetDateAction` | No Forms or Emails data (R7d-c) |
+| C9 | `users/page.tsx`, `user-forms.tsx` | 35, 65 | `listUsers` | `addUserAction`, `updateUserAction`, `setActiveAction` | |
+| C10 | none (404) | — | none (R7d.1 adds `listAudit`) | — | |
+| SV | `<role>/submission/[id]/page.tsx` → `_components/submission-view.tsx` | 7 each, 76 | `submissionView` (gates, checklist, defense, thread counts, Minutes); dossier route `coordinator/dossier/[thesisId]` | None | No identity line; 3 "gate_1b" rows with no actor (audit) |
+| Shared | `coordinator/_lib/form-parts.tsx`, `page-header.tsx`; `_components/dash.tsx`, `clearance-list.tsx`, `outside-setters.tsx` | 117, 22, 20, 25, 46 | — | — | Delete per R7d-e when no page imports them |
+
+**Tasks.** The fixes R7d.2 to R7d.5 change live code at once (they are bug fixes, not new markup): test first, then the fix. Each screen task follows §11 steps 1 to 4: test first and see it fail, `page.tsx` keeps the role check, the data calls and the actions, `view.tsx` composes patterns only, the live page keeps its old markup until its gate (new loaders as `page.r7d.tsx`). Per R7d-a, the screens pass 2 gates.
+
+| Task | Screen or item | Test first (First-day text and one rule) | Also | Done when |
+| :---- | :---- | :---- | :---- | :---- |
+| R7d.2 to R7d.5 | Fixes (§11 notes) | As each note says | R7d.2 also takes issue #93 if R7d-d is A | Each test passes; full `pnpm test` |
+| **Gate 1: UX-P-07d1** | | | | |
+| R7d.6 | LOGIN and `/login/reset` | Error: `account_not_linked` and an unknown `error` value each show one message that names the fix (#88). Rule: no self sign-up text or link. | Issue #89 scope 1 to 7: `FormField`, `FormFeedback`, `PendingButton`, `reveal` for "Forgot password", the masthead rule and brand surface (G4), the note "Accounts are made by the CpE Thesis Coordinator."; UX-X-04 per R7d-g | The test passes; `/lab/screens/LOGIN` light and dark, phone and desktop |
+| R7d.7 | C1 | First day: all counts 0 (muted), the queue empty state names "Add faculty" as the one maroon action. Rule: a flag never blocks (BR-17). | KPI strip with the oldest age ("4 · 6d", amber when late), a click filters the queue; grouped queue on `queue-table` with fixed 132 × 32 px row actions; Students table with filter chips; flag reasons and full titles in tooltips (G5) | The test passes; `/lab/screens/C1` first day and working |
+| R7d.8 | C2 | First day: "No Students yet. Create a Student account after the Student is eligible." Rule: the status shows its label, never "DRAFT" (UX-016). | Create account in the side sheet; residency flag glyph with its reason (D-15) | The test passes; `/lab/screens/C2` |
+| R7d.9 | C9 | First day: "No faculty yet. Add Advisers and Panel Members before you create Student accounts." Rule: the role field says one role per account, in the side sheet only (BR-03). | Filter chips by role; Add and Edit in the side sheet | The test passes; `/lab/screens/C9` |
+| R7d.1 | C10 | No results: "No records match these filters." Rule: a refused role gets `AccessDeniedError` and makes no query (NFR-01). | As the §11 note says: `listAudit` with tests first, filter chips, "Export CSV", email events (FR-NTF-07) | The tests pass; `/lab/screens/C10` |
+| R7d.10 | Validate and show (gate 1) | — | §4.5 checks (full `pnpm test`). Text checks of each new `/lab/screens/*` page, then single shots that I look at. A keyboard walk of LOGIN, the C1 KPI filter, the side sheets. Then §4.2: the gate message. Stop. | The owner has the gate message |
+| R7d.11 | Integrate gate 1 (after "approved" only) | — | §4.4 list; rename each `page.r7d.tsx`; `loading.tsx` on presets (extend the `shell.spec.ts` skeleton test to the Coordinator menu, test first); live check on the production build | §3, §13 and the UX-P-07d1 record are updated |
+| **Gate 2: UX-P-07d2** | | | | |
+| R7d.12 | Inbox pattern (R7d-b) | The record shows the 2-step state bar and exactly 2 full-width actions; "Send return" is blocked with "Write a reason first" until the field has text (BR-18). | `src/components/patterns/inbox/`: list (300 px, oldest first, age amber when late), the PDF viewer in the center, record (300 px) with "File details" (uploaded, by, SHA-256) always shown | The test passes; `/lab/patterns/inbox` |
+| R7d.13 | C4 | First day: "No scans are waiting. New scans appear here when a Student uploads one." Rule: Verify opens the dialog "Verify TDW 12 for <Student>? This locks the document." (BR-19). | Tabs: Scans to check (count), Outside offices, All documents; the inbox on D-12 | The test passes; `/lab/screens/C4` checking, writing a Return, returned, verified |
+| R7d.14 | C5 | First day: "No date requests. Requests appear here after a Student proposes a date." Rule: "Confirm date" is blocked with the missing checklist item (SITEMAP §9). | Members' availability for the date (D-13); printed copies due 7 days before (BR-09) with the late flag (BR-17); held and closed defenses listed (UX-028) | The test passes; `/lab/screens/C5` |
+| R7d.15 | C6 | Not ready: "Close stage" blocked with "A sheet is not verified." Rule: only the Coordinator closes (BR-02). | Identity line, entry tracker, sheet check on the inbox (Verify = matched, Return = mismatch with a reason), read-only verdict, Minutes and revision items, Close then Certification; the data layer's own reasons (UX-008) | The test passes; `/lab/screens/C6` not ready, ready, closed |
+| R7d.16 | C7 | First day: "No Students in clearance. Students appear here at Milestone 3." Rule: "Record cleared" blocked with "A clearance item is incomplete." | Items as a task list with the outside chips; evidence rows on the inbox record | The test passes; `/lab/screens/C7` |
+| R7d.17 | C3 | First day: "No committees to appoint. Students appear here after Gate 1a." Rule: a declined seat shows `returned` and "Needs a replacement". | Appoint and Substitute side sheets; workload and availability per faculty member (FR-CMT-02); the advisee-limit flag only when the C8 parameter is on | The test passes; `/lab/screens/C3` |
+| R7d.18 | C8 | Rule: a rubric whose weights do not total 100% is refused with the reason (FR-TPL-03). | Tabs per R7d-c; the template side sheet; Parameters with "Advisee limit: Off / number" | The test passes; `/lab/screens/C8` |
+| R7d.19 | SV | Closed: the reason from `submissionView` (before Gate 1b). Rule: no gate or edit action; "Export dossier" for the Coordinator only (FR-DOC-10). | One `view.tsx` for the 4 routes with the role as a prop; identity line and gate actors (D-14) | The test passes; `/lab/screens/SV` for each role |
+| R7d.20 | Validate and show (gate 2) | — | As R7d.10, with a keyboard walk of the inbox (list, Verify dialog, Return composer) | The owner has the gate message |
+| R7d.21 | Integrate gate 2 (after "approved" only) | — | As R7d.11; per R7d-e, delete the old shared parts that no page imports | §3, §13 and the UX-P-07d2 record are updated |
+| R7d.22 | Full live audit (§4.5.1) | — | `LAB_LIVE=1 … pnpm lab:shots audit`, light and dark, all viewports, on the production build. A 404 or an error in a shot is a real finding. Compare with `ui-shots/r2-live/`. Fill the R7 columns of the audit §5 table. | The owner has the audit report |
+
+**Data gaps.** Each item is a read-only addition after the same access checks, with tests first. Each needs the owner's approval. Do not add any of them before the approval. `listAudit` (R7d.1) is already approved (§2 exception).
+
+| ID | Screen | Need | Existing source | Gap and recommendation |
+| :---- | :---- | :---- | :---- | :---- |
+| D-12 | C4 | One list of all waiting scans, oldest first, with the Student, the document and the age | `listStudents`, then `deliverables` and `documentHistory` for each milestone (one call each; §4.4 row "C4 scan inbox"; slow, #97) | A: add `scanInbox(ctx)`, one Coordinator-only read. B: keep the calls for each milestone. **Recommended: A.** One read, and it helps #97. |
+| D-13 | C5 | The members' availability for the proposed date | `appointmentBoard` reads open defense slots, but for one thesis and not for a date | A: add `availability` to the date request (each member: a slot that covers the date, or none). B: no availability; the Coordinator checks P3 and A4 by hand. **Recommended: A.** The spec names it, and it is the point of the slots (FR-SCH-07). |
+| D-14 | SV | The identity line (title, Student, degree level, committee) and the actor of each gate | `submissionView` has the gates with no actor and no identity | A: add `identity` and `gates[].actor` after the same access check. B: show the gates with no actor, and no identity line. **Recommended: A.** The audit found the rows with no name. |
+| D-15 | C2 | The residency flag on each Student row | `coordinatorOverview().students` has `residency`; `listStudents` does not | A: add `residency` to `StudentRow`. B: C2 also calls `coordinatorOverview`. **Recommended: A.** One read, and B reads all the queues for one column. |
+
+**Decision points for R7d (each with options and a recommendation).**
+
+| ID | Question | Options | Recommended |
+| :---- | :---- | :---- | :---- |
+| R7d-a | R7d has 12 screens, the fixes and the audit. One gate or two? | A: 2 gates. Gate 1: LOGIN, C1, C2, C9, C10 (tables and side sheets). Gate 2: the inbox screens C4 to C7, then C3, C8, SV. B: one gate for all. | A. Smaller reviews, and gate 2 builds on a reviewed pattern set. |
+| R7d-b | C4, C5, C6 and C7 share the inbox (list, scan, record) | A: one `inbox` pattern in `src/components/patterns/`. B: each screen builds its own. | A. Four screens use it, and the spec says "Uses the C4 inbox". |
+| R7d-c | C8 Forms and Emails tabs: no data exists. No table holds the email wording, and the TDW form files are not stored. | A: build Templates and Parameters only. Open one issue for Forms and Emails (new features, FR-TPL-05, FR-NTF-10). B: build them now (new schema and file writes). | A. B is a new feature with a schema change, not a retrofit. |
+| R7d-d | Issue #93 (signed-out portal link: skeleton, then the sign-in forgets the link) touches the same `src/proxy.ts` as R7d.2 | A: fix #93 in R7d.2. B: keep #93 for after R7. | A. One change to the proxy, one test run. #94 (Access Denied page) stays after R7. |
+| R7d-e | After R7d, no page uses `dash.tsx`, `form-parts.tsx`, `page-header.tsx`, `clearance-list.tsx`, `outside-setters.tsx` (check each) | A: delete each one at R7d.11 or R7d.21 when no file imports it. B: keep them until R8. | A, as R7c-e. |
+| R7d-f | Live data for C4 to C7 (scans and sheets). The seed writes no row into the append-only tables. | A: no new seed. `/lab` shows each state; the live check covers what the dev data has. B: a seed script that uploads fake scans through the app's own actions (writes to the Neon dev branch and file storage). | A. B writes files that can never be deleted (INV-09, BR-19). |
+| R7d-g | UX-X-04: `/login/reset` is not in the sitemap | A: keep it as part of LOGIN (FR-ACC-08), on the same design, and add it to `spec/SITEMAP.md` as a LOGIN sub-route. B: remove it; the Coordinator resets passwords. | A. FR-ACC-08 needs a reset, and it works today. |
+
+**Carried items:** issue #84 stays a rule question; #94, #95, #96 and #97 stay after R7 (D-12 helps #97 on C4); the R8 layer rule and clean-up follow R7d.
+
+**Environment facts:** the R7.0, R7.1, R7b.0 and R7c.0 lists, plus:
+- Memory is low on this machine: start only one server at a time, and stop it after use.
+- Port 3100 can be held by another workspace's server. Check it before `test:e2e`; use `E2E_PORT` with a free port.
+- A saved e2e session can need a refresh (seen at 2 days old, R7d.2). Before a live check, run `E2E_PORT=<port> pnpm exec playwright test --project=setup` against the running server.
+- The dev data has one closed Pre-Final defense and one fake Proposal defense (`fb6bcb0a-…`, scheduled, no sheets saved). The PDF of the demo commit does not load.
+- The reviewer `agent-r` can run once by hand (§11.12, PR #100) without the runner. The runner merges every green pull request into `dev`.
+
 ---
 
 ## 12. Round R8: layer rule, clean-up, full validation (old Task 11)
@@ -1767,6 +2214,14 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 30 Nov 2026 | R7a.11 (navigation quick fix) | Uncommitted (`ui/r7-student`, on `428f7a6`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 111 files, 1296 tests).** The 7 `staysOnCurrentPage` tests failed first. | **Pass (36, `E2E_PORT=3100` on the production build)**, 4 new in `shell.spec.ts`. A first run had 35: an edit had cut the C4 confirm-dialog test; it is restored and the full run is repeated. The current-page and drawer tests failed first on the old build; the C4 query test is a guard. The skeleton test fails with the prefetches blocked (checked by a script). | Pass | No shots (no look changed). Measurements on the production build: §11.6. | Not run (no color token changed) | Not run (no control changed; Ctrl and middle click are in the e2e tests) | Not run | Not run (package not approved) | Step 3 not needed for the sidebar. The drawer change in `nav-drawer.tsx` is the owner's choice (UX-D-17). |
 | 30 Nov 2026 | Baseline R7b (§1 step 5) | `4b06ee1` (`ui/r7-adviser`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 111 files, 1296 tests) | Not run | Not run | — | — | — | — | — | Before any R7b change. PR #81 still open. The runner was not started. |
 | 30 Nov 2026 | R7b preview (R7b.1 to R7b.6) | Uncommitted (`ui/r7-adviser`, on `4b06ee1`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 117 files, 1340 tests).** Failed first: D-4b (2), D-7 (2), D-8 (2), the loader (module missing), and each view test file (A1 to A5, module missing). 3 test checks were too loose or wrong and were corrected (button class variants, the empty-log caption, the overview links); no view change came from them. | Pass (54, `E2E_PORT=3100` on the production build) | Pass | No batch. Text check of 20 `/lab/screens/A*` states on the dev server: HTTP 200, the expected text, no error text (1 miss was the React `<!-- -->` marker, checked by hand). The 5 `page.r7b.tsx` loaders rendered through a temporary route with the saved Adviser session (A1, A2, A3, A4: HTTP 200, the expected title; A5: no defense in the dev data); the temporary route is deleted. One shot of A1, A2, A3 (one and all), A4 (and the open sheet), A5 (open and Final) that I looked at: it found the A3 overview action column cut off at the table edge and a maroon selected chip (fixed: the name is the link; the chip is neutral). | Not run (no color token changed) | Pass (Playwright on `/lab`): A1 queue order and rings; A2 Return opens the composer, Escape closes it and focus returns, the gate dialog opens on Cancel and Escape returns focus; A3 tabs arrows, End; A4 sheet focus trap, Escape returns focus to "Publish a slot"; A5 score stepper arrows, the ring on the whole stepper (R6). | Not run | Not run (package not approved) | §11.7. The live Adviser pages keep their old markup. |
+| 1 Dec 2026 | R7b.7 (integrate) | This commit (`ui/r7b-integrate`, on `5674992`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run on the final code: 121 files, 1375 tests). Baseline before the change: 120 files, 1369 tests. | Pass (58, `E2E_PORT=3100` on the production build). The first run had 1 failure: the old "Dashboard" heading for the Adviser. | Pass (inside `test:e2e`) | No batch. Live check: §11.9. | Not run (no color token changed) | Not run again on the live pages (the R7b `/lab` walk covers the same controls) | Not run | Not run (package not approved) | The A3 table overflow at 1280 px was found and fixed. |
+| 1 Dec 2026 | R7c preview (R7c.1 to R7c.5) | This commit (`ui/r7c-panel`, on `662a23d`) | Pass (0 errors, the same 1 warning) | Pass | **Pass before the last fix** (full run: 125 files, 1401 tests). After the review-view fix only `p2-review` and `a2-review` ran (18 tests, pass) and the type check passed; the full run after the fix was stopped by the owner, so it is **not run**. | Pass (58, `E2E_PORT=3100`), before the last fix; not run after it | Pass (inside `test:e2e`), before the last fix | No batch. §11.10. | Not run (no color token changed) | Pass, 17 of 17 (Playwright on `/lab`) | Not run | Not run (package not approved) | The smoke check found the plain-function bug (fixed, test first). |
+| 2 Dec 2026 | R7c.6 (integrate) | Uncommitted (`ui/r7c-panel`, on `da3b5be`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 126 files, 1410 tests).** Baseline (1 Dec 2026, first full run after the review-view fix): 125 files, 1405 tests. `p-loading` (5) and the moved verdict check failed first. | Pass (59, `E2E_PORT=3100` on the production build), with the new Panel skeleton test (a guard) | Pass (inside `test:e2e`) | No batch. Live check: §11.12 (P1 to P4, A5, port 3200). | Not run (no color token changed) | Not run again (the R7c `/lab` walk covers the same controls) | Not run | Not run (package not approved) | Seed run on the Neon dev branch (owner: "proceed"). |
+| 3 Dec 2026 | R7c.6 A5 identity fix | Uncommitted (`ui/r7c-panel`, on `c6d76b0`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 126 files, 1412 tests).** The 2 new A5 tests failed first. | Not run (no route or loading file changed; CI runs it) | Pass (production build) | Live: A5 on the seeded defense, port 3200 (§11.12). | Not run | Not run | Not run | Not run | Sessions saved again (`--project=setup`), see the §11.12 finding. |
+| 3 Dec 2026 | R7d.2 to R7d.5 (fixes, with #93) | Uncommitted (`ui/r7d-coordinator`, on `b911f74`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 130 files, 1454 tests).** Each new test failed first. | Pass (59, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | Live: the proxy redirect and the security headers, port 3200 (§11.13) | Not run | Not run | Not run | Not run | The session refresh is not proven live (§11.13). |
+| 4 Dec 2026 | R7d.10 (gate 1 validate: LOGIN, C1, C2, C9, C10) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 137 files, 1509 tests).** The new tests failed first (`listAudit`, C9, C10, date field, stacked wrap). | Pass (59, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `pnpm lab:shots r7d` to `ui-shots/r7d-gate1/`: 264 shots, light and dark, 5 viewports, all HTTP 200, 0 console errors | Pass (`contrast.test.ts` in the full run) | **Pass after 1 fix (21 of 21):** LOGIN order and rings; C1 KPI by Enter (`?q=`); C2, C9 Add and C9 Edit sheets (focus in, Tab loop, Escape, focus back); C9 Deactivate confirm; C10 calendar (open, arrows, pick, Escape, focus back). Fixed: the C9 Edit sheet let Tab leave it after Cancel. | Pass (the `-reduced` shots) | Not run (package not approved) | Live audit not run: C3 to C8 and SV come in gate 2, so their routes still show the old screens. |
+| 4 Dec 2026 | R7d.11 (integrate gate 1, D-16) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (0 errors, the same 1 warning), before the C10 width change; after it, eslint on the 2 changed files | Pass (inside `pnpm build`) | **Not clean on the last code.** Full run 137 files, 1514 tests pass before the C10 width change. One full run after it: 3 tests failed after about 10 s each (templates, accounts, reminders), cause not confirmed (the machine was busy). The rerun has no result (session ended). C10 view test 8 of 8. | Pass (60, `E2E_PORT=3100`), before the C10 width change | Pass (after the change) | `ui-shots/r7d-gate1-live/`: 66 live shots, 0 errors, before the change | Pass (in the last full green run) | Not run again | Pass (the `-reduced` shots) | Not run | |
+| 4 Dec 2026 | R7d.12 (inbox pattern) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (eslint on the changed folders and test files) | Pass | **Partial:** `tests/unit/components` and `tests/unit/screens`, 68 files, 816 tests pass. The full run was not run. | Not run | Not run | Browser check of `/lab/patterns/inbox` at 3 widths, 0 console errors (no lab shots) | Not run (no color token changed) | Zoom by keyboard only (Enter on "Zoom in"); no full walk | Not run | Not run | |
 
 ---
 

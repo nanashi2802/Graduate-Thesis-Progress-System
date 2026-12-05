@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/patterns/empty-state";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { control, FormField } from "@/components/patterns/form-field";
 import { Glyph } from "@/components/patterns/glyphs";
-import { Inbox, InboxList, InboxRecord, type StateStep } from "@/components/patterns/inbox";
+import { Inbox, InboxActions, InboxList, InboxRecord, type StateStep } from "@/components/patterns/inbox";
 import { QueueTable, type QueueColumn, type SortState } from "@/components/patterns/queue-table";
 import { ReturnComposer, ReturnResult } from "@/components/patterns/return-composer";
 import { SheetClose, SideSheet, type SheetWidth } from "@/components/patterns/side-sheet";
@@ -15,6 +15,7 @@ import { formLabel, StatusPill } from "@/components/patterns/status";
 import { ToastProvider, useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/ui/button";
 import { A1_QUEUE, C1_QUEUE, C2_STUDENTS, INBOX_ITEMS, SCAN_NAMES, type AdviserRow, type QueueRow, type StudentRow } from "./r3-data";
+import { LabPdf } from "./r5-demos";
 
 const wait = (ms = 700) => new Promise<void>((r) => setTimeout(r, ms));
 const GROUP_GLYPH: Record<string, "scan" | "calendar" | "seat" | "defense" | "clear"> = {
@@ -152,35 +153,6 @@ const STEPS: Record<Exclude<InboxState, "empty">, StateStep[]> = {
   verified: [{ label: "Scan uploaded", state: "done" }, { label: "Verified", state: "done" }],
 };
 
-function ScanPlaceholder({ file }: { file: string }) {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-10 items-center justify-between border-b border-border bg-card px-3.5">
-        <span className="truncate font-mono text-[0.8rem] text-text-secondary">{file}</span>
-        <span className="flex items-center gap-1 font-mono text-[0.8rem] text-muted-foreground">
-          <button type="button" aria-label="Zoom out" className="size-7 rounded-stamp border border-border bg-card">−</button>
-          100%
-          <button type="button" aria-label="Zoom in" className="size-7 rounded-stamp border border-border bg-card">+</button>
-        </span>
-      </div>
-      <div className="flex flex-1 justify-center p-6">
-        {/* The scan page stays white in dark (DESIGN.md §8.6, UX-D-01). Mock: lines only, no real form. */}
-        <div aria-label="Scan preview (mock)" role="img" className="flex h-[420px] w-full max-w-[340px] flex-col gap-3 bg-white p-7 shadow-[var(--shadow-popover)]">
-          <span className="mx-auto h-2 w-1/2 rounded-full bg-black/15" />
-          <span className="mx-auto mb-3 h-3 w-2/3 rounded-full bg-black/25" />
-          {Array.from({ length: 9 }, (_, i) => (
-            <span key={i} className="h-1.5 rounded-full bg-black/10" style={{ width: `${70 + ((i * 13) % 30)}%` }} />
-          ))}
-          <span className="mt-auto grid grid-cols-2 gap-6">
-            <span className="h-px bg-black/40" />
-            <span className="h-px bg-black/40" />
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const AT = new Date("2027-01-12T01:20:00Z");
 
 export function InboxDemo({ initial, selectedId = "d2" }: { initial: InboxState; selectedId?: string }) {
@@ -204,7 +176,15 @@ export function InboxDemo({ initial, selectedId = "d2" }: { initial: InboxState;
             empty={<EmptyState title="No scans are waiting." body="New scans appear here when a Student uploads one." />}
           />
         }
-        viewer={empty ? <div className="h-full" /> : <ScanPlaceholder file={`${item.form.replace("_", "-")}_${item.student.split(" ")[1]}.pdf`} />}
+        viewer={
+          empty ? (
+            <div className="h-full" />
+          ) : (
+            <div className="p-3">
+              <LabPdf fileName={`${item.form.replace("_", "-")}_${item.student.split(" ")[1]}.pdf`} />
+            </div>
+          )
+        }
         record={
           empty ? null : (
             <InboxRecord
@@ -229,15 +209,7 @@ export function InboxDemo({ initial, selectedId = "d2" }: { initial: InboxState;
               }
               actions={
                 state === "checking" ? (
-                  <>
-                    <Button className="w-full" onClick={() => setVerifyOpen(true)}>
-                      Verify
-                    </Button>
-                    <Button ref={returnRef} variant="return" className="w-full" onClick={() => setState("return")}>
-                      <Glyph name="return" size={16} />
-                      Return
-                    </Button>
-                  </>
+                  <InboxActions primaryLabel="Verify" onPrimary={() => setVerifyOpen(true)} onReturn={() => setState("return")} returnRef={returnRef} />
                 ) : state === "return" ? (
                   <ReturnComposer
                     placeholder="Example: the scan has no Adviser signature."

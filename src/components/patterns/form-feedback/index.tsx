@@ -120,7 +120,7 @@ export function PendingButton({
   /** The id of the form, when the button sits outside it (a side-sheet footer, R3.6). */
   form?: string;
   /** "sm" keeps the small button of the old row forms until R7 (R3.10). "defense": 48 px on Defense Day (R6.3). */
-  size?: "default" | "sm" | "defense";
+  size?: "default" | "xs" | "sm" | "defense";
   className?: string;
   children?: ReactNode;
 }) {

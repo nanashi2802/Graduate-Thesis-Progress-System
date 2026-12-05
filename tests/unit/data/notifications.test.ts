@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccessDeniedError, type Actor } from "@/server/data/access";
 import type { Db } from "@/server/data/db";
 import {
+  listEmailProblems,
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -133,5 +134,82 @@ describe("notification center", () => {
     const [adv] = await listMyNotifications(as(seed.adviser));
     await expect(markNotificationRead(as(seed.student), adv!.id)).rejects.toBeInstanceOf(AccessDeniedError);
     expect(await unreadCount(as(seed.adviser))).toBe(1);
+  });
+});
+
+describe("listEmailProblems (issue #91, FR-NTF-07, NFR-01)", () => {
+  const log = (userId: string, result: "sent" | "failed", at: string, error?: string) =>
+    db.insert(s.emailLog).values({ recipientUserId: userId, eventCode: "B3", result, error, createdAt: new Date(at) });
+
+  it("reports a user whose latest email failed, with its time", async () => {
+    await log(seed.student.id, "sent", "2027-01-01T00:00:00Z");
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z");
+    const found = await listEmailProblems(as(seed.coordinator));
+    expect([...found]).toEqual([[seed.student.id, { at: new Date("2027-01-02T00:00:00Z"), service: false }]]);
+  });
+
+  // Issue 4: a refusal by the email service (key, sender or domain) says nothing about the address.
+  it("marks a refusal by the email service, not by the address", async () => {
+    await log(seed.student.id, "failed", "2027-01-01T00:00:00Z", "Resend returned HTTP 403");
+    await log(seed.adviser.id, "failed", "2027-01-01T00:00:00Z", "Resend returned HTTP 422");
+    const found = await listEmailProblems(as(seed.coordinator));
+    expect(found.get(seed.student.id)?.service).toBe(true);
+    expect(found.get(seed.adviser.id)?.service).toBe(false);
+  });
+
+  it("clears after a later email succeeds", async () => {
+    await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
+    await log(seed.student.id, "sent", "2027-01-02T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(0);
+  });
+
+  // Issue 9 of the #91 follow-up: a later send to any user proves that the email service works again.
+  it("clears a service refusal after a later email to any user", async () => {
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 403");
+    await log(seed.adviser.id, "sent", "2027-01-03T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(0);
+    // The user reads no row of another user, and the result is the same (NFR-01).
+    expect((await listEmailProblems(as(seed.student))).size).toBe(0);
+  });
+
+  it("keeps a service refusal when the only send is earlier", async () => {
+    await log(seed.adviser.id, "sent", "2027-01-01T00:00:00Z");
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 429");
+    expect((await listEmailProblems(as(seed.coordinator))).has(seed.student.id)).toBe(true);
+  });
+
+  it("keeps an address failure after a later email to another user", async () => {
+    await log(seed.student.id, "failed", "2027-01-02T00:00:00Z", "Resend returned HTTP 422");
+    await log(seed.adviser.id, "sent", "2027-01-03T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).has(seed.student.id)).toBe(true);
+  });
+
+  it("gives a user their own row only", async () => {
+    await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
+    await log(seed.adviser.id, "failed", "2027-01-01T00:00:00Z");
+    expect([...(await listEmailProblems(as(seed.student))).keys()]).toEqual([seed.student.id]);
+  });
+
+  it("drops a failure from before an email change", async () => {
+    await log(seed.student.id, "failed", "2027-01-01T00:00:00Z");
+    const change = (detail: Record<string, string>, at: string) =>
+      db.insert(s.auditRecord).values({
+        actorUserId: seed.coordinator.id,
+        actorRole: "coordinator",
+        action: "user.update",
+        targetTable: "app_user",
+        targetId: seed.student.id,
+        detail,
+        createdAt: new Date(at),
+      });
+    await change({ fullName: "changed" }, "2027-01-02T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(1);
+    await change({ email: "changed" }, "2027-01-03T00:00:00Z");
+    expect((await listEmailProblems(as(seed.coordinator))).size).toBe(0);
+  });
+
+  it("denies a deactivated account", async () => {
+    const actor = { ...actorOf(seed.student), isActive: false };
+    await expect(listEmailProblems({ db, actor })).rejects.toThrow(AccessDeniedError);
   });
 });

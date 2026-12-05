@@ -1,7 +1,7 @@
 // Source: design/screens/README.md (Sidebars), spec/SITEMAP.md §9, DESIGN.md §5.1. Task R2.1 (UX-027, UX-028).
 // The sidebar items of each role, in README order. Pure: no data access. The role shell computes `NavFacts`
 // from data functions that exist and check access (IMPLEMENTATION_PLAN.md §9, Task R2.1).
-// Left out until its route exists: the Coordinator "Audit" (R7d). "Thesis process" joined in R4.6.
+// "Thesis process" joined in R4.6. The Coordinator "Audit" joined in R7d.11 (C10).
 // Left out because no list route exists (decision R2-b): the Coordinator "Defense" item; "Submission" for
 // the Adviser, the Panel Member and the Coordinator (they open SV from a record row).
 // Glyphs: D-07 as chosen at UX-P-02 (option A, Availability option B).
@@ -116,6 +116,7 @@ export function navFor(role: NavRole, f: NavFacts, opts: NavOptions = {}): NavIt
         open("Clearance", "/coordinator/clearance", "clear"),
         open("Templates", "/coordinator/templates", "template"),
         open("Users", "/coordinator/users", "users"),
+        open("Audit", "/coordinator/audit", "audit"),
         ...submissionFromRecord,
       ];
   }

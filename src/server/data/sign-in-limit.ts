@@ -6,7 +6,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { and, count, eq, gt, inArray, lt, or } from "drizzle-orm";
 import type { Db } from "./db";
-import { signInAttempt } from "./schema";
+import { signInAttempt, type SignInPurpose } from "./schema";
 
 export const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
 // One account: 5 attempts in 15 minutes. One client address: 20 (many users can share one).
@@ -27,40 +27,72 @@ export type SignInOutcome<U> =
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const emailBucket = (email: string) => hash(`email:${email.trim().toLowerCase()}`);
 const ipBucket = (ip: string) => hash(`ip:${ip}`);
+const userBucket = (userId: string) => hash(`user:${userId}`);
 
-async function attemptsSince(db: Db, bucket: string, now: Date): Promise<number> {
+async function attemptsSince(db: Db, purpose: SignInPurpose, bucket: string, now: Date): Promise<number> {
   const [row] = await db
     .select({ n: count() })
     .from(signInAttempt)
-    .where(and(eq(signInAttempt.bucket, bucket), gt(signInAttempt.createdAt, new Date(now.getTime() - SIGN_IN_WINDOW_MS))));
+    .where(
+      and(
+        eq(signInAttempt.purpose, purpose),
+        eq(signInAttempt.bucket, bucket),
+        gt(signInAttempt.createdAt, new Date(now.getTime() - SIGN_IN_WINDOW_MS)),
+      ),
+    );
   return row?.n ?? 0;
 }
 
 // Run one email sign-in under the limit.
-// The attempt row is written BEFORE the count and the Neon Auth call. So requests sent at the
-// same time each see the rows of the others, and at most 5 for one email address reach Neon Auth.
-export async function withSignInLimit<U>(
+export function withSignInLimit<U>(
   db: Db,
   key: SignInKey,
   attempt: () => Promise<AttemptResult<U>>,
   now = new Date(),
 ): Promise<SignInOutcome<U>> {
-  const email = emailBucket(key.email);
-  const ip = key.ip !== null ? ipBucket(key.ip) : null;
+  const email = { bucket: emailBucket(key.email), max: MAX_ATTEMPTS_PER_EMAIL };
+  const ip = key.ip !== null ? [{ bucket: ipBucket(key.ip), max: MAX_ATTEMPTS_PER_IP }] : [];
+  return withLimit(db, "sign_in", email, ip, attempt, now);
+}
+
+// Issue 10: the current-password check in Account settings, for one signed-in user. It has its own
+// count, so wrong passwords there never lock the email sign-in on /login, and the reverse.
+export function withAccountCheckLimit<U>(
+  db: Db,
+  userId: string,
+  attempt: () => Promise<AttemptResult<U>>,
+  now = new Date(),
+): Promise<SignInOutcome<U>> {
+  return withLimit(db, "account_check", { bucket: userBucket(userId), max: MAX_ATTEMPTS_PER_EMAIL }, [], attempt, now);
+}
+
+type Counter = { bucket: string; max: number };
+
+// The attempt rows are written BEFORE the count and the Neon Auth call. So requests sent at the
+// same time each see the rows of the others, and at most `max` for one account reach Neon Auth.
+// `account` is the count that a correct password clears. `shared` counts (a client address) stay.
+async function withLimit<U>(
+  db: Db,
+  purpose: SignInPurpose,
+  account: Counter,
+  shared: Counter[],
+  attempt: () => Promise<AttemptResult<U>>,
+  now: Date,
+): Promise<SignInOutcome<U>> {
+  const counters = [account, ...shared];
   const rows = await db
     .insert(signInAttempt)
-    .values([email, ...(ip ? [ip] : [])].map((bucket) => ({ bucket, createdAt: now })))
+    .values(counters.map(({ bucket }) => ({ bucket, purpose, createdAt: now })))
     .returning({ id: signInAttempt.id });
   const ids = rows.map((r) => r.id);
   const release = () => db.delete(signInAttempt).where(inArray(signInAttempt.id, ids));
 
-  const limited =
-    (await attemptsSince(db, email, now)) > MAX_ATTEMPTS_PER_EMAIL ||
-    (ip !== null && (await attemptsSince(db, ip, now)) > MAX_ATTEMPTS_PER_IP);
-  if (limited) {
-    // A refused attempt does not count, so a user who waits is not locked out longer.
-    await release();
-    return { kind: "limited" };
+  for (const c of counters) {
+    if ((await attemptsSince(db, purpose, c.bucket, now)) > c.max) {
+      // A refused attempt does not count, so a user who waits is not locked out longer.
+      await release();
+      return { kind: "limited" };
+    }
   }
 
   let result: AttemptResult<U>;
@@ -71,8 +103,10 @@ export async function withSignInLimit<U>(
     throw e;
   }
   if ("user" in result) {
-    // A correct password clears the count of this email address, and this attempt's own rows.
-    await db.delete(signInAttempt).where(or(eq(signInAttempt.bucket, email), inArray(signInAttempt.id, ids)));
+    // A correct password clears the count of this account for this purpose, and this attempt's own rows.
+    await db
+      .delete(signInAttempt)
+      .where(or(and(eq(signInAttempt.purpose, purpose), eq(signInAttempt.bucket, account.bucket)), inArray(signInAttempt.id, ids)));
     return { kind: "ok", user: result.user };
   }
   if (result.status === 429) {

@@ -73,3 +73,26 @@ describe("PdfErrorBoundary (backstop)", () => {
     expect(html).toContain("viewer");
   });
 });
+
+// R7d.12 (design/screens/C4.md "The bar holds only the file name and zoom"): the scan bar of the inbox viewer.
+describe("scan bar (R7d.12)", () => {
+  it("steps the zoom and stops at the ends", async () => {
+    const { nextZoom, ZOOM_STEPS } = await import("@/components/patterns/pdf-viewer");
+    expect(ZOOM_STEPS).toEqual([50, 75, 100, 125, 150, 200]);
+    expect(nextZoom(100, 1)).toBe(125);
+    expect(nextZoom(100, -1)).toBe(75);
+    expect(nextZoom(200, 1)).toBe(200);
+    expect(nextZoom(50, -1)).toBe(50);
+  });
+
+  it("shows the file name and the zoom buttons only when a file name is given", () => {
+    const render = (fileName?: string) => renderToStaticMarkup(createElement(PdfViewer, { url: "mock.pdf", onRetry: () => {}, fileName }));
+    const scan = render("TDW-12_Aquino.pdf");
+    expect(scan).toContain('data-slot="scan-bar"');
+    expect(scan).toContain("TDW-12_Aquino.pdf");
+    expect(scan).toMatch(/<button[^>]*aria-label="Zoom out"/);
+    expect(scan).toMatch(/<button[^>]*aria-label="Zoom in"/);
+    expect(scan).toContain("100%");
+    expect(render()).not.toContain('data-slot="scan-bar"');
+  });
+});

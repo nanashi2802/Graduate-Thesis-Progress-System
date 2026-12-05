@@ -18,6 +18,8 @@ import {
   type Writing1CourseValue,
 } from "./schema";
 import { latestVersionId } from "./templates";
+import { residency, type Residency } from "@/server/domain/residency";
+import { pstDate } from "@/server/notify/time";
 
 export type NewStudent = {
   fullName: string;
@@ -108,18 +110,22 @@ export async function createStudent(
 }
 
 /**
- * FR-ACC-09, BR-07, D-24: the Student edits the working title of their own thesis.
- * The title follows the manuscript lock: it locks at each Gate 1b and opens when that defense closes (`titleLocked`).
- * Only the Student edits it. The Coordinator sets it only in `createStudent`.
+ * FR-ACC-09, BR-07, D-24: the Student edits the working title of their own thesis. The Coordinator corrects the
+ * title of one thesis, `thesisId`, on C2 (issue #83, owner decision (a), 4 Dec 2026).
+ * The title follows the manuscript lock for both: it locks at each Gate 1b and opens when that defense closes (`titleLocked`).
  */
-export async function updateThesisTitle(ctx: DataContext, input: { title: string }): Promise<void> {
+export async function updateThesisTitle(ctx: DataContext, input: { title: string; thesisId?: string }): Promise<void> {
   requireActive(ctx.actor);
-  if (ctx.actor.role !== "student") throw new AccessDeniedError("only the Student edits the thesis title");
+  const { role, userId } = ctx.actor;
+  if (role !== "student" && role !== "coordinator") throw new AccessDeniedError("only the Student and the Coordinator edit the thesis title");
+  if (role === "coordinator" && !input.thesisId) throw new InputProblem("Choose a Student.");
   if (!titleOk(input.title)) throw new InputProblem(TITLE_PROBLEM);
   const title = input.title.trim();
   await ctx.db.transaction(async (tx) => {
-    const [thesis] = await tx.select().from(thesisInstance).where(eq(thesisInstance.studentUserId, ctx.actor.userId));
-    if (!thesis) throw new AccessDeniedError("the Student has no thesis");
+    // A Student reaches their own thesis only, whatever `thesisId` says (NFR-01).
+    const own = role === "student" ? eq(thesisInstance.studentUserId, userId) : eq(thesisInstance.id, input.thesisId!);
+    const [thesis] = await tx.select().from(thesisInstance).where(own);
+    if (!thesis) throw new AccessDeniedError("there is no thesis to edit");
     if (await titleLocked(tx, thesis.id)) throw new InputProblem(TITLE_LOCKED);
     await tx.update(thesisInstance).set({ title }).where(eq(thesisInstance.id, thesis.id));
     await recordAudit(
@@ -151,14 +157,19 @@ export type StudentRow = {
   email: string;
   isActive: boolean;
   adviserName: string;
+  title: string | null;
+  /** True while the manuscript is locked, so the title is too (`titleLocked`). */
+  titleLocked: boolean;
   degreeLevel: DegreeLevelValue;
   programStartTerm: string;
   writing1Course: Writing1CourseValue;
   milestones: { id: string; code: string; status: MilestoneStatusValue; targetDate: string | null }[];
+  /** D-15 A: the residency end date and warning (FR-WFL-12). Information only (BR-17). Null for a bad start term. */
+  residency: Residency | null;
 };
 
 // The Student list on C2. The Coordinator reads all rows (ERD §8).
-export async function listStudents(ctx: DataContext): Promise<StudentRow[]> {
+export async function listStudents(ctx: DataContext, now: Date = new Date()): Promise<StudentRow[]> {
   requireCoordinator(ctx, "reads the Student list");
   const student = alias(appUser, "student");
   const adviser = alias(appUser, "adviser");
@@ -169,6 +180,7 @@ export async function listStudents(ctx: DataContext): Promise<StudentRow[]> {
       email: student.email,
       isActive: student.isActive,
       adviserName: adviser.fullName,
+      title: thesisInstance.title,
       degreeLevel: thesisInstance.degreeLevel,
       programStartTerm: thesisInstance.programStartTerm,
       writing1Course: thesisInstance.writing1Course,
@@ -187,8 +199,17 @@ export async function listStudents(ctx: DataContext): Promise<StudentRow[]> {
     })
     .from(milestoneInstance)
     .orderBy(asc(milestoneInstance.openedAt));
+  const lockedRows = await ctx.db
+    .select({ thesisId: milestoneInstance.thesisInstanceId })
+    .from(submissionPr)
+    .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
+    .where(isNotNull(submissionPr.lockedAt));
+  const locked = new Set(lockedRows.map((r) => r.thesisId));
+  const today = pstDate(now);
   return rows.map((r) => ({
     ...r,
+    titleLocked: locked.has(r.thesisId),
+    residency: residency(r.degreeLevel, r.programStartTerm, today),
     milestones: milestones
       .filter((m) => m.thesisId === r.thesisId)
       .map((m) => ({ id: m.id, code: m.code, status: m.status, targetDate: m.targetDate })),

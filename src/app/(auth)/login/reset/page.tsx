@@ -1,25 +1,21 @@
-// `/login/reset`: the page a reset link opens (FR-ACC-08). The token comes from Neon Auth. R7d: the LOGIN shell.
+// `/login/reset`: the page a reset link opens (FR-ACC-08, R7d-g A). The token comes from Neon Auth.
+// The R7d view (gate 1 approved 4 Dec 2026, R7d.11). With no token: the reason and "Back to sign in" (BR-18).
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell } from "@/app/(auth)/_components/auth-shell";
-import { ResetForm } from "./reset-form";
+import { ResetView } from "../view";
+import { setNewPassword } from "../actions";
 
 export const metadata: Metadata = { title: "Set a password · ThesIsko" };
 
-async function Form({ searchParams }: { searchParams: PageProps<"/login/reset">["searchParams"] }) {
+async function Reset({ searchParams }: { searchParams: PageProps<"/login/reset">["searchParams"] }) {
   const { token } = await searchParams;
-  return <ResetForm token={typeof token === "string" ? token : ""} />;
+  return <ResetView token={typeof token === "string" ? token : ""} setPassword={setNewPassword} />;
 }
 
 export default function ResetPage({ searchParams }: PageProps<"/login/reset">) {
   return (
-    <AuthShell>
-      <h1 className="font-serif text-2xl font-semibold text-foreground">Set a password</h1>
-      <div className="mt-8">
-        <Suspense fallback={null}>
-          <Form searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </AuthShell>
+    <Suspense fallback={null}>
+      <Reset searchParams={searchParams} />
+    </Suspense>
   );
 }

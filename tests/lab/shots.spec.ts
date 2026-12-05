@@ -69,6 +69,17 @@ const LAB_ROUNDS: Record<string, LabPage[]> = {
     { id: "workspace-identity", path: "/lab/patterns/workspace?identity=proposed" },
   ],
   r6: ["slot-list", "date-picker", "defense-form", "verdict", "consultation-log"].map((p) => ({ id: p, path: `/lab/patterns/${p}` })),
+  // R7d gate 1 (UX-P-07d1). Add each screen when it is built.
+  r7d: [
+    ...["default", "not-linked", "unknown-error", "forgot", "reset", "reset-no-token"].map((s) => ({ id: `LOGIN-${s}`, path: `/lab/screens/LOGIN?state=${s}` })),
+    { id: "C1-first-day", path: "/lab/screens/C1?state=first-day" },
+    { id: "C1-working", path: "/lab/screens/C1?state=working" },
+    { id: "C1-filter-scans", path: "/lab/screens/C1?state=working&q=scans" },
+    { id: "C1-students-flagged", path: "/lab/screens/C1?state=working&s=flagged" },
+    ...["first-day", "no-adviser", "working", "sheet"].map((s) => ({ id: `C2-${s}`, path: `/lab/screens/C2?state=${s}` })),
+    ...["first-day", "working", "add", "edit", "edit-self"].map((s) => ({ id: `C9-${s}`, path: `/lab/screens/C9?state=${s}` })),
+    ...["working", "filtered", "none", "capped", "calendar"].map((s) => ({ id: `C10-${s}`, path: `/lab/screens/C10?state=${s}` })),
+  ],
 };
 
 // Live routes of spec/SITEMAP.md (LAB_LIVE=1), with the saved session of the role.

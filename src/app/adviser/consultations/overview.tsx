@@ -6,7 +6,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { QueueTable } from "@/components/patterns/queue-table";
 import { DocumentStamp, type DocumentState } from "@/components/patterns/status";
-import { formatPht } from "@/lib/date";
+import { formatPht, formatPhtDate } from "@/lib/date";
 
 export type OverviewRow = {
   thesisId: string;
@@ -42,7 +42,7 @@ export function AdviseeOverview({ rows, empty }: { rows: readonly OverviewRow[];
         },
         { key: "phase", label: "Phase", width: "120px", text: (r) => r.phase },
         { key: "toConfirm", label: "Entries to confirm", width: "160px", mono: true, align: "end", text: (r) => String(r.toConfirm) },
-        { key: "last", label: "Last meeting", mono: true, hideBelowLaptop: true, text: (r) => (r.lastMeeting ? formatPht(r.lastMeeting) : "None yet") },
+        { key: "last", label: "Last meeting", mono: true, hideBelowLaptop: true, text: (r) => (r.lastMeeting ? formatPhtDate(r.lastMeeting) : "None yet") },
         { key: "next", label: "Next meeting", mono: true, text: (r) => (r.nextMeeting ? formatPht(r.nextMeeting) : "None booked") },
         {
           key: "tdw03",

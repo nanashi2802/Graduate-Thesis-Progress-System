@@ -1,14 +1,13 @@
-// /lab/screens/LOGIN (R7d, issue #89): the real LOGIN view and reset shell, for gate R7d before the live /login changes.
-// Query: ?state=none|no_account|deactivated|account_not_linked|other|reset. Use the theme switch and resize the window
-// to see dark mode and the phone layout (< 768 px).
+// /lab/screens/LOGIN (Task R7d.6, design/screens/LOGIN.md, issues #88 and #89, UX-X-04 per R7d-g A): the real LOGIN and
+// reset views with mock actions. Query: ?state=default|not-linked|unknown-error|forgot|reset|reset-no-token.
+// "Sign in" answers with the wrong-password error after 600 ms; "Send reset link" with the sent message.
+// The live page keeps its old markup until gate 1 is approved (R7d.11).
 import { Suspense } from "react";
-import { AuthShell } from "@/app/(auth)/_components/auth-shell";
-import { loginErrorMessage } from "@/app/(auth)/login/messages";
-import { ResetForm } from "@/app/(auth)/login/reset/reset-form";
-import { LoginView } from "@/app/(auth)/login/view";
-import { LabHeader, OptionLinks, flat } from "../../_mock/panels";
+import { loginErrorMessage } from "@/app/(auth)/login/errors";
+import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
+import { LoginDemo, ResetDemo } from "../../_mock/r7d-demos";
 
-const STATES = ["none", "no_account", "deactivated", "account_not_linked", "other", "reset"] as const;
+const STATES = ["default", "not-linked", "unknown-error", "forgot", "reset", "reset-no-token"] as const;
 type State = (typeof STATES)[number];
 
 export default function Page(props: PageProps<"/lab/screens/LOGIN">) {
@@ -21,23 +20,34 @@ export default function Page(props: PageProps<"/lab/screens/LOGIN">) {
 
 async function Variant({ searchParams }: PageProps<"/lab/screens/LOGIN">) {
   const q = flat(await searchParams);
-  const state: State = STATES.includes(q.state as State) ? (q.state as State) : "none";
+  const state: State = STATES.includes(q.state as State) ? (q.state as State) : "default";
+  const urlError = state === "not-linked" ? loginErrorMessage("account_not_linked") : state === "unknown-error" ? loginErrorMessage("state_mismatch") : null;
   return (
     <>
-      <LabHeader title="LOGIN" round="R7d · issue #89" states={[...STATES]} />
-      <OptionLinks base="/lab/screens/LOGIN" links={STATES.map((s) => ({ label: s, query: `?state=${s}`, current: s === state }))} />
-      <div className="overflow-hidden rounded-card border border-border">
-        {state === "reset" ? (
-          <AuthShell>
-            <h1 className="font-serif text-2xl font-semibold text-foreground">Set a password</h1>
-            <div className="mt-8">
-              <ResetForm token="lab" />
-            </div>
-          </AuthShell>
-        ) : (
-          <LoginView redirectError={state === "none" ? null : loginErrorMessage(state === "other" ? "something_else" : state)} />
-        )}
-      </div>
+      <LabHeader
+        title="LOGIN · Sign in and Set a password (R7d.6)"
+        round="R7d · gate 1 · UX-P-07d1"
+        states={[
+          "default (Sign in answers with the wrong-password error)",
+          "Google account not linked (#88)",
+          "unknown error value (#88, general message)",
+          "Forgot password open (Send reset link answers with the sent message)",
+          "reset with a token (Save password answers with the expired-link error)",
+          "reset with no token",
+        ]}
+      />
+      <OptionGroups base="/lab/screens/LOGIN" groups={[{ label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) }]} />
+      <ThemeStack>
+        <Demo title={state}>
+          <div className="w-full">
+            {state === "reset" || state === "reset-no-token" ? (
+              <ResetDemo key={state} token={state === "reset" ? "lab-token" : ""} />
+            ) : (
+              <LoginDemo key={state} urlError={urlError} forgotOpen={state === "forgot"} />
+            )}
+          </div>
+        </Demo>
+      </ThemeStack>
     </>
   );
 }

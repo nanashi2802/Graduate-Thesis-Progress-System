@@ -1,20 +1,10 @@
-// `/login` (SITEMAP §3, FR-ACC-01, D-23). R7d (issue #89): the split brand panel; #88 adds the new messages.
+// `/login` (SITEMAP §3, FR-ACC-01, D-23, design/screens/LOGIN.md). The R7d view (gate 1 approved 4 Dec 2026, R7d.11).
+// A static page: the client part reads `?error=` and `?next=`.
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { loginErrorMessage } from "./errors";
-import { LoginView } from "./view";
+import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in · ThesIsko" };
 
-async function Login({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const { error } = await searchParams;
-  return <LoginView redirectError={loginErrorMessage(error)} />;
-}
-
-export default function LoginPage({ searchParams }: PageProps<"/login">) {
-  return (
-    <Suspense fallback={<LoginView redirectError={null} />}>
-      <Login searchParams={searchParams} />
-    </Suspense>
-  );
+export default function LoginPage() {
+  return <LoginForm />;
 }

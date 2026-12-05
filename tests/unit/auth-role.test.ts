@@ -12,17 +12,16 @@ describe("roleDecision", () => {
     expect(roleDecision({ status: "ok", actor }, "student")).toEqual({ ok: true, actor });
   });
 
-  it.each(["adviser", "panel_member", "coordinator"] as const)("denies a Student the %s route, with a reason", (role) => {
-    const check = roleDecision({ status: "ok", actor }, role);
-    expect(check.ok).toBe(false);
-    expect(check.ok ? "" : check.reason).not.toBe("");
+  // Issue #94: a refusal carries no reason, so the page cannot name a role. It carries the user's own home page.
+  it.each(["adviser", "panel_member", "coordinator"] as const)("denies a Student the %s route, with their own home page", (role) => {
+    expect(roleDecision({ status: "ok", actor }, role)).toEqual({ ok: false, home: "/student/dashboard" });
   });
 
-  it("denies a sign-in with no account", () => {
-    expect(roleDecision({ status: "no_account" }, "student").ok).toBe(false);
+  it("denies a sign-in with no account, with no home page", () => {
+    expect(roleDecision({ status: "no_account" }, "student")).toEqual({ ok: false, home: null });
   });
 
-  it("denies a deactivated account", () => {
-    expect(roleDecision({ status: "ok", actor: { ...actor, isActive: false } }, "student").ok).toBe(false);
+  it("denies a deactivated account, with no home page", () => {
+    expect(roleDecision({ status: "ok", actor: { ...actor, isActive: false } }, "student")).toEqual({ ok: false, home: null });
   });
 });

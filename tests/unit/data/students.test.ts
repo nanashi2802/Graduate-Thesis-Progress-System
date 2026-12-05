@@ -104,6 +104,18 @@ describe("createStudent", () => {
     await createStudent({ db, actor: coordinator }, student({ title: "x".repeat(300) }), fakeAuth);
   });
 
+  // D-15 A (R7d.8, BR-17, FR-WFL-12): C2 shows the residency flag from the Student list, not from the overview.
+  it("gives each Student row the residency end date and warning, from the same rule as the overview", async () => {
+    await createStudent({ db, actor: coordinator }, student({ programStartTerm: "2021-1" }), fakeAuth);
+    await createStudent({ db, actor: coordinator }, student({ email: "b@example.test", fullName: "Bea Fake", degreeLevel: "doctoral", programStartTerm: "2026-1" }), fakeAuth);
+    await createStudent({ db, actor: coordinator }, student({ email: "c@example.test", fullName: "Carlo Fake", programStartTerm: "bad" }), fakeAuth);
+    const list = await listStudents({ db, actor: coordinator }, new Date("2026-12-01T00:00:00Z"));
+    const by = Object.fromEntries(list.map((r) => [r.studentName, r.residency]));
+    expect(by["Fake Student"]).toEqual({ endDate: "2026-12-31", daysLeft: 30, warning: true });
+    expect(by["Bea Fake"]).toMatchObject({ endDate: "2033-12-31", warning: false });
+    expect(by["Carlo Fake"]).toBeNull();
+  });
+
   it("denies every role except the Coordinator", async () => {
     const adviser: Actor = { userId: adviserId, role: "adviser", isActive: true };
     await expect(createStudent({ db, actor: adviser }, student(), fakeAuth)).rejects.toThrow(AccessDeniedError);
@@ -188,12 +200,51 @@ describe("updateThesisTitle (FR-ACC-09, BR-07, D-24)", () => {
     expect(await titleOf(t.thesisId)).toBe("Still open");
   });
 
-  it("refuses the edit by any role except the Student (NFR-01)", async () => {
+  it("refuses the edit by an Adviser, a Panel Member and a deactivated account (NFR-01)", async () => {
     const t = await made();
     const adviser: Actor = { userId: adviserId, role: "adviser", isActive: true };
-    await expect(updateThesisTitle({ db, actor: adviser }, { title: "x" })).rejects.toThrow(AccessDeniedError);
-    await expect(updateThesisTitle({ db, actor: coordinator }, { title: "x" })).rejects.toThrow(AccessDeniedError);
-    await expect(updateThesisTitle({ db, actor: { ...t.me, isActive: false } }, { title: "x" })).rejects.toThrow(AccessDeniedError);
+    const panel: Actor = { userId: (await makeUser(db, "panel_member")).id, role: "panel_member", isActive: true };
+    for (const actor of [adviser, panel, { ...t.me, isActive: false }, { ...coordinator, isActive: false }]) {
+      await expect(updateThesisTitle({ db, actor }, { title: "x", thesisId: t.thesisId })).rejects.toThrow(AccessDeniedError);
+    }
     expect(await titleOf(t.thesisId)).toBe("A federated learning framework");
+  });
+
+  // Issue #83, decision (a): the Coordinator can correct the title on C2.
+  it("lets the Coordinator correct a title, with an audit record in the Coordinator role", async () => {
+    const t = await made();
+    await updateThesisTitle({ db, actor: coordinator }, { thesisId: t.thesisId, title: " A corrected title " });
+    expect(await titleOf(t.thesisId)).toBe("A corrected title");
+    expect(await titleAudits()).toEqual([
+      expect.objectContaining({ targetId: t.thesisId, actorUserId: coordinator.userId, actorRole: "coordinator", detail: { from: "A federated learning framework", to: "A corrected title" } }),
+    ]);
+  });
+
+  it("holds the Coordinator to the same manuscript lock (BR-07)", async () => {
+    const t = await made();
+    await lockPr(t.milestoneId, new Date());
+    await expect(updateThesisTitle({ db, actor: coordinator }, { thesisId: t.thesisId, title: "x" })).rejects.toThrow(TITLE_LOCKED);
+    expect(await titleOf(t.thesisId)).toBe("A federated learning framework");
+  });
+
+  it("refuses a Coordinator call with no thesis", async () => {
+    await made();
+    await expect(updateThesisTitle({ db, actor: coordinator }, { title: "x" })).rejects.toThrow(InputProblem);
+  });
+
+  it("changes only the Student's own thesis, even when the Student names another one (NFR-01)", async () => {
+    const mine = await made();
+    const other = await createStudent({ db, actor: coordinator }, student({ email: "other@example.test" }), fakeAuth);
+    await updateThesisTitle({ db, actor: mine.me }, { title: "Mine", thesisId: other.thesisId });
+    expect(await titleOf(mine.thesisId)).toBe("Mine");
+    expect(await titleOf(other.thesisId)).toBe("A federated learning framework");
+  });
+
+  it("gives each C2 row its title and its lock state", async () => {
+    const t = await made();
+    const row = async () => (await listStudents({ db, actor: coordinator }))[0]!;
+    expect(await row()).toMatchObject({ title: "A federated learning framework", titleLocked: false });
+    await lockPr(t.milestoneId, new Date());
+    expect((await row()).titleLocked).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 // The signed-in actor and the role check for each portal (FR-ACC-02, NFR-01). Server only.
+import { safeNext } from "@/lib/safe-next";
 import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -37,9 +38,10 @@ export const PORTAL: Record<UserRole, string> = {
   coordinator: "/coordinator/dashboard",
 };
 
-export type RoleCheck = { ok: true; actor: Actor } | { ok: false; reason: string };
+// `home` is the user's own home page, or null for a user with no dashboard (issue #94). A refusal carries no reason.
+export type RoleCheck = { ok: true; actor: Actor } | { ok: false; home: string | null };
 
-// A route is open to its role only. Other users get the reason for the Access Denied banner.
+// A route is open to its role only. Other users get the Access Denied page.
 // A signed-out user goes to /login.
 export async function checkRole(role: UserRole): Promise<RoleCheck> {
   const state = await getSessionState();
@@ -56,27 +58,22 @@ export async function getRoleState(role: UserRole): Promise<SessionState> {
 }
 
 export function roleDecision(state: Exclude<SessionState, { status: "signed_out" }>, role: UserRole): RoleCheck {
-  if (state.status === "no_account") {
-    return { ok: false, reason: "This sign-in has no account. Ask the Coordinator to make your account." };
-  }
-  if (!state.actor.isActive) {
-    return { ok: false, reason: "Your account is deactivated. Ask the Coordinator." };
-  }
-  if (state.actor.role !== role) {
-    return { ok: false, reason: "This page is for another role." };
-  }
+  if (state.status === "no_account" || !state.actor.isActive) return { ok: false, home: null };
+  if (state.actor.role !== role) return { ok: false, home: PORTAL[state.actor.role] };
   return { ok: true, actor: state.actor };
 }
 
 // Where a new sign-in goes (D-23). A sign-in with no app account, or a deactivated one,
 // is signed out at once, so it keeps no session. A server action passes the user from the
 // sign-in result, because the new session cookie is not readable in the same request.
-export async function afterSignInPath(user?: { id: string; email: string; emailVerified?: boolean }): Promise<string> {
+// Issue #93: `next` (the link the user opened) wins when it is a safe path in the user's own portal (`safeNext`).
+export async function afterSignInPath(user?: { id: string; email: string; emailVerified?: boolean }, next?: unknown): Promise<string> {
   const state = user ? await stateFor(user) : await getSessionState();
   if (state.status === "signed_out") return "/login";
   if (state.status === "no_account" || !state.actor.isActive) {
     await getAuth().signOut();
     return `/login?error=${state.status === "no_account" ? "no_account" : "deactivated"}`;
   }
-  return PORTAL[state.actor.role];
+  const home = PORTAL[state.actor.role];
+  return safeNext(next, home.slice(0, home.indexOf("/", 1))) ?? home;
 }

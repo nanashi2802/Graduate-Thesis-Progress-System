@@ -1,108 +1,57 @@
-// `/adviser/consultations` (A3): confirmed consultations, the log entries and the TDW 03 view (FR-SCH-05, FR-SCH-06, BR-16).
-import { ActionForm, areaClass, Field, inputClass } from "@/app/_components/action-form";
-import { MODE, pst, pstRange } from "@/app/_lib/format";
+// `/adviser/consultations` (A3) (R7b.3): the consultation log (TDW 03) of each advisee (FR-SCH-05, FR-SCH-06, BR-16).
+// The data calls: `readableMilestones` and `listBookings` (as the old page), and the D-8 log read `logBook` (one read
+// for each milestone, in place of `listLogEntries`): the phase, the Student name and the TDW 03 state. The same
+// 2 server actions (`draftLogAction`, `confirmLogAction`); the TDW 03 upload is `ScanUploader` (as on A1).
 import { confirmLogAction, draftLogAction } from "@/app/_lib/schedule-actions";
-import { EmptyState } from "@/components/empty-state";
-import { ConsultationLog } from "@/components/patterns/consultation-log";
+import { ScanUploader } from "@/app/student/documents/scan-uploader";
 import { getRoleState } from "@/server/auth/session";
-import { listBookings, listLogEntries } from "@/server/data/consultations";
+import { listBookings, logBook } from "@/server/data/consultations";
 import { getDb } from "@/server/data/db";
 import { readableMilestones } from "@/server/data/documents";
+import { ConsultationsView, type A3Advisee, type A3Phase } from "./view";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { student } = await searchParams;
   const state = await getRoleState("adviser");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx = { db: getDb(), actor: state.actor };
-  const bookings = (await listBookings(ctx)).filter((b) => b.booking.status === "confirmed");
-  const milestones = await readableMilestones(ctx);
-  const entries = (await Promise.all(milestones.map((m) => listLogEntries(ctx, m.id)))).flat();
-  const logged = new Set(entries.map((e) => e.bookingId));
   const now = new Date();
-  const toLog = bookings.filter((b) => !logged.has(b.booking.id));
-  const toConfirm = entries.filter((e) => e.confirmedAt === null);
+  const [milestones, bookings] = await Promise.all([readableMilestones(ctx), listBookings(ctx)]);
+  const books = await Promise.all(milestones.map((m) => logBook(ctx, m.id)));
+  const confirmed = bookings.filter((b) => b.booking.status === "confirmed");
+  const logged = new Set(books.flatMap((b) => b.entries.map((e) => e.bookingId)));
+
+  // One advisee for each thesis, its milestones oldest first (`readableMilestones` order).
+  const byThesis = new Map<string, A3Advisee>();
+  for (const b of books) {
+    const a = byThesis.get(b.thesisId) ?? { thesisId: b.thesisId, student: b.studentName, current: b.milestoneCode, phases: [], toLog: [], lastMeeting: null, nextMeeting: null };
+    a.current = b.milestoneCode;
+    a.phases.push({
+      milestoneId: b.milestoneId,
+      code: b.milestoneCode,
+      status: b.milestoneStatus,
+      entries: b.entries.map((e) => ({ id: e.id, heldAt: e.heldAt, place: e.placeOrPlatform ?? "Not recorded", topic: e.topic, recommendations: e.recommendations, confirmed: e.confirmedAt !== null })),
+      // D-28: a current record never holds a removed state (`physical_received`, `mismatch`); only old history rows do.
+      tdw03: b.tdw03 ? { requiredItemId: b.tdw03.requiredItemId, state: b.tdw03.state as NonNullable<A3Phase["tdw03"]>["state"] } : null,
+    });
+    for (const e of b.entries) if (!a.lastMeeting || e.heldAt > a.lastMeeting) a.lastMeeting = e.heldAt;
+    byThesis.set(b.thesisId, a);
+  }
+  for (const b of confirmed) {
+    const a = byThesis.get(b.booking.thesisInstanceId);
+    if (!a) continue;
+    if (b.slot.startsAt > now && (!a.nextMeeting || b.slot.startsAt < a.nextMeeting)) a.nextMeeting = b.slot.startsAt;
+    if (!logged.has(b.booking.id)) a.toLog.push({ bookingId: b.booking.id, startsAt: b.slot.startsAt, endsAt: b.slot.endsAt, mode: b.slot.mode, started: b.slot.startsAt <= now });
+  }
+  const advisees = [...byThesis.values()].sort((x, y) => x.student.localeCompare(y.student));
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Consultation log</h1>
-        <p className="max-w-[72ch] text-sm text-muted-foreground">
-          Confirm that a consultation was held. The system drafts the entry. The Student adds the topic. You confirm it with your recommendations. There is no minimum count.
-        </p>
-      </header>
-
-      <section aria-labelledby="held" className="flex flex-col gap-3">
-        <h2 id="held" className="text-lg font-semibold">
-          Confirmed consultations
-        </h2>
-        {toLog.length === 0 ? (
-          <EmptyState title="No consultation waits for a log entry." detail="Confirmed consultations appear here until you add them to the log." />
-        ) : (
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
-            {toLog.map((b) => {
-              const started = b.slot.startsAt <= now;
-              return (
-                <li key={b.booking.id} className="flex flex-col gap-2 py-3">
-                  <p className="text-sm font-medium">
-                    {pstRange(b.slot.startsAt, b.slot.endsAt)} · {MODE[b.slot.mode]}
-                  </p>
-                  <ActionForm
-                    action={draftLogAction.bind(null, b.booking.id)}
-                    submitLabel="Add to the log as held"
-                    blockedReason={started ? undefined : "The consultation has not started."}
-                    className="flex flex-wrap items-end gap-2"
-                  >
-                    <Field label="Place or platform (optional)">
-                      <input name="place" className={inputClass} />
-                    </Field>
-                  </ActionForm>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="log" className="flex flex-col gap-3">
-        <h2 id="log" className="text-lg font-semibold">
-          TDW 03 log
-        </h2>
-        {/* R6.9 (UX-P-06): the TDW 03 log on the `consultation-log` pattern. */}
-        <ConsultationLog
-          // The recommendations stay visible in the Topics cell (full text on hover and focus); the approved columns have
-          // no Recommendations column. For the owner at R7 (IMPLEMENTATION_PLAN.md §10.7).
-          rows={entries.map((e) => ({
-            id: e.id,
-            heldAt: e.heldAt,
-            place: e.placeOrPlatform ?? "Not recorded",
-            topics: e.topic && e.confirmedAt ? `${e.topic}. Recommendations: ${e.recommendations ?? "None."}` : e.topic,
-            confirmed: e.confirmedAt !== null,
-          }))}
-          empty={<EmptyState title="No consultations yet." detail="Entries appear here after each booked consultation." />}
-        />
-      </section>
-
-      {toConfirm.length > 0 ? (
-        <section aria-labelledby="confirm" className="flex flex-col gap-3">
-          <h2 id="confirm" className="text-lg font-semibold">
-            Entries to confirm
-          </h2>
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
-            {toConfirm.map((e) => (
-              <li key={e.id} className="flex flex-col gap-2 py-3 text-sm">
-                <p className="font-medium">
-                  {pst(e.heldAt)} · {e.placeOrPlatform}
-                </p>
-                <p>Topic: {e.topic ?? "The Student has not added the topic."}</p>
-                <ActionForm action={confirmLogAction.bind(null, e.id)} submitLabel="Confirm entry" blockedReason={e.topic ? undefined : "The Student adds the topic first."}>
-                  <Field label="Recommendations">
-                    <textarea name="recommendations" className={areaClass} />
-                  </Field>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </div>
+    <ConsultationsView
+      advisees={advisees}
+      selected={typeof student === "string" && byThesis.has(student) ? student : null}
+      onDraft={draftLogAction}
+      onConfirm={confirmLogAction}
+      renderUpload={(milestoneId, requiredItemId) => <ScanUploader milestoneId={milestoneId} requiredItemId={requiredItemId} label="the signed TDW 03" />}
+    />
   );
 }

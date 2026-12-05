@@ -371,6 +371,43 @@ describe("defensePage (A5, P4, BR-18)", () => {
   });
 });
 
+// R7c D-11 (UX-P-07c): the P4 identity line and the substitute banner come from the same read, after its own check.
+describe("defensePage identity and substitute (R7c D-11, NFR-01)", () => {
+  it("gives the title, the Student, the degree level, and isSubstitute false for a seated member", async () => {
+    const w = await scheduled();
+    await db.update(s.thesisInstance).set({ title: "Edge scheduling" }).where(eq(s.thesisInstance.id, w.thesis.id));
+    const page = await defensePage(as(w.lead), w.attempt.id);
+    expect(page.identity).toEqual({ title: "Edge scheduling", student: w.student.fullName, degreeLevel: w.thesis.degreeLevel });
+    expect(page.isSubstitute).toBe(false);
+  });
+
+  it("marks a substitute for this attempt, and refuses a stranger before the read", async () => {
+    const w = await scheduled();
+    const sub = await makeUser(db, "panel_member");
+    const [absent] = await db.select().from(s.committeeMember).where(eq(s.committeeMember.memberUserId, w.chair.id));
+    await db.insert(s.defenseSubstitute).values({ defenseAttemptId: w.attempt.id, absentMemberId: absent!.id, substituteUserId: sub.id });
+    expect((await defensePage(as(sub), w.attempt.id)).isSubstitute).toBe(true);
+    expect((await defensePage(as(w.chair), w.attempt.id)).isSubstitute).toBe(false);
+    await expect(defensePage(as(await makeUser(db, "panel_member")), w.attempt.id)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+// R7d.4 (PR #100 review note, FR-DEF-07): the verdict panel shows the time of the last change, not the render time.
+describe("defensePage lastChangeAt (R7d.4, FR-DEF-07)", () => {
+  it("is null before any sheet, then the latest sheet save, then the verdict time", async () => {
+    const w = await scheduled();
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt).toBeNull();
+    const t1 = new Date(Date.now() - 60_000);
+    const t2 = new Date(Date.now() - 30_000);
+    await saveSheet(as(w.adviser), w.attempt.id, await sheet(w, "approved"), t2);
+    await saveSheet(as(w.lead), w.attempt.id, await sheet(w, "approved"), t1);
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt?.getTime()).toBe(t2.getTime());
+    await recordVerdict(as(w.lead), w.milestone.id, "approved");
+    const [attempt] = await db.select().from(s.defenseAttempt).where(eq(s.defenseAttempt.id, w.attempt.id));
+    expect((await defensePage(as(w.lead), w.attempt.id)).lastChangeAt?.getTime()).toBe(attempt!.verdictAt!.getTime());
+  });
+});
+
 describe("defensePage members for the verdict panel (R6.9, FR-DEF-07, BR-17, NFR-01)", () => {
   it("gives the verdict seat each expected member with the name, designation, total, Action Taken and the differs flag", async () => {
     const w = await scheduled();
