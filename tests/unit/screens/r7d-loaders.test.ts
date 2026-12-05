@@ -1,4 +1,4 @@
-// R7d.14 to R7d.16 (BR-02, NFR-01, issue #58): the new Coordinator loaders. A refused role gets nothing, and the
+// R7d.14 to R7d.19 (BR-02, NFR-01, issue #58): the new Coordinator loaders and the shared submission view. A refused role gets nothing, and the
 // loader makes no data call.
 import { describe, expect, it, vi } from "vitest";
 const calls: string[] = [];
@@ -23,11 +23,21 @@ vi.mock("@/app/_lib/outside-actions", () => trap(["setOutsideAction"]));
 vi.mock("@/app/coordinator/defense/[defenseId]/actions", () => trap(["verifySheetAction"]));
 vi.mock("@/app/_lib/scan-actions", () => trap(["scanUrlAction"]));
 vi.mock("@/app/_components/revision-panel", () => ({ RevisionItemsForm: () => null }));
+vi.mock("@/server/data/committees", () => trap(["appointmentBoard"]));
+vi.mock("@/server/data/templates", () => trap(["listTemplates", "processCounts"]));
+vi.mock("@/app/coordinator/committees/actions", () => trap(["proposeSeatAction"]));
+vi.mock("@/app/coordinator/templates/actions", () => trap(["saveTemplateAction"]));
+vi.mock("@/server/auth/session", () => ({ getSessionState: async () => ({ status: "signed_out" }) }));
+vi.mock("@/server/data/db", () => ({ getDb: () => (calls.push("getDb"), {}) }));
+vi.mock("@/server/data/coordinator", () => ({ InputProblem: class extends Error {} }));
+vi.mock("@/app/_components/access-denied", () => ({ AccessDenied: () => null }));
+vi.mock("@/server/data/submission-view", () => trap(["submissionView"]));
+vi.mock("@/app/_components/pdf-pane", () => ({ PdfPane: () => null }));
 
 const none = { params: Promise.resolve({ defenseId: "a1" }), searchParams: Promise.resolve({}) } as never;
 
 describe("R7d loaders refuse before any data call", () => {
-  for (const path of ["@/app/coordinator/schedule/page.r7d", "@/app/coordinator/defense/[defenseId]/page.r7d", "@/app/coordinator/clearance/page.r7d"]) {
+  for (const path of ["@/app/coordinator/schedule/page.r7d", "@/app/coordinator/defense/[defenseId]/page.r7d", "@/app/coordinator/clearance/page.r7d", "@/app/coordinator/committees/page.r7d", "@/app/coordinator/templates/page.r7d"]) {
     it(path, async () => {
       calls.length = 0;
       const { default: Page } = await import(path);
@@ -35,4 +45,10 @@ describe("R7d loaders refuse before any data call", () => {
       expect(calls).toEqual([]);
     });
   }
+  it("the shared submission view, with no session", async () => {
+    calls.length = 0;
+    const { SubmissionViewScreen } = await import("@/app/_components/submission-view.r7d");
+    await expect(SubmissionViewScreen({ milestoneId: "m1" })).resolves.toBeNull();
+    expect(calls).toEqual([]);
+  });
 });

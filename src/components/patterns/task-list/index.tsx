@@ -50,8 +50,16 @@ export type TaskListProps = {
   disclosure?: "button" | "details";
   /** The heading level of the group labels. */
   headingLevel?: 2 | 3;
+  /**
+   * The record look (SV, owner, 5 Dec 2026): a strong rule under each heading, and the labels in one column,
+   * whatever the width of each stamp.
+   */
+  ruled?: boolean;
   className?: string;
 };
+
+/** The rule under a subheader of a record screen. The rows below have the light 1 px rule. */
+export const RULED_HEADING = "border-b-2 border-divider-strong pb-2 text-lg font-semibold text-foreground";
 
 const FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -104,7 +112,21 @@ function Reason({ reason }: { reason: TaskReason }) {
   );
 }
 
-function Item({ item }: { item: TaskItem }) {
+function Item({ item, ruled }: { item: TaskItem; ruled?: boolean }) {
+  if (ruled) {
+    // The 2 cells take the columns of the list (subgrid). A phone stacks them. This gap overrides the list's column
+    // gap, so it matches it.
+    return (
+      <li data-slot="task-item" className="flex flex-col gap-3 py-3 sm:col-span-2 sm:grid sm:min-h-(--row-h-comfortable) sm:grid-cols-subgrid sm:items-center">
+        <div>{item.stamp ? <Stamp stamp={item.stamp} /> : null}</div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-base font-medium text-foreground">{item.label}</span>
+          {item.reason ? <Reason reason={item.reason} /> : null}
+          {item.actions ? <div className="flex flex-wrap items-start gap-3">{item.actions}</div> : null}
+        </div>
+      </li>
+    );
+  }
   return (
     <li data-slot="task-item" className="flex min-h-(--row-h-comfortable) flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -119,7 +141,7 @@ function Item({ item }: { item: TaskItem }) {
   );
 }
 
-function Items({ group, id, hidden }: { group: TaskGroup; id?: string; hidden?: boolean }) {
+function Items({ group, id, hidden, ruled }: { group: TaskGroup; id?: string; hidden?: boolean; ruled?: boolean }) {
   if (group.items.length === 0) {
     return (
       <div id={id} hidden={hidden || undefined}>
@@ -128,9 +150,13 @@ function Items({ group, id, hidden }: { group: TaskGroup; id?: string; hidden?: 
     );
   }
   return (
-    <ul id={id} hidden={hidden || undefined} className="flex flex-col divide-y divide-border border-y border-border">
+    <ul
+      id={id}
+      hidden={hidden || undefined}
+      className={cn("flex flex-col divide-y divide-border border-border", ruled ? "border-b sm:grid sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-x-3" : "border-y")}
+    >
       {group.items.map((item) => (
-        <Item key={item.id} item={item} />
+        <Item key={item.id} item={item} ruled={ruled} />
       ))}
     </ul>
   );
@@ -155,13 +181,13 @@ const Chevron = ({ closed }: { closed: boolean }) => (
   </svg>
 );
 
-function ButtonGroup({ group, Heading }: { group: TaskGroup; Heading: "h2" | "h3" }) {
+function ButtonGroup({ group, Heading, ruled }: { group: TaskGroup; Heading: "h2" | "h3"; ruled?: boolean }) {
   const listId = useId();
   const [closed, setClosed] = useState(!!group.collapsed);
   const collapsible = group.collapsed !== undefined;
   return (
-    <section data-slot="task-group" data-collapsed={(collapsible && closed) || undefined} className="flex flex-col gap-3">
-      <Heading className="text-lg font-semibold text-foreground">
+    <section data-slot="task-group" data-collapsed={(collapsible && closed) || undefined} className={cn("flex flex-col", !ruled && "gap-3")}>
+      <Heading className={ruled ? RULED_HEADING : "text-lg font-semibold text-foreground"}>
         {collapsible ? (
           <button
             type="button"
@@ -182,7 +208,7 @@ function ButtonGroup({ group, Heading }: { group: TaskGroup; Heading: "h2" | "h3
         )}
       </Heading>
       {group.hint && !(collapsible && closed) ? <p className="max-w-[72ch] text-sm text-muted-foreground">{group.hint}</p> : null}
-      <Items group={group} id={listId} hidden={collapsible && closed} />
+      <Items group={group} id={listId} hidden={collapsible && closed} ruled={ruled} />
     </section>
   );
 }
@@ -205,12 +231,12 @@ function DetailsGroup({ group }: { group: TaskGroup }) {
   );
 }
 
-export function TaskList({ groups, disclosure = "button", headingLevel = 2, className }: TaskListProps) {
+export function TaskList({ groups, disclosure = "button", headingLevel = 2, ruled, className }: TaskListProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div data-slot="task-list" className={cn("flex flex-col gap-8", className)}>
       {groups.map((g) =>
-        disclosure === "details" && g.collapsed !== undefined ? <DetailsGroup key={g.label} group={g} /> : <ButtonGroup key={g.label} group={g} Heading={Heading} />,
+        disclosure === "details" && g.collapsed !== undefined ? <DetailsGroup key={g.label} group={g} /> : <ButtonGroup key={g.label} group={g} Heading={Heading} ruled={ruled} />,
       )}
     </div>
   );

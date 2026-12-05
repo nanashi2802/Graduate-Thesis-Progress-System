@@ -6,13 +6,16 @@ import type { ComponentProps } from "react";
 import { LoginView, ResetView, type AuthFormState } from "@/app/(auth)/login/view";
 import { auditCsv } from "@/app/coordinator/audit/csv";
 import { ClearanceView } from "@/app/coordinator/clearance/view";
+import { CommitteesView } from "@/app/coordinator/committees/view";
+import { TemplatesView } from "@/app/coordinator/templates/view";
+import { SubmissionRecord, type SubmissionRecordProps } from "@/app/_components/submission/view";
 import { DefenseView } from "@/app/coordinator/defense/[defenseId]/view";
 import { DocumentsView } from "@/app/coordinator/documents/view";
 import { ScheduleView } from "@/app/coordinator/schedule/view";
 import { AuditView } from "@/app/coordinator/audit/view";
 import { StudentsView } from "@/app/coordinator/students/view";
 import { UsersView } from "@/app/coordinator/users/view";
-import { useFakePdf } from "./r5-demos";
+import { LabPdf, useFakePdf } from "./r5-demos";
 import { wait } from "./r7-demos";
 
 const WRONG = "The email address or the password is not correct.";
@@ -170,4 +173,17 @@ export function C7Demo(props: Omit<ComponentProps<typeof ClearanceView>, "onVeri
       onScanUrl={async () => ({ url: pdf, mimeType: "application/pdf" })}
     />
   );
+}
+
+export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onLinkAppointment" | "onLinkNda" | "onAppoint" | "onAdvance">) {
+  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onLinkAppointment={saved} onLinkNda={saved} onAppoint={saved} onAdvance={saved} />;
+}
+
+export function C8Demo(props: Omit<ComponentProps<typeof TemplatesView>, "onSave" | "onTarget">) {
+  return <TemplatesView {...props} onSave={saved} onTarget={saved} />;
+}
+
+/** SV with the fake PDF in place of the signed link of the locked commit. */
+export function SVDemo(props: Omit<SubmissionRecordProps, "manuscript">) {
+  return <SubmissionRecord {...props} manuscript={props.lockedOrdinal === null ? undefined : <LabPdf />} />;
 }
