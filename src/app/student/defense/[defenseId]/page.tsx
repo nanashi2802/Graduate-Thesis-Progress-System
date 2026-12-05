@@ -2,6 +2,7 @@
 // next steps and the attempt history (FR-DEF-11, FR-DEF-12, BR-11, BR-15).
 // Reads: `defensePage` (with D-1: the member rows for the Student after the verification), `listAttempts`, and the existing
 // `listRevisionItems` and `studentTracker`, each with its own access check. defenseId is the defense attempt id.
+import { loadStudentTracker } from "@/app/_lib/dashboards";
 import { AccessDenied } from "@/app/_components/access-denied";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPht } from "@/lib/date";
@@ -11,7 +12,6 @@ import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
 import { defensePage, listAttempts } from "@/server/data/defense";
 import { listRevisionItems } from "@/server/data/revisions";
-import { studentTracker } from "@/server/data/tracker";
 import { ResultsView, verdictLabel } from "./view";
 
 const MILESTONE_LABEL = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" } as const;
@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ defenseId: st
   const current = attempts.find((a) => a.attempt.id === defenseId);
   const visible = current?.resultsVisible ?? false;
   const items = visible ? await listRevisionItems(ctx, defenseId) : [];
-  const t = await studentTracker(ctx);
+  const t = await loadStudentTracker(ctx.db, ctx.actor);
   const when = current?.attempt.scheduledStartAt ?? null;
 
   return (

@@ -3,6 +3,7 @@
 // come from the milestone status and from records the Coordinator already makes, read with existing functions and their
 // own access checks: the outside statuses (in `studentTracker`), the printed-copy receipt (`printedCopyStatus`) and
 // the clearance items (`clearanceView`). D-6 (UX-P-07a): the counts come from the thesis template (`processCounts`).
+import { loadStudentTracker } from "@/app/_lib/dashboards";
 import { blankFormHref } from "@/lib/forms";
 import { getRoleState } from "@/server/auth/session";
 import { clearanceView } from "@/server/data/clearance";
@@ -10,7 +11,6 @@ import { getDb } from "@/server/data/db";
 import { printedCopyStatus } from "@/server/data/defense";
 import { readableMilestones } from "@/server/data/documents";
 import { processCounts } from "@/server/data/templates";
-import { studentTracker } from "@/server/data/tracker";
 import { processPosition, type ProcessRecords } from "./steps";
 import { ProcessEmptyView, ProcessView } from "./view";
 
@@ -21,7 +21,7 @@ export default async function Page() {
   const state = await getRoleState("student");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx = { db: getDb(), actor: state.actor };
-  const t = await studentTracker(ctx);
+  const t = await loadStudentTracker(ctx.db, ctx.actor);
   if (!t) return <ProcessEmptyView />;
 
   const thesisId = (await readableMilestones(ctx))[0]?.thesisId;

@@ -108,6 +108,29 @@ export async function expectedEvaluatorsFor(db: Db, ctx: MilestoneContext, attem
 
 const formKey = (code: string) => code.replace("_", " ");
 
+// Gate 1b is complete when the Adviser and every accepted member endorsed the same commit (ERD §4.2).
+// The date of the last of those endorsements, else null. The tracker reads this alone (issue #97).
+export async function gate1bCompletedDate(db: Db, ctx: MilestoneContext): Promise<string | null> {
+  const { milestone, pr } = ctx;
+  if (!pr?.readyCommitId || ctx.memberIds.length === 0) return null;
+  const endorsers = [ctx.thesis.adviserUserId, ...ctx.memberIds];
+  const sinceReturn = await lastReturnGateId(db, milestone.id);
+  const rows = await db
+    .select({ actor: gateAction.actorUserId, at: gateAction.createdAt })
+    .from(gateAction)
+    .where(
+      and(
+        eq(gateAction.milestoneInstanceId, milestone.id),
+        eq(gateAction.gate, "gate_1b"),
+        eq(gateAction.result, "endorsed"),
+        eq(gateAction.commitId, pr.readyCommitId),
+        gt(gateAction.id, sinceReturn),
+      ),
+    );
+  if (!endorsers.every((id) => rows.some((r) => r.actor === id))) return null;
+  return pstDate(rows.filter((r) => endorsers.includes(r.actor)).reduce((a, b) => (a.at > b.at ? a : b)).at);
+}
+
 export async function loadMilestoneFacts(db: Db, ctx: MilestoneContext, now: Date = new Date()): Promise<MilestoneFacts> {
   const { milestone, code, pr, latestAttempt } = ctx;
   const outside = await currentOutsideStatuses(db, milestone.id);
@@ -169,30 +192,9 @@ export async function loadMilestoneFacts(db: Db, ctx: MilestoneContext, now: Dat
       !!com?.appointedAt && form?.state === "verified" && ndas.length > 0 && ndas.every((s) => s === "verified");
   }
 
-  // Gate 1b complete: the Adviser and every accepted member endorsed the same commit (ERD §4.2).
   const endorsers = [ctx.thesis.adviserUserId, ...ctx.memberIds];
-  let gate1bComplete = false;
-  let gate1bCompletedOn: string | null = null;
-  if (pr?.readyCommitId && ctx.memberIds.length > 0) {
-    const sinceReturn = await lastReturnGateId(db, milestone.id);
-    const rows = await db
-      .select({ actor: gateAction.actorUserId, at: gateAction.createdAt })
-      .from(gateAction)
-      .where(
-        and(
-          eq(gateAction.milestoneInstanceId, milestone.id),
-          eq(gateAction.gate, "gate_1b"),
-          eq(gateAction.result, "endorsed"),
-          eq(gateAction.commitId, pr.readyCommitId),
-          gt(gateAction.id, sinceReturn),
-        ),
-      );
-    gate1bComplete = endorsers.every((id) => rows.some((r) => r.actor === id));
-    if (gate1bComplete) {
-      const last = rows.filter((r) => endorsers.includes(r.actor)).reduce((a, b) => (a.at > b.at ? a : b));
-      gate1bCompletedOn = pstDate(last.at);
-    }
-  }
+  const gate1bCompletedOn = await gate1bCompletedDate(db, ctx);
+  const gate1bComplete = gate1bCompletedOn !== null;
 
   // The latest defense attempt: date, verdict, sheets, Minutes, revision items.
   let sheetsVerifiedAndMatched = false;

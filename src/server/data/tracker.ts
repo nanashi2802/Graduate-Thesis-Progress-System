@@ -10,8 +10,8 @@ import { residency, type Residency } from "@/server/domain/residency";
 import { nextAction, type NextAction } from "@/server/domain/next-action";
 import { pstDate } from "@/server/notify/time";
 import { requireActive, AccessDeniedError, type DataContext } from "./access";
-import { printedCopyStatus } from "./defense";
-import { loadMilestoneContext, loadMilestoneFacts } from "./milestone-facts";
+import { printedCopiesDueDate } from "./defense";
+import { gate1bCompletedDate, loadMilestoneContext } from "./milestone-facts";
 import { currentOutsideStatuses, type OutsideStatuses } from "./outside";
 import { requireThesisRead } from "./scope";
 import { titleLocked } from "./students";
@@ -22,6 +22,7 @@ import {
   defenseAttempt,
   documentRecord,
   milestoneInstance,
+  templateVersion,
   thesisInstance,
 } from "./schema";
 
@@ -104,7 +105,10 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
   const mctx = await loadMilestoneContext(ctx.db, current.id);
   if (!mctx) return null;
   const code = current.milestoneCode;
-  const facts = await loadMilestoneFacts(ctx.db, mctx, now);
+  // Only the two values that S1 shows, not every milestone fact (issue #97).
+  const [version] = await ctx.db.select().from(templateVersion).where(eq(templateVersion.id, current.templateVersionId));
+  const minNoticeDays = version?.minNoticeDays ?? 7;
+  const gate1bCompletedOn = await gate1bCompletedDate(ctx.db, mctx);
   const [adviser] = await ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, thesis.adviserUserId));
 
   // Appointed committee or Final Panel members (names only).
@@ -127,7 +131,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     .limit(1);
   const defenseDate = scheduled?.scheduledStartAt ? pstDate(scheduled.scheduledStartAt) : null;
   // The due date follows the template value (BR-09, FR-DEF-04), the same as the Coordinator screen.
-  const printedCopiesDue = scheduled ? (await printedCopyStatus(ctx, scheduled.id, now)).dueDate : null;
+  const printedCopiesDue = scheduled?.scheduledStartAt ? printedCopiesDueDate(scheduled.scheduledStartAt, version?.printedCopiesDueDays) : null;
 
   return {
     identity: {
@@ -141,7 +145,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     current: { milestoneId: current.id, code, status: current.status },
     next: nextAction(code, current.status, {
       returnReason: current.returnReason,
-      minNoticeDays: facts.minNoticeDays,
+      minNoticeDays,
       defenseDate,
       dataGatheringApproved: current.dataGatheringApprovedAt !== null,
     }),
@@ -150,7 +154,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     defense: defenseDate && printedCopiesDue ? { attemptId: scheduled!.id, date: defenseDate, roomOrLink: scheduled!.roomOrLink, printedCopiesDue } : null,
     residency: residency(thesis.degreeLevel, thesis.programStartTerm, pstDate(now)),
     keyDates: {
-      earliestDefenseDate: facts.gate1bCompletedOn ? addDays(facts.gate1bCompletedOn, facts.minNoticeDays) : null,
+      earliestDefenseDate: gate1bCompletedOn ? addDays(gate1bCompletedOn, minNoticeDays) : null,
       printedCopiesDue,
       targetDate: current.targetDate,
     },

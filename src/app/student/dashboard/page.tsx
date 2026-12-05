@@ -3,13 +3,13 @@
 // New reads (existing functions with their own access checks): `listThreads` for the open comment count and
 // `listBookings` for the next consultation (S1 region 5). The portal layout checks the role too.
 // D-5 (UX-P-07a): the Docket form link comes from `process/steps.ts`, with no new data.
+import { loadStudentTracker, loadSubmission } from "@/app/_lib/dashboards";
 import { formatPht, formatPhtDate } from "@/lib/date";
 import { getRoleState } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { listBookings } from "@/server/data/consultations";
 import { getDb } from "@/server/data/db";
-import { listThreads, submissionFor } from "@/server/data/manuscript";
-import { studentTracker } from "@/server/data/tracker";
+import { listThreads } from "@/server/data/manuscript";
 import type { MilestoneCode } from "@/server/domain/milestone";
 import { docketFormLink, processPosition } from "../process/steps";
 import { updateTitleAction } from "./actions";
@@ -31,14 +31,14 @@ export default async function Page() {
   const state = await getRoleState("student");
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx = { db: getDb(), actor: state.actor };
-  const t = await studentTracker(ctx);
+  const t = await loadStudentTracker(ctx.db, ctx.actor);
   if (!t) return <DashboardView record={false} />;
 
   const { current, next } = t;
   const position = processPosition(current.code, current.status);
   // The primary action goes to the page that holds it. The manuscript space is made on first use (FR-REV-01).
   let href: string | null = null;
-  if (next.action === "Open the manuscript") href = `/student/pr/${(await submissionFor(ctx, current.milestoneId)).pr.id}`;
+  if (next.action === "Open the manuscript") href = `/student/pr/${(await loadSubmission(ctx.db, ctx.actor, current.milestoneId)).pr.id}`;
   else if (next.action === "Choose a date") href = "/student/schedule";
   else if (next.action === "Open documents") href = "/student/documents";
   else if (next.action === "Open clearance") href = "/student/clearance";

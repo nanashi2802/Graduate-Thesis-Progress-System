@@ -3,13 +3,13 @@
 // The data calls are the ones of the live page, plus `studentTracker` (existing, own checks) for the identity line and
 // `deliverables` of the earlier milestones (existing). D-3 (UX-P-07a): one `documentHistory` read for each record
 // (existing, its own access check) gives the Return reason and the History tab.
+import { loadStudentTracker } from "@/app/_lib/dashboards";
 import { formatPht } from "@/lib/date";
 import { blankFormHref } from "@/lib/forms";
 import { getSessionState } from "@/server/auth/session";
 import { getDb } from "@/server/data/db";
 import { advisingCopies, deliverables, documentHistory, readableMilestones, type AdvisingForm, type Deliverable } from "@/server/data/documents";
 import type { DataContext } from "@/server/data/access";
-import { studentTracker } from "@/server/data/tracker";
 import { ScanUploader } from "./scan-uploader";
 import { historyEvents, lastReturnReason } from "./history";
 import { DocumentsView, type AdvisingRow, type DocRow, type HistoryEntry } from "./view";
@@ -61,7 +61,7 @@ export default async function Page() {
   // FR-DOC-12, D-25: the advising-form copies live on Milestone 1 only.
   const proposal = milestones.find((m) => m.code === "proposal");
   const copies = proposal ? await advisingCopies(ctx, proposal.id) : [];
-  const t = await studentTracker(ctx);
+  const t = await loadStudentTracker(ctx.db, ctx.actor);
 
   return (
     <DocumentsView

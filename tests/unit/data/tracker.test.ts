@@ -13,8 +13,10 @@ let seed: Awaited<ReturnType<typeof seedMilestone1>>;
 const actorOf = (u: { id: string; role: s.UserRole }): Actor => ({ userId: u.id, role: u.role, isActive: true });
 const asStudent = () => ({ db, actor: actorOf(seed.student) });
 
+let queries = 0;
+
 beforeEach(async () => {
-  ({ db } = await makeTestDb());
+  ({ db } = await makeTestDb(() => queries++));
   seed = await seedMilestone1(db);
 });
 
@@ -74,6 +76,32 @@ describe("studentTracker", () => {
     await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "scheduled", scheduledStartAt: new Date("2026-12-15T01:00:00Z"), roomOrLink: "Room 301" });
     const t = (await studentTracker(asStudent()))!;
     expect(t.defense!.printedCopiesDue).toBe("2026-12-05");
+  });
+
+  // Issue #97: the busy case (committee, Gate 1b passed, defense scheduled), with a bound on the database trips.
+  it("shows the earliest defense date after Gate 1b, in 20 queries or fewer (BR-09, NFR-04)", async () => {
+    const member = seed.panel[0]!;
+    const [com] = await db.insert(s.committee).values({ thesisInstanceId: seed.thesis.id, kind: "evaluation_committee" }).returning();
+    await db.insert(s.committeeMember).values({ committeeId: com!.id, memberUserId: member.id, status: "accepted" });
+    const [pr] = await db.insert(s.submissionPr).values({ milestoneInstanceId: seed.milestone.id }).returning();
+    const [commit] = await db
+      .insert(s.manuscriptCommit)
+      .values({ submissionPrId: pr!.id, ordinal: 1, fileKey: "test/tracker/1.pdf", sha256: "a".repeat(64), sizeBytes: 1024, uploadedByUserId: seed.student.id })
+      .returning();
+    await db.update(s.submissionPr).set({ readyCommitId: commit!.id }).where(eq(s.submissionPr.id, pr!.id));
+    const endorse = (u: typeof member, at: string) =>
+      db.insert(s.gateAction).values({ milestoneInstanceId: seed.milestone.id, gate: "gate_1b", result: "endorsed", actorUserId: u.id, actorRole: u.role, commitId: commit!.id, createdAt: new Date(at) });
+    await endorse(seed.adviser, "2026-11-30T01:00:00Z");
+    // One endorsement is not Gate 1b (FR-WFL-04).
+    expect((await studentTracker(asStudent()))!.keyDates.earliestDefenseDate).toBeNull();
+    await endorse(member, "2026-12-01T01:00:00Z");
+    await db.update(s.milestoneInstance).set({ status: "DEFENSE_SCHEDULED" }).where(eq(s.milestoneInstance.id, seed.milestone.id));
+    await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "scheduled", scheduledStartAt: new Date("2026-12-15T01:00:00Z"), roomOrLink: "Room 301" });
+
+    queries = 0;
+    const t = (await studentTracker(asStudent()))!;
+    expect(queries).toBeLessThanOrEqual(20);
+    expect(t.keyDates).toMatchObject({ earliestDefenseDate: "2026-12-08", printedCopiesDue: "2026-12-08" });
   });
 
   it("shows the written reason of a Return as the next action (BR-13)", async () => {

@@ -2,6 +2,7 @@
 // (FR-SCH-02 to 05, FR-SCH-08, FR-DEF-01, BR-09, BR-16, INV-28).
 // The data calls and the 3 server actions are the ones of the live page. New: `listSlots` without the status filter,
 // so the first-day text can tell "no slot ever" from "no open slot now" (an existing function, the same access check).
+import { loadStudentTracker } from "@/app/_lib/dashboards";
 import { pst, pstRange } from "@/app/_lib/format";
 import { proposeDateAction, requestBookingAction, topicAction } from "@/app/_lib/schedule-actions";
 import { EmptyState } from "@/components/patterns/empty-state";
@@ -14,7 +15,6 @@ import { getDb } from "@/server/data/db";
 import { listAttempts } from "@/server/data/defense";
 import { readableMilestones } from "@/server/data/documents";
 import { listThreads } from "@/server/data/manuscript";
-import { studentTracker } from "@/server/data/tracker";
 import { ScheduleView } from "./view";
 
 export default async function Page() {
@@ -36,7 +36,7 @@ export default async function Page() {
   ).filter((t) => t.thread.state === "OPEN");
   const windows = await commonDefenseWindows(ctx, milestone.thesisId);
   const proposed = (await listAttempts(ctx, milestone.id)).at(-1)?.attempt;
-  const tracker = await studentTracker(ctx);
+  const tracker = await loadStudentTracker(ctx.db, ctx.actor);
   // BR-09: the earliest defense date, from Gate 1b plus the notice period, in PHT.
   const earliestDay = tracker?.keyDates.earliestDefenseDate ?? null;
   const canPropose = milestone.status === "COMMITTEE_ENDORSED";

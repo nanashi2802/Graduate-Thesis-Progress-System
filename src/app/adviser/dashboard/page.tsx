@@ -2,11 +2,11 @@
 // NFR-04, BR-17, BR-18).
 // The data calls are the old page's (`adviserDashboard`), with the D-7 fields, plus `listBookings` (existing, the
 // Adviser's own bookings) for the next consultation of each advisee. The same server action. The layout checks the role.
+import { loadAdviserDashboard } from "@/app/_lib/dashboards";
 import { ScanUploader } from "@/app/student/documents/scan-uploader";
 import { getRoleState } from "@/server/auth/session";
 import { listBookings } from "@/server/data/consultations";
 import { getDb } from "@/server/data/db";
-import { adviserDashboard } from "@/server/data/queues";
 import { approveDataGatheringAction } from "./actions";
 import { AdviserDashboardView } from "./view";
 
@@ -15,7 +15,7 @@ export default async function Page() {
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx = { db: getDb(), actor: state.actor };
   const now = new Date();
-  const [d, bookings] = await Promise.all([adviserDashboard(ctx, now), listBookings(ctx)]);
+  const [d, bookings] = await Promise.all([loadAdviserDashboard(ctx.db, ctx.actor), listBookings(ctx)]);
   // D-7: the next confirmed consultation of each advisee (no new data).
   const next = new Map<string, Date>();
   for (const b of bookings) {
