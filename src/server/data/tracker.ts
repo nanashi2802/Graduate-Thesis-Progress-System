@@ -54,21 +54,24 @@ type Db = DataContext["db"];
 
 // The readiness checklist (FR-DOC-08), the same list as the date confirmation. Call only after an access check.
 async function loadChecklist(db: Db, milestoneId: string, code: MilestoneCode, committeeId: string | null) {
-  // D-25: an optional copy never counts in the checklist (FR-DOC-12).
-  const docs = await db
-    .select()
-    .from(documentRecord)
-    .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), eq(documentRecord.optional, false)));
+  // Issue #97: the three reads run together.
+  const [docs, seatNdas, outside] = await Promise.all([
+    // D-25: an optional copy never counts in the checklist (FR-DOC-12).
+    db
+      .select()
+      .from(documentRecord)
+      .where(and(eq(documentRecord.milestoneInstanceId, milestoneId), eq(documentRecord.optional, false))),
+    committeeId
+      ? db
+          .select({ ndaDocumentId: committeeMember.ndaDocumentId })
+          .from(committeeMember)
+          .where(and(eq(committeeMember.committeeId, committeeId), ne(committeeMember.status, "declined")))
+      : [],
+    currentOutsideStatuses(db, milestoneId),
+  ]);
   const documents: Record<string, DocumentState | undefined> = {};
   for (const d of docs) documents[formKey(d.formCode)] = d.state as DocumentState;
-  const seatNdas = committeeId
-    ? await db
-        .select({ ndaDocumentId: committeeMember.ndaDocumentId })
-        .from(committeeMember)
-        .where(and(eq(committeeMember.committeeId, committeeId), ne(committeeMember.status, "declined")))
-    : [];
   const ndas = seatNdas.map((s) => (docs.find((d) => d.id === s.ndaDocumentId)?.state ?? "not_started") as DocumentState);
-  const outside = await currentOutsideStatuses(db, milestoneId);
   const checklist = complianceChecklist(code, {
     documents,
     ndas,

@@ -36,21 +36,23 @@ export default async function Page() {
 
   const { current, next } = t;
   const position = processPosition(current.code, current.status);
-  // The primary action goes to the page that holds it. The manuscript space is made on first use (FR-REV-01).
-  let href: string | null = null;
-  if (next.action === "Open the manuscript") href = `/student/pr/${(await loadSubmission(ctx.db, ctx.actor, current.milestoneId)).pr.id}`;
-  else if (next.action === "Choose a date") href = "/student/schedule";
-  else if (next.action === "Open documents") href = "/student/documents";
-  else if (next.action === "Open clearance") href = "/student/clearance";
-
-  // Issue #97: the comments and the bookings do not depend on each other.
-  const [threads, bookings] = await Promise.all([
+  // Issue #97: the submission, the comments and the bookings do not depend on each other. Each read keeps its own
+  // access check. The manuscript space is made on first use (FR-REV-01), and a second maker changes nothing.
+  const [submission, threads, bookings] = await Promise.all([
+    next.action === "Open the manuscript" ? loadSubmission(ctx.db, ctx.actor, current.milestoneId) : null,
     listThreads(ctx, current.milestoneId).catch((e) => {
       if (e instanceof AccessDeniedError) return [];
       throw e;
     }),
     listBookings(ctx),
   ]);
+  // The primary action goes to the page that holds it.
+  let href: string | null = null;
+  if (submission) href = `/student/pr/${submission.pr.id}`;
+  else if (next.action === "Choose a date") href = "/student/schedule";
+  else if (next.action === "Open documents") href = "/student/documents";
+  else if (next.action === "Open clearance") href = "/student/clearance";
+
   const now = new Date();
   const nextBooking = bookings
     .filter((b) => b.booking.status === "confirmed" && b.slot.startsAt > now)
