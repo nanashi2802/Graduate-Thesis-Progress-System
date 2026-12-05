@@ -1,10 +1,11 @@
 # ERD — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.2 draft · 24 Nov 2026 · `[CONFIRM]` first ERD, for owner review
+**Version:** 1.3 draft · 5 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Change in 1.3:** Follows Functional Requirements v1.3. The Coordinator may also correct the thesis title (FR-ACC-09, PRD D-29). No table changes.
 **Change in 1.2:** Follows Functional Requirements v1.2 (PRD D-24 to D-28). `document_state` loses `physical_received` and `mismatch` (FR-DOC-02). `critique_thread.page` added (FR-REV-04). `form_code` adds `TDW_01`, `TDW_02`, `TDW_04`, and `document_record.optional` marks the advising forms (FR-DOC-12). `template_version.advisee_limit` added (FR-TRK-06). The title is editable until Gate 1b (FR-ACC-09).
 **Change in 1.1:** Checked against the Guidelines and TDW forms (`docs/reference/`). `GATE_2_SHEET` is now `SIGNED_FINAL_MANUSCRIPT` (C.23). `document_record.linked_commit_id` added (B.17, C.23). Access end added (BR-21, TDW 05 item 11). ERD-Q1 to Q3 resolved or sent to the Graduate School.
-**Derived from:** Functional Requirements v1.2 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
+**Derived from:** Functional Requirements v1.3 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
 **Rule for this file:** This is the logical data model. It adds no process rule. It decides table shape only. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `DFD.md`, `USERFLOW.md`, `SITEMAP.md`
 
@@ -141,7 +142,7 @@ erDiagram
         uuid id PK
         uuid student_user_id FK,UK "one thesis per Student (BR-04)"
         uuid adviser_user_id FK "role must be adviser (FR-ACC-07)"
-        text title "set at account creation; Student edits until Gate 1b (FR-ACC-09)"
+        text title "set at account creation; Student edits, Coordinator corrects, until Gate 1b (FR-ACC-09)"
         degree_level degree_level "sets committee size and copy counts"
         text program_start_term "residency warning source (FR-WFL-12)"
         date comprehensive_exam_date

@@ -1,11 +1,19 @@
 // The Neon Auth side of account creation (FR-ACC-05, AD-A-006). Server only.
-// It runs with the signed-in Coordinator's session. That user has the Neon Auth role `admin`.
+// It runs with the signed-in Coordinator's session. Only the account manager has the Neon Auth role `admin`
+// (issue 7): `accountRights` (src/server/data/accounts.ts) refuses the others first. adminStep maps a 403 as a fallback.
 import "server-only";
-import type { CreateAuthUser } from "@/server/data/accounts";
+import { randomBytes } from "node:crypto";
+import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail } from "@/server/data/accounts";
+import { InputProblem } from "@/server/data/coordinator";
 import { appLink } from "@/server/notify/link";
 import { getAuth } from "./neon-auth";
 
+type AdminResult = Promise<{ error: { status?: number; message?: string } | null }>;
+
 type AdminApi = {
+  updateUser(input: { userId: string; data: Record<string, unknown> }): AdminResult;
+  setUserPassword(input: { userId: string; newPassword: string }): AdminResult;
+  revokeUserSessions(input: { userId: string }): AdminResult;
   createUser(input: { name: string; email: string; password: string; role: string; data?: Record<string, unknown> }): Promise<{
     data: { user?: { id?: string } } | null;
     error: { message?: string } | null;
@@ -30,3 +38,44 @@ export async function neonSendSetLink(email: string): Promise<void> {
   const { error } = await getAuth().requestPasswordReset({ email, redirectTo: appLink("/login/reset") });
   if (error) throw new Error("Neon Auth did not send the link.");
 }
+
+async function adminStep(step: string, call: AdminResult): Promise<void> {
+  const { error } = await call;
+  if (!error) return;
+  // The SDK drops this server code and keeps the message (tests/unit/auth-sdk-errors.test.ts).
+  if (error.status === 400 && /already exists/i.test(error.message ?? "")) {
+    throw new InputProblem("Neon Auth already has a sign-in with this email address.");
+  }
+  if (error.status === 403) throw new InputProblem("Your sign-in cannot change sign-in accounts. Ask the first Coordinator.");
+  throw new Error(`Neon Auth did not ${step}: HTTP ${error.status ?? "unknown"}`);
+}
+
+// A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a
+// new address, so a random one replaces it. Then the open sessions end. The user sets a new
+// password through the link that the action sends.
+export const neonMoveAuthEmail: MoveAuthEmail = async ({ authUserId: userId, email, previousEmail, revokeAccess, sendSetLink }) => {
+  const admin = getAuth().admin as unknown as AdminApi;
+  const setEmail = (to: string) =>
+    adminStep("change the email address", admin.updateUser({ userId, data: { email: to, emailVerified: true } }));
+  // A failed link must not hide the result. The notice tells the user to use Forgot password.
+  const sendLink = (to: string) => neonSendSetLink(to).catch(() => undefined);
+  await setEmail(email);
+  if (sendSetLink) await sendLink(email);
+  if (!revokeAccess) return;
+  let replaced = false;
+  try {
+    await adminStep("replace the password", admin.setUserPassword({ userId, newPassword: randomBytes(24).toString("base64url") }));
+    replaced = true;
+    await adminStep("end the sessions", admin.revokeUserSessions({ userId }));
+  } catch (e) {
+    // The app still shows the old address, so the sign-in must use it too. Else nobody can see why
+    // the user cannot sign in.
+    await setEmail(previousEmail).catch(() => {
+      throw new InputProblem(unfinishedMove(email));
+    });
+    if (!replaced) throw e;
+    // Nobody knows the new password, so the user needs a link at the address that stays (issue #91).
+    await sendLink(previousEmail);
+    throw new InputProblem(passwordResetNotice(previousEmail));
+  }
+};

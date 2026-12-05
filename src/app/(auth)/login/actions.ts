@@ -7,6 +7,7 @@ import { getAuth } from "@/server/auth/neon-auth";
 import { afterSignInPath } from "@/server/auth/session";
 import { getDb } from "@/server/data/db";
 import { clientIp, withSignInLimit } from "@/server/data/sign-in-limit";
+import { mailDomainProblem } from "@/server/notify/mail-domain";
 
 export type SignInState = { error?: string; message?: string };
 
@@ -39,6 +40,9 @@ const SENT = "If this address has an account, an email with a reset link is on i
 export async function requestReset(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter your email address." };
+  // The answer depends on the domain only, so it tells nothing about accounts.
+  const problem = await mailDomainProblem(email);
+  if (problem) return { error: problem };
   try {
     await neonSendSetLink(email);
   } catch {

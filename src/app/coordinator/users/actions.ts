@@ -1,12 +1,13 @@
 "use server";
 // C9 actions (FR-ACC-05, FR-ACC-06, BR-03, AD-A-016). The data layer checks the role (NFR-01).
 import { revalidatePath } from "next/cache";
-import { neonCreateAuthUser, neonSendSetLink } from "@/server/auth/admin";
-import { accountMailPort, createAccount } from "@/server/data/accounts";
+import { neonCreateAuthUser, neonMoveAuthEmail, neonSendSetLink } from "@/server/auth/admin";
+import { accountMailPort, createAccount, requireAccountRights } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import type { UserRole } from "@/server/data/schema";
-import { setUserActive, updateUser } from "@/server/data/users";
+import { getUser, setUserActive, updateUser } from "@/server/data/users";
 import { runAction, text, type FormState } from "../_lib/action";
+import { LINK_FAILED, requireLiveDomain, watchSetLink } from "../_lib/email-checks";
 
 // Student accounts come only from C2, with their thesis (FR-ACC-04).
 const STAFF_ROLES: UserRole[] = ["adviser", "panel_member", "coordinator"];
@@ -22,11 +23,14 @@ export async function addUserAction(_prev: FormState, form: FormData): Promise<F
       const role = text(form, "role") as UserRole;
       if (!STAFF_ROLES.includes(role)) throw new InputProblem("Make Student accounts on the Accounts page.");
       if (!text(form, "fullName")) throw new InputProblem("Enter the name.");
+      await requireAccountRights(ctx); // Issue 7: the reason comes before any Neon Auth call (BR-18).
+      await requireLiveDomain(text(form, "email"));
+      const link = watchSetLink(neonSendSetLink);
       await createAccount(ctx, { fullName: text(form, "fullName"), email: text(form, "email"), role }, neonCreateAuthUser, undefined, {
-        sendSetLink: neonSendSetLink,
+        sendSetLink: link.send,
         sendMail: accountMailPort(),
       });
-      return "Account made. The user gets the sign-in email.";
+      return link.failed() ? LINK_FAILED : "Account made. The user gets the sign-in email.";
     }),
   );
 }
@@ -34,12 +38,28 @@ export async function addUserAction(_prev: FormState, form: FormData): Promise<F
 export async function updateUserAction(_prev: FormState, form: FormData): Promise<FormState> {
   return done(
     await runAction(async (ctx) => {
-      await updateUser(ctx, text(form, "userId"), {
-        fullName: text(form, "fullName"),
-        email: text(form, "email"),
-        role: text(form, "role") as UserRole,
-      });
-      return "Saved.";
+      const email = text(form, "email").toLowerCase();
+      const userId = text(form, "userId");
+      // Only a changed address is checked, so an old address never blocks a name or role change.
+      const changed = email !== (await getUser(ctx, userId))?.email;
+      if (changed) {
+        await requireAccountRights(ctx); // Issue 7: a name or role change needs no Neon Auth call.
+        await requireLiveDomain(email);
+      }
+      const user = await updateUser(
+        ctx,
+        userId,
+        { fullName: text(form, "fullName"), email, role: text(form, "role") as UserRole },
+        neonMoveAuthEmail,
+      );
+      // The Coordinator keeps their own password, so their own change sends no link.
+      if (!changed || !user.authUserId || userId === ctx.actor.userId) return "Saved.";
+      try {
+        await neonSendSetLink(user.email);
+      } catch {
+        return "Saved. The system could not send the password link. Tell the user to use Forgot password.";
+      }
+      return "Saved. A password link is on its way to the new address.";
     }),
   );
 }

@@ -10,7 +10,7 @@ type Props = Parameters<typeof UsersView>[0];
 type User = Props["users"][number];
 
 const ok = async () => ({});
-const user = (over: Partial<User> = {}): User => ({ id: "u1", fullName: "Dr. Rosa Villanueva (fake)", email: "rosa@example.test", role: "adviser", isActive: true, ...over });
+const user = (over: Partial<User> = {}): User => ({ id: "u1", fullName: "Dr. Rosa Villanueva (fake)", email: "rosa@example.test", role: "adviser", isActive: true, hasSignIn: true, ...over });
 const ME = user({ id: "me", fullName: "Coordinator (fake)", email: "coord@example.test", role: "coordinator" });
 const html = (p: Partial<Props>) =>
   renderToStaticMarkup(createElement(UsersView, { users: [ME], selfId: "me", filter: "all", base: "/coordinator/users", onAdd: ok, onUpdate: ok, onSetActive: ok, ...p }));
