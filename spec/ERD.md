@@ -121,7 +121,7 @@
 | `notification` | One in-app event for one user | D13 | NTF-01 |
 | `email_log` | One email send attempt | D13 | NTF-07 |
 | `notification_preference` | A user turns an optional event off | D13 | NTF-05, 09 |
-| `sign_in_attempt` | One email sign-in attempt, for the login rate limit (issue #57). It holds only a sha256 hash of the email address or the client address. It is not an audit record: rows older than 15 minutes are deleted. | D1 | ACC-01, NFR-01 |
+| `sign_in_attempt` | One email sign-in attempt or one current-password check, for the rate limits (issue #57, #91). `purpose` (`sign_in`, `account_check`) keeps the two counts apart. It holds only a sha256 hash of the email address or the client address. It is not an audit record: rows older than 15 minutes are deleted. | D1 | ACC-01, NFR-01 |
 
 ## 4. Diagram
 
@@ -648,7 +648,7 @@ The data layer applies this on every read and write (NFR-01, FR-ACC-03).
 
 No role reads another user's `notification`, `notification_preference` or `saved_filter` rows.
 
-`sign_in_attempt` has no role scope. Only the email sign-in action reads and writes it, before any user is known (`src/server/data/sign-in-limit.ts`).
+`sign_in_attempt` has no role scope. Only two actions read and write it (`src/server/data/sign-in-limit.ts`): the email sign-in, before any user is known, and the current-password check of the account settings panel.
 
 ## 9. Open points
 

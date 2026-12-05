@@ -1,0 +1,139 @@
+// Task R7d.17 (design/screens/C3.md, FR-CMT-01 to FR-CMT-04, BR-08, BR-17, BR-18, UX-017): the appointment board.
+// First day: the approved text. Rule: a declined seat shows `returned` and "Needs a replacement".
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+// A server render does not render the sheet portal: show the sheet in place when it is open or deep linked.
+vi.mock("@/components/patterns/side-sheet", () => ({
+  SideSheet: (p: { title: string; children: ReactNode; footer?: ReactNode }) => createElement("aside", null, createElement("h2", null, p.title), p.children, p.footer),
+  SheetClose: () => null,
+}));
+const { CommitteesView, C3_TEXT } = await import("@/app/coordinator/committees/view");
+type Props = Parameters<typeof CommitteesView>[0];
+type Row = Props["rows"][number];
+
+const ok = async () => ({});
+const seat = (over: Partial<Row["seats"][number]> = {}): Row["seats"][number] => ({ id: "s1", name: "Ana Cruz (fake)", designation: "lead_panel_member", status: "proposed", ndaLinked: false, ndaOptions: [], ...over });
+const row = (over: Partial<Row> = {}): Row => ({
+  id: "m1",
+  thesisId: "t1",
+  student: "Bea Santos (fake)",
+  adviser: "Rey Lim (fake)",
+  milestone: "proposal",
+  committeeId: "c1",
+  required: 2,
+  seats: [seat()],
+  formLinked: false,
+  formOptions: [],
+  appointed: false,
+  advanced: false,
+  appointBlocked: "The number of seats does not match the size for the degree level.",
+  advanceBlocked: null,
+  proposeBlocked: null,
+  adviserFlag: null,
+  ...over,
+});
+const html = (p: Partial<Props> = {}) =>
+  renderToStaticMarkup(
+    createElement(CommitteesView, {
+      rows: [row()],
+      pool: [{ id: "p1", name: "Lea Ramos (fake)", seats: 3, freeSlots: 2 }],
+      selected: null,
+      onPropose: ok,
+      onAnswer: ok,
+      onLinkAppointment: ok,
+      onLinkNda: ok,
+      onAppoint: ok,
+      onAdvance: ok,
+      ...p,
+    }),
+  );
+const text = (out: string) => out.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const button = (out: string, name: string) => (out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [])// A pending button holds its 2 labels, and a row button also names its record: match the start.
+  .find((b) => text(b).trim().startsWith(name));
+
+describe("C3 board (R7d.17)", () => {
+  it("first day: the approved empty text", () => {
+    const out = html({ rows: [] });
+    expect(`${C3_TEXT.empty.title} ${C3_TEXT.empty.body}`).toBe("No committees to appoint. Students appear here after Gate 1a.");
+    expect(out).toContain(C3_TEXT.empty.title);
+    expect(out).toContain(C3_TEXT.empty.body);
+  });
+
+  it("lists each Student with the seats filled, the paper state and Appoint", () => {
+    const t = text(html());
+    expect(t).toContain("Bea Santos (fake)");
+    expect(t).toContain("1 of 2");
+    expect(t).toContain("Form not linked");
+    expect(button(html(), "Appoint")).toBeDefined();
+  });
+
+  it("lets the board cells wrap on a narrow screen, so no text is cut", () => {
+    const out = html({ rows: [row({ seats: [seat({ status: "declined" })] })] });
+    const cell = out.match(/<span data-slot="seats" class="([^"]*)"/)?.[1] ?? "";
+    expect(cell).toContain("flex-wrap");
+    expect(out).toContain('class="font-mono text-[0.8rem] whitespace-nowrap tabular-nums"');
+    // A pill cannot wrap: the board uses plain text, and both cells wrap inside the table cell.
+    for (const slot of ["seats", "student"]) expect(out.match(new RegExp(`<span data-slot="${slot}" class="([^"]*)"`))?.[1]).toContain("whitespace-normal");
+    expect(out).toContain('<span class="font-medium text-tone-returned-fg">Needs a replacement</span>');
+  });
+
+  it("keeps an appointed committee in a second list, with View", () => {
+    const out = html({ rows: [row({ appointed: true, advanced: true, formLinked: true })] });
+    expect(text(out)).toContain("Appointed committees");
+    expect(button(out, "View")).toBeDefined();
+    expect(out).toContain(C3_TEXT.empty.title);
+  });
+});
+
+describe("C3 appoint sheet (R7d.17)", () => {
+  const open = (over: Partial<Row> = {}) => html({ rows: [row(over)], selected: "t1" });
+
+  it("a declined seat shows returned and Needs a replacement", () => {
+    const out = open({ seats: [seat({ status: "declined" })] });
+    expect(out).toContain('data-tone="returned"');
+    expect(text(out)).toContain("Needs a replacement");
+    // The seats are full again: the history seat asks for nothing.
+    const replaced = open({ seats: [seat({ status: "declined" }), seat({ id: "s2", status: "accepted" }), seat({ id: "s3", status: "accepted" })] });
+    expect(text(replaced)).not.toContain("Needs a replacement");
+  });
+
+  it("records an answer for a proposed seat, and shows workload and availability (FR-CMT-02)", () => {
+    const out = open();
+    expect(button(out, "Accepted")).toBeDefined();
+    expect(button(out, "Declined")).toBeDefined();
+    expect(text(out)).toContain("Lea Ramos (fake) · 3 seats · 2 free defense slots");
+  });
+
+  it("blocks Mark appointed with the data layer's reason (BR-18)", () => {
+    const out = open();
+    expect(button(out, "Mark appointed")).toContain('aria-disabled="true"');
+    expect(text(out)).toContain("The number of seats does not match the size for the degree level.");
+    expect(button(open({ appointBlocked: null }), "Mark appointed")).not.toContain('aria-disabled="true"');
+  });
+
+  it("links the form and the NDA, or says why it cannot", () => {
+    const none = open();
+    expect(text(none)).toContain("No scan of the TDW 06 form exists yet. Upload it first.");
+    expect(text(none)).toContain("No scan of the NDA exists yet. Upload it first.");
+    const some = open({ formOptions: [{ id: "d1", label: "TDW 06 · verified" }], seats: [seat({ ndaOptions: [{ id: "d2", label: "TDW 05 · verified" }] })] });
+    expect(button(some, "Link TDW 06 form")).toBeDefined();
+    expect(button(some, "Link NDA")).not.toContain('aria-disabled="true"');
+    expect(text(open({ milestone: "final" }))).toContain("TDW 11");
+  });
+
+  it("shows the advisee flag only when it exists, and no rule ID (BR-17, UX-017)", () => {
+    expect(open()).not.toContain('data-slot="flag"');
+    const flagged = open({ adviserFlag: "Rey Lim (fake) advises 6 active Students, over the advisee limit." });
+    expect(flagged).toContain('data-slot="flag"');
+    expect(text(flagged)).not.toMatch(/\b(BR|FR|NFR|INV)-/);
+  });
+
+  it("after the appointment, offers the milestone move only while it is needed", () => {
+    const out = open({ appointed: true, appointBlocked: "The committee is already appointed.", advanceBlocked: "Verify the NDA first.", proposeBlocked: "The committee is already appointed." });
+    expect(button(out, "Mark appointed")).toBeUndefined();
+    expect(button(out, "Move to Committee appointed")).toContain('aria-disabled="true"');
+    expect(button(out, "Accepted")).toBeUndefined();
+  });
+});

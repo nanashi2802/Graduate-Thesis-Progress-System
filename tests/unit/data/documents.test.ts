@@ -140,7 +140,9 @@ describe("scan upload (FR-DOC-03, BR-19, NFR-02)", () => {
       "scan_uploaded>locked_as_submitted",
     ]);
     expect(history.files).toHaveLength(1);
-    expect(history.files[0]).toMatchObject({ versionNo: 1, sha256: SHA });
+    // D-18 (C7): the file id, so `scanUrl` can sign it. No key leaves the server.
+    expect(history.files[0]).toMatchObject({ id: expect.any(String), versionNo: 1, sha256: SHA });
+    expect(history.files[0]).not.toHaveProperty("fileKey");
   });
 
   it("refuses a second upload while the scan is locked (BR-19)", async () => {

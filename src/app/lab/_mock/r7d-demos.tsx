@@ -5,9 +5,17 @@
 import type { ComponentProps } from "react";
 import { LoginView, ResetView, type AuthFormState } from "@/app/(auth)/login/view";
 import { auditCsv } from "@/app/coordinator/audit/csv";
+import { ClearanceView } from "@/app/coordinator/clearance/view";
+import { CommitteesView } from "@/app/coordinator/committees/view";
+import { TemplatesView } from "@/app/coordinator/templates/view";
+import { SubmissionRecord, type SubmissionRecordProps } from "@/app/_components/submission/view";
+import { DefenseView } from "@/app/coordinator/defense/[defenseId]/view";
+import { DocumentsView } from "@/app/coordinator/documents/view";
+import { ScheduleView } from "@/app/coordinator/schedule/view";
 import { AuditView } from "@/app/coordinator/audit/view";
 import { StudentsView } from "@/app/coordinator/students/view";
 import { UsersView } from "@/app/coordinator/users/view";
+import { LabPdf, useFakePdf } from "./r5-demos";
 import { wait } from "./r7-demos";
 
 const WRONG = "The email address or the password is not correct.";
@@ -96,4 +104,90 @@ export function C10Demo(props: Omit<ComponentProps<typeof AuditView>, "onExport"
       }}
     />
   );
+}
+
+// A fake phone photo of a scan, for the image path of the scan viewer (D-18).
+const FAKE_PHOTO =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1270" font-family="serif" font-size="34"><rect width="900" height="1270" fill="#fdfcf8"/><text x="80" y="140">FAKE SCAN (mock data)</text><text x="80" y="230">Proposal Defense Endorsement</text><text x="80" y="1100">Signature: ______________</text></svg>',
+  );
+
+/** C4 with mock actions. `scan`: a fake PDF, a fake photo, or a link that does not load. */
+export function C4Demo({ scan = "pdf", ...props }: Omit<ComponentProps<typeof DocumentsView>, "onReview" | "onSetOutside" | "onScanUrl"> & { scan?: "pdf" | "image" | "broken" }) {
+  const pdf = useFakePdf("file");
+  if (!pdf) return <p className="text-sm text-muted-foreground">Opening the file…</p>;
+  const link = { pdf: { url: pdf, mimeType: "application/pdf" }, image: { url: FAKE_PHOTO, mimeType: "image/png" }, broken: { url: "/lab/no-such-scan.png", mimeType: "image/png" } }[scan];
+  return (
+    <DocumentsView
+      {...props}
+      onReview={async () => {
+        await wait();
+        return { ok: "Saved." };
+      }}
+      onSetOutside={async () => {
+        await wait();
+        return { ok: true };
+      }}
+      onScanUrl={async () => link}
+    />
+  );
+}
+
+const saved = async () => {
+  await wait();
+  return { ok: "Saved." };
+};
+
+export function C5Demo(props: Omit<ComponentProps<typeof ScheduleView>, "onConfirm" | "onReturn" | "onRecordCopies" | "onCheckCopies">) {
+  return <ScheduleView {...props} onConfirm={saved} onReturn={saved} onRecordCopies={saved} onCheckCopies={saved} />;
+}
+
+export function C6Demo(props: Omit<ComponentProps<typeof DefenseView>, "onVerifySheet" | "onMinutes" | "onClose" | "onCertify" | "onScanUrl" | "onRequestScan" | "onConfirmScan">) {
+  const pdf = useFakePdf("file");
+  if (!pdf) return <p className="text-sm text-muted-foreground">Opening the file…</p>;
+  return (
+    <DefenseView
+      {...props}
+      onVerifySheet={saved}
+      onMinutes={saved}
+      onClose={saved}
+      onCertify={saved}
+      onScanUrl={async () => ({ url: pdf, mimeType: "application/pdf" })}
+      // The lab uploads nothing: the upload stops with a message.
+      onRequestScan={async () => ({ error: "The lab does not upload files." })}
+      onConfirmScan={async () => ({ ok: true as const })}
+    />
+  );
+}
+
+export function C7Demo(props: Omit<ComponentProps<typeof ClearanceView>, "onVerify" | "onReview" | "onSetOutside" | "onClose" | "onScanUrl">) {
+  const pdf = useFakePdf("file");
+  if (!pdf) return <p className="text-sm text-muted-foreground">Opening the file…</p>;
+  return (
+    <ClearanceView
+      {...props}
+      onVerify={saved}
+      onReview={saved}
+      onSetOutside={async () => {
+        await wait();
+        return { ok: true };
+      }}
+      onClose={saved}
+      onScanUrl={async () => ({ url: pdf, mimeType: "application/pdf" })}
+    />
+  );
+}
+
+export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onLinkAppointment" | "onLinkNda" | "onAppoint" | "onAdvance">) {
+  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onLinkAppointment={saved} onLinkNda={saved} onAppoint={saved} onAdvance={saved} />;
+}
+
+export function C8Demo(props: Omit<ComponentProps<typeof TemplatesView>, "onSave" | "onTarget">) {
+  return <TemplatesView {...props} onSave={saved} onTarget={saved} />;
+}
+
+/** SV with the fake PDF in place of the signed link of the locked commit. */
+export function SVDemo(props: Omit<SubmissionRecordProps, "manuscript">) {
+  return <SubmissionRecord {...props} manuscript={props.lockedOrdinal === null ? undefined : <LabPdf />} />;
 }

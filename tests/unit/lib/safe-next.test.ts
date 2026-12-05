@@ -13,8 +13,10 @@ describe("safeNext (issue #93)", () => {
     ["a prefix that is not a segment", "/students-list"],
     ["a public page", "/login"],
     ["protocol-relative", "//evil.example/student"],
-    ["backslash host", "/\evil.example/student"],
-    ["a backslash anywhere", "/student\..\adviser"],
+    ["backslash host", "/\\evil.example/student"],
+    ["a backslash anywhere", "/student\\..\\adviser"],
+    // Only the backslash rule refuses this one: the URL parser keeps a backslash in a query as it is.
+    ["a backslash in the query", "/student/dashboard?x=a\\b"],
     ["a scheme", "javascript:alert(1)"],
     ["an absolute URL", "https://evil.example/student/dashboard"],
     ["no leading slash", "student/dashboard"],

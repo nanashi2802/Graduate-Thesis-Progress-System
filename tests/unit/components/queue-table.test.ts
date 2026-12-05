@@ -42,6 +42,14 @@ describe("queue table (R3.1)", () => {
     expect(html).not.toMatch(/uppercase/);
   });
 
+  it("a wrap column goes to a second line, never cut (R7d.20: names at 768 px)", () => {
+    const cell = (html: string) => html.match(/<td[^>]*data-label="Student"[^>]*>/)?.[0] ?? "";
+    const out = cell(render({ columns: [{ ...COLUMNS[0]!, wrap: true }, ...COLUMNS.slice(1)] }));
+    expect(out).toContain("whitespace-normal break-words");
+    expect(out).not.toContain("text-ellipsis");
+    expect(cell(render())).toContain("text-ellipsis");
+  });
+
   it("on a phone, a stacked short cell wraps; a scrolled table keeps one line (C10 phone check, 4 Dec 2026)", () => {
     const studentCell = (html: string) => html.match(/<td[^>]*data-label="Student"[^>]*>/)?.[0] ?? "";
     expect(studentCell(render({ phone: "stack" }))).toContain("max-sm:whitespace-normal");
@@ -171,5 +179,15 @@ describe("queue table (R3.1)", () => {
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(src).not.toMatch(/\b(?:bg|text|border)-(?:maroon|gold|neutral)-\d/);
     expect(src).toContain("focus-visible:outline-solid");
+  });
+});
+
+// NFR-10 (R7d.14 browser walk): the hidden words in a header or cell are absolutely positioned. The scroll frame must
+// hold them, or they make the whole page scroll sideways (C5 at 768 px).
+describe("queue table scroll frame", () => {
+  it("is the containing block of its hidden text", () => {
+    for (const phone of ["stack", "scroll"] as const) {
+      expect(render({ phone })).toMatch(/data-slot="queue-table"[^>]*class="relative /);
+    }
   });
 });

@@ -7,8 +7,8 @@ import { requireActive, type DataContext } from "./access";
 import { InputProblem } from "./coordinator";
 import { listAttempts } from "./defense";
 import { deliverables, type Deliverable } from "./documents";
-import { listThreads } from "./manuscript";
-import { documentComment, documentFile, documentRecord, gateAction, manuscriptCommit, milestoneInstance, submissionPr } from "./schema";
+import { listThreads, thesisIdentity } from "./manuscript";
+import { appUser, documentComment, documentFile, documentRecord, gateAction, manuscriptCommit, milestoneInstance, submissionPr } from "./schema";
 import { requireManuscriptRead, requireThesisRead } from "./scope";
 
 export type SubmissionView =
@@ -22,7 +22,10 @@ export type SubmissionView =
       prId: string | null;
       /** The commit that Gate 1b locked. Read it with `commitReadLink`. */
       lockedCommit: { id: string; ordinal: number } | null;
-      gates: { gate: string; result: string; at: Date }[];
+      /** D-14: the identity line of the record (UX-030). */
+      identity: Awaited<ReturnType<typeof thesisIdentity>>;
+      /** D-14: `actor` is the name of the user who did the step. */
+      gates: { gate: string; result: string; at: Date; actor: string }[];
       checklist: Deliverable[];
       defense: { scheduledStartAt: Date | null; roomOrLink: string | null } | null;
       threads: { open: number; resolved: number };
@@ -50,6 +53,9 @@ export async function submissionView(ctx: DataContext, milestoneId: string): Pro
   const gate1b = gates.find((g) => g.gate === "gate_1b" && g.result === "endorsed");
   if (!gate1b || BEFORE_GATE_1B.has(m.status)) return { open: false, reason: "The view opens when Gate 1b is passed.", milestone: m.milestoneCode };
 
+  const actors = await ctx.db.select({ id: appUser.id, name: appUser.fullName }).from(appUser).where(inArray(appUser.id, gates.map((g) => g.actorUserId)));
+  const actorName = new Map(actors.map((a) => [a.id, a.name]));
+
   const [pr] = await ctx.db.select().from(submissionPr).where(eq(submissionPr.milestoneInstanceId, milestoneId));
   const commits = pr ? await ctx.db.select().from(manuscriptCommit).where(eq(manuscriptCommit.submissionPrId, pr.id)) : [];
   const locked = commits.find((c) => c.id === gate1b.commitId);
@@ -74,7 +80,8 @@ export async function submissionView(ctx: DataContext, milestoneId: string): Pro
     status: m.status,
     prId: pr?.id ?? null,
     lockedCommit: locked ? { id: locked.id, ordinal: locked.ordinal } : null,
-    gates: gates.map((g) => ({ gate: g.gate, result: g.result, at: g.createdAt })).reverse(),
+    identity: await thesisIdentity(ctx.db, m.thesisInstanceId, m.milestoneCode),
+    gates: gates.map((g) => ({ gate: g.gate, result: g.result, at: g.createdAt, actor: actorName.get(g.actorUserId) ?? "" })).reverse(),
     checklist: await deliverables(ctx, milestoneId),
     defense: last ? { scheduledStartAt: last.attempt.scheduledStartAt, roomOrLink: last.attempt.roomOrLink } : null,
     threads: { open: threads.filter((t) => t.thread.state === "OPEN").length, resolved: threads.filter((t) => t.thread.state === "RESOLVED").length },

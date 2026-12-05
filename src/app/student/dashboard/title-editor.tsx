@@ -73,7 +73,7 @@ export function TitleEditor({ title, editable, action }: TitleEditorProps) {
             });
           }}
         >
-          <FormField label="Working thesis title" id={`${id}-title`} hint="You can edit the title until Gate 1b.">
+          <FormField label="Working thesis title" id={`${id}-title`} hint="You can edit the title until Gate 1b. It opens again when the defense closes.">
             <input className={control.input} value={value} maxLength={300} required autoFocus onChange={(e) => setValue(e.target.value)} />
           </FormField>
           <div className="flex gap-2">

@@ -34,6 +34,7 @@ export type VerdictMember = {
 };
 
 export const REFRESH_MS = 30_000;
+export const NO_VERDICT = "No verdict yet. The Lead Panel Member or the Panel Chair records it on or after the defense date.";
 
 export const missingLine = (n: number) => (n === 0 ? null : `${n} sheet${n === 1 ? " is" : "s are"} not saved yet.`);
 
@@ -48,6 +49,8 @@ export type VerdictProps = {
   recorded?: VerdictValue | null;
   /** The defense is closed: read only. */
   closed?: boolean;
+  /** C6: the Coordinator reads the verdict and never records it (INV-15). */
+  readOnly?: boolean;
   /** The time of the last change (R7d.4). Null: nothing has changed yet, so no time shows. */
   updatedAt: Date | null;
   /** Load the sheets again (the page: router.refresh()). */
@@ -56,8 +59,8 @@ export type VerdictProps = {
   student?: string;
 };
 
-export function Verdict({ members, canRecord, recordReason, recorded = null, closed = false, updatedAt, onRefresh, onRecord, student }: VerdictProps) {
-  if (!canRecord && !closed && !recordReason?.trim()) throw new Error("Verdict: a blocked record control needs a reason (BR-18).");
+export function Verdict({ members, canRecord, recordReason, recorded = null, closed = false, readOnly = false, updatedAt, onRefresh, onRecord, student }: VerdictProps) {
+  if (!canRecord && !closed && !readOnly && !recordReason?.trim()) throw new Error("Verdict: a blocked record control needs a reason (BR-18).");
   const id = useId();
   const [choice, setChoice] = useState<VerdictValue | "">(recorded ?? "");
   const [open, setOpen] = useState(false);
@@ -65,10 +68,10 @@ export function Verdict({ members, canRecord, recordReason, recorded = null, clo
   const missing = missingLine(members.filter((m) => m.total === null).length);
 
   useEffect(() => {
-    if (closed) return;
+    if (closed || readOnly) return;
     const t = setInterval(onRefresh, REFRESH_MS);
     return () => clearInterval(t);
-  }, [closed, onRefresh]);
+  }, [closed, readOnly, onRefresh]);
 
   const table = (
     <table className="w-full border-collapse text-sm">
@@ -102,14 +105,15 @@ export function Verdict({ members, canRecord, recordReason, recorded = null, clo
     </table>
   );
 
-  if (closed) {
+  if (closed || readOnly) {
     return (
-      <section data-slot="verdict" data-mode="closed" aria-label="Verdict" className="flex flex-col gap-4">
+      <section data-slot="verdict" data-mode={closed ? "closed" : "read-only"} aria-label="Verdict" className="flex flex-col gap-4">
         {table}
-        <p data-slot="verdict-stamp" className="inline-flex w-fit items-center gap-2 rounded-stamp border border-tone-done-line bg-tone-done-bg px-2 py-1 text-sm font-medium text-tone-done-fg">
+        {!closed && missing ? <Flag>{missing}</Flag> : null}
+        {readOnly && !recorded ? <p className="max-w-[72ch] text-sm text-muted-foreground">{NO_VERDICT}</p> : <p data-slot="verdict-stamp" className="inline-flex w-fit items-center gap-2 rounded-stamp border border-tone-done-line bg-tone-done-bg px-2 py-1 text-sm font-medium text-tone-done-fg">
           <Glyph name="done" size={16} />
           Recorded verdict: {recorded ? VERDICT_LABEL[recorded] : "None"}
-        </p>
+        </p>}
       </section>
     );
   }

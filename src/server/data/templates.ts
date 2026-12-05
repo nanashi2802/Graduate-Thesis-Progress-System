@@ -50,6 +50,9 @@ export function rubricProblem(code: MilestoneCodeValue, rubric: readonly RubricI
   if (code === "pre_final") return "Pre-Final uses TDW 10, which has no scores. Remove the rubric.";
   const codes = new Set(rubric.map((r) => r.code.trim()));
   if (codes.size !== rubric.length) return "Each rubric indicator needs its own code.";
+  // The Coordinator types the lines (Rubrics tab), so each is checked here before the database refuses it.
+  if (rubric.some((r) => !r.code.trim() || !r.label.trim())) return "Each rubric line needs a code and a name.";
+  if (rubric.some((r) => !Number.isInteger(r.weightPct) || r.weightPct < 1 || r.weightPct > 100)) return "Each weight must be a whole number from 1 to 100.";
   const total = rubric.reduce((sum, r) => sum + r.weightPct, 0);
   if (total !== 100) return `The rubric weights total ${total}%. They must total 100%.`;
   return null;
@@ -192,7 +195,7 @@ export async function saveTemplateVersion(
       await tx.insert(templateRequiredItem).values(input.items.map((i) => ({ ...i, templateVersionId: version!.id })));
     }
     if (input.rubric.length) {
-      await tx.insert(rubricIndicator).values(input.rubric.map((r) => ({ ...r, templateVersionId: version!.id })));
+      await tx.insert(rubricIndicator).values(input.rubric.map((r) => ({ code: r.code.trim(), label: r.label.trim(), weightPct: r.weightPct, templateVersionId: version!.id })));
     }
     await recordAudit(
       { db: tx, actor: ctx.actor },

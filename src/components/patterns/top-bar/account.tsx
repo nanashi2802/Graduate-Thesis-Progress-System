@@ -65,7 +65,7 @@ export function AccountBody({
             </div>
           ))}
         </dl>
-        <p className="text-sm text-muted-foreground">To change your email address, ask the Coordinator.</p>
+        <p className="text-sm text-muted-foreground">To change your name or email address, ask the Coordinator.</p>
       </section>
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h3 className="text-sm font-semibold">Change password</h3>

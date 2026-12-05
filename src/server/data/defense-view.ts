@@ -10,7 +10,7 @@ import { InputProblem } from "./coordinator";
 import { listAttempts } from "./defense";
 import { expectedEvaluatorsFor, loadMilestoneContext } from "./milestone-facts";
 import { checkTransition } from "./milestones";
-import { appUser, defenseAttempt } from "./schema";
+import { appUser, defenseAttempt, evaluationComment } from "./schema";
 import { requireThesisRead } from "./scope";
 
 export type SheetRow = {
@@ -24,6 +24,8 @@ export type SheetRow = {
   hasScan: boolean;
   sheetMatch: MatchResult;
   verified: boolean;
+  /** The comments of the saved sheet, for the Minutes draft (FR-DEF-09). */
+  comments: { section: string; body: string }[];
   /** Why "Verify" and "Mismatch" are blocked now (BR-18), or null. */
   verifyBlockedReason: string | null;
 };
@@ -67,6 +69,10 @@ export async function defenseDetail(ctx: DataContext, attemptId: string): Promis
     .where(inArray(appUser.id, [...expected, mctx.thesis.studentUserId]));
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
 
+  // After the access checks above. Only the Coordinator reaches this line (BR-11).
+  const entryIds = (view?.entries ?? []).map((e) => e.id);
+  const comments = entryIds.length ? await ctx.db.select().from(evaluationComment).where(inArray(evaluationComment.evaluationEntryId, entryIds)) : [];
+
   const sheets: SheetRow[] = expected.map((memberUserId) => {
     const e = view?.entries.find((x) => x.memberUserId === memberUserId) ?? null;
     const verified = !!e?.verifiedAt;
@@ -79,6 +85,7 @@ export async function defenseDetail(ctx: DataContext, attemptId: string): Promis
       hasScan: !!e?.sheetFileKey,
       sheetMatch: (e?.sheetMatch ?? "pending") as MatchResult,
       verified,
+      comments: comments.filter((c) => c.evaluationEntryId === e?.id).map((c) => ({ section: c.section, body: c.body })),
       verifyBlockedReason: !e
         ? "The member has not saved the sheet yet."
         : verified

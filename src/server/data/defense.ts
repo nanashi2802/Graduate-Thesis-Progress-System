@@ -3,7 +3,7 @@
 // `transitionMilestone`, so the rule table of ERD §7.1 stays in one place. Each action here wraps the
 // attempt row and the status change in one transaction.
 import "server-only";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, max } from "drizzle-orm";
 import {
   actionTakenWarnings,
   checkComment,
@@ -37,6 +37,7 @@ import {
   minutes,
   printedCopyReceipt,
   rubricIndicator,
+  slot,
   submissionPr,
   templateVersion,
   thesisInstance,
@@ -141,6 +142,51 @@ export async function confirmDefenseDate(
   });
   // A2: the email holds no date, room or link (FR-NTF-03).
   await emitSafely(ctx, "A2", { thesisId: mctx.thesis.id, milestone: mctx.code }, { link: appLink("/login"), targetTable: "milestone_instance", targetId: milestoneId });
+}
+
+// ---- The date request (C5) ----
+
+export type MemberAvailability = {
+  userId: string;
+  name: string;
+  /** The first open defense slot that covers the proposed date, or null. */
+  slot: { startsAt: Date; endsAt: Date; mode: "in_person" | "online" } | null;
+};
+
+/**
+ * D-13 (C5, FR-DEF-03, FR-SCH-07, BR-09): the open date request of one milestone. Each evaluator of the defense with an
+ * open defense slot on the proposed date (PHT), or none, and the date the printed copies are due. No meeting link leaves
+ * the server (INV-28). The Coordinator only, checked before any query. Null when no date waits.
+ */
+export async function dateRequest(ctx: DataContext, milestoneId: string) {
+  requireCoordinator(ctx, "reads a date request");
+  const mctx = await loadMilestone(ctx, milestoneId);
+  const attempt = await latestAttempt(ctx.db, milestoneId);
+  if (!attempt || attempt.status !== "proposed" || !attempt.proposedDate) return null;
+  const [v] = await ctx.db.select().from(templateVersion).where(eq(templateVersion.id, mctx.milestone.templateVersionId));
+  const expected = await expectedEvaluatorsFor(ctx.db, mctx, attempt.id);
+  const people = expected.length ? await ctx.db.select({ id: appUser.id, name: appUser.fullName }).from(appUser).where(inArray(appUser.id, expected)) : [];
+  // The Philippines has no summer time: the day of the proposed date is the 24 hours from 00:00 +08:00.
+  const from = new Date(`${attempt.proposedDate}T00:00:00+08:00`);
+  const to = new Date(from.getTime() + 86_400_000);
+  const open = expected.length
+    ? await ctx.db
+        .select({ owner: slot.ownerUserId, startsAt: slot.startsAt, endsAt: slot.endsAt, mode: slot.mode })
+        .from(slot)
+        .where(and(inArray(slot.ownerUserId, expected), eq(slot.slotType, "defense"), eq(slot.status, "available"), lt(slot.startsAt, to), gt(slot.endsAt, from)))
+        .orderBy(asc(slot.startsAt))
+    : [];
+  const members: MemberAvailability[] = expected.map((userId) => {
+    const s = open.find((x) => x.owner === userId);
+    return { userId, name: people.find((p) => p.id === userId)?.name ?? "Unknown member", slot: s ? { startsAt: s.startsAt, endsAt: s.endsAt, mode: s.mode } : null };
+  });
+  return {
+    attemptId: attempt.id,
+    proposedDate: attempt.proposedDate,
+    copiesDueDate: addDays(attempt.proposedDate, -(v?.printedCopiesDueDays ?? 7)),
+    expectedCopies: (mctx.degreeLevel === "doctoral" ? v?.printedCopiesDoctoral : v?.printedCopiesMasters) ?? 0,
+    members,
+  };
 }
 
 // ---- Sheets ----
@@ -273,7 +319,7 @@ export async function confirmSheetUpload(
  * FR-DEF-08: the Coordinator checks the signed scan against the encoded entry. A match verifies the sheet
  * and locks it (INV-14). A mismatch keeps the sheet open: the member corrects it (BR-12).
  */
-export async function verifySheet(ctx: DataContext, entryId: string, result: "matched" | "mismatch", now: Date = new Date()): Promise<void> {
+export async function verifySheet(ctx: DataContext, entryId: string, result: "matched" | "mismatch", now: Date = new Date(), reason?: string): Promise<void> {
   requireCoordinator(ctx, "verifies a sheet");
   const e = await openEntry(ctx, entryId);
   if (!e.sheetFileKey) throw new InputProblem("Upload the signed scan first.");
@@ -283,7 +329,9 @@ export async function verifySheet(ctx: DataContext, entryId: string, result: "ma
       .update(evaluationEntry)
       .set({ sheetMatch: result, verifiedAt: result === "matched" ? now : null })
       .where(eq(evaluationEntry.id, entryId));
-    await recordAudit({ db: tx, actor: ctx.actor }, { action: `sheet.${result}`, targetTable: "evaluation_entry", targetId: entryId });
+    // R7d.15: no column holds the reason of a mismatch. The append-only audit record keeps it (BR-19).
+    const why = result === "mismatch" ? reason?.trim() : undefined;
+    await recordAudit({ db: tx, actor: ctx.actor }, { action: `sheet.${result}`, targetTable: "evaluation_entry", targetId: entryId, ...(why ? { detail: { reason: why } } : {}) });
   });
   if (result !== "matched") return;
   // A6 (BR-11): the results open when the last expected sheet is verified. The email names no verdict (FR-NTF-03).
