@@ -7,7 +7,7 @@ import { cache, Suspense, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/login/actions";
 import { ROLE_LABEL, ShellTopBarFallback, SidebarFallback } from "@/app/_components/shell-fallback";
 import { ShellTopBar } from "@/app/_components/shell-top-bar";
-import { markAllReadAction, markReadAction, savePreferencesAction } from "@/app/_lib/notification-actions";
+import { markAllReadAction, markReadAction, openNotificationAction, savePreferencesAction } from "@/app/_lib/notification-actions";
 import { adviserNavFacts, panelNavFacts, studentNavFacts } from "@/app/_lib/nav-facts";
 import { AppShell } from "@/components/patterns/app-shell";
 import { BrandMark } from "@/components/patterns/brand-mark";
@@ -75,7 +75,7 @@ async function TopBarWithData({ label }: { label: string }) {
       unread={unread}
       preferences={preferences}
       emailProblem={user && failed ? { email: user.email, ...failed } : null}
-      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, savePreferences: savePreferencesAction, signOut }}
+      actions={{ markRead: markReadAction, markAllRead: markAllReadAction, openNotification: openNotificationAction, savePreferences: savePreferencesAction, signOut }}
     />
   );
 }

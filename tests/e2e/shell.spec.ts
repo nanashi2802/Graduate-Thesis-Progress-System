@@ -267,3 +267,42 @@ test.describe("shell, notification sheet", () => {
     }
   });
 });
+
+// Issue #82 (FR-NTF-01): a click on a notification opens the matter and closes the sheet.
+test.describe("shell, open a notification", () => {
+  test.use({ storageState: AUTH_FILE("adviser") });
+
+  test("goes to the page, closes the sheet and marks the row read, also on the page itself", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    // Two fake reminder rows for the Adviser of `pnpm db:seed-dev`. A reminder goes to the home page.
+    const rows = await sql`insert into app.notification (recipient_user_id, event_code, target_table, target_id)
+      select a.id, 'A4', 'thesis_instance', gen_random_uuid() from app.app_user a
+      join neon_auth."user" u on u.id::text = a.auth_user_id cross join generate_series(1, 2)
+      where u.email = 'adviser@example.test' returning id`;
+    try {
+      expect(rows).toHaveLength(2);
+      await page.goto("/adviser/availability");
+      await page.route("**/*", async (route) => {
+        if (route.request().headers()["next-action"]) await new Promise((r) => setTimeout(r, 2000));
+        await route.continue();
+      });
+      const bell = page.getByRole("button", { name: /^Notifications,/ });
+      const sheet = page.getByRole("dialog", { name: "Notifications" });
+      const first = sheet.getByRole("button", { name: /The defense is near/ }).first();
+      await bell.click();
+      await first.click();
+      await expect(sheet.getByRole("button", { name: "Opening…" })).toBeVisible({ timeout: 1500 });
+      await expect(page).toHaveURL(/\/adviser\/dashboard$/);
+      await expect(sheet).toBeHidden();
+      const read = await sql`select count(*)::int as n from app.notification where id = any(${rows.map((r) => r.id)}) and read_at is not null`;
+      expect(read[0]!.n).toBe(1);
+      // Review Focus 3: the target is this page, so only the sheet changes.
+      await bell.click();
+      await first.click();
+      await expect(sheet).toBeHidden();
+      await expect(page).toHaveURL(/\/adviser\/dashboard$/);
+    } finally {
+      await sql`delete from app.notification where id = any(${rows.map((r) => r.id)})`;
+    }
+  });
+});

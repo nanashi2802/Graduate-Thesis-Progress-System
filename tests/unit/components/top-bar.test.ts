@@ -8,14 +8,15 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePa
 const { NotificationsBody, NotificationsSheet, PreferencesBody, UserMenu } = await import("@/components/patterns/top-bar");
 
 const noop = async () => {};
+const nowhere = async () => null;
 const items = [{ id: "n1", event: "Your Adviser endorsed the manuscript.", nextAction: "Wait for the committee.", createdAt: new Date("2027-01-12T01:00:00Z"), read: false }];
 
 describe("top bar (R2.2)", () => {
   it("names the bell with the unread count and hides the badge from screen readers", () => {
-    const html = renderToStaticMarkup(createElement(NotificationsSheet, { items, unread: 12, actions: { markRead: noop, markAllRead: noop } }));
+    const html = renderToStaticMarkup(createElement(NotificationsSheet, { items, unread: 12, actions: { markRead: noop, markAllRead: noop, openNotification: nowhere } }));
     expect(html).toMatch(/aria-label="Notifications, 12 unread"/);
     expect(html).toMatch(/<span aria-hidden="true"[^>]*>9\+<\/span>/);
-    expect(renderToStaticMarkup(createElement(NotificationsSheet, { items: [], unread: 0, actions: { markRead: noop, markAllRead: noop } }))).toMatch(
+    expect(renderToStaticMarkup(createElement(NotificationsSheet, { items: [], unread: 0, actions: { markRead: noop, markAllRead: noop, openNotification: nowhere } }))).toMatch(
       /aria-label="Notifications, none unread"/,
     );
   });
@@ -112,7 +113,7 @@ describe("failed email cue on the user menu (issue #91, issue 8, FR-NTF-07, BR-1
 describe("mark read pending state (issue #95)", () => {
   const body = (read: boolean) =>
     renderToStaticMarkup(
-      createElement(NotificationsBody, { items: [{ ...items[0]!, read }], unread: read ? 0 : 1, actions: { markRead: noop, markAllRead: noop } }),
+      createElement(NotificationsBody, { items: [{ ...items[0]!, read }], unread: read ? 0 : 1, actions: { markRead: noop, markAllRead: noop, openNotification: nowhere } }),
     );
   const button = (html: string, label: string) => (html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => b.includes(`>${label}<`)) ?? "";
 
@@ -126,5 +127,27 @@ describe("mark read pending state (issue #95)", () => {
     const html = body(true);
     expect(html).not.toContain("<button");
     expect(html).not.toContain("Unread.");
+  });
+});
+
+// Issue #82 (FR-NTF-01, UX-011): the event text of a row with a target opens the matter.
+describe("a notification opens its matter (issue #82)", () => {
+  const body = (targetTable: string | null) =>
+    renderToStaticMarkup(
+      createElement(NotificationsBody, { items: [{ ...items[0]!, targetTable }], unread: 1, actions: { markRead: noop, markAllRead: noop, openNotification: nowhere } }),
+    );
+  const opener = (html: string) => (html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => b.includes(items[0]!.event)) ?? "";
+
+  it("makes the event text a button that holds the pending label", () => {
+    const b = opener(body("booking"));
+    expect(b).toMatch(/type="submit"/);
+    expect(b).toContain("Opening…");
+    expect(b).toContain("Unread.");
+    expect(b).toMatch(/whitespace-normal/);
+  });
+
+  it("keeps a row with no target as text", () => {
+    expect(opener(body(null))).toBe("");
+    expect(body(null)).toContain(items[0]!.event);
   });
 });

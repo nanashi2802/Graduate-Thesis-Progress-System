@@ -49,7 +49,7 @@ function TopBar({ role, palette }: { role: NavRole; palette: boolean }) {
     <>
       {palette ? <RoutePalette items={navFor(role, FACTS.milestone3)} /> : null}
       <ThemeToggle compact />
-      <NotificationsSheet items={NOTES} unread={2} actions={{ markRead: wait, markAllRead: wait }} />
+      <NotificationsSheet items={NOTES} unread={2} actions={{ markRead: wait, markAllRead: wait, openNotification: async () => null }} />
       <UserMenu
         userName="Ana Cruz"
         roleLabel={ROLE_LABEL[role]}
