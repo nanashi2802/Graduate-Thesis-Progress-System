@@ -12,7 +12,7 @@ import {
   transitionMilestone,
   TransitionRefused,
 } from "@/server/data/milestones";
-import { currentOutsideStatuses, readOutsideStatuses, setOutsideStatus } from "@/server/data/outside";
+import { currentOutsideStatuses, listOutsideStatuses, readOutsideStatuses, setOutsideStatus } from "@/server/data/outside";
 import * as s from "@/server/data/schema";
 import { makeThesisChain, makeUser } from "../../support/fixtures";
 import { makeTestDb } from "../../support/test-db";
@@ -20,8 +20,10 @@ import { makeTestDb } from "../../support/test-db";
 let db: Db;
 let close: () => Promise<void>;
 
+let queries = 0;
+
 beforeAll(async () => {
-  ({ db, close } = await makeTestDb());
+  ({ db, close } = await makeTestDb(() => queries++));
 });
 afterAll(() => close());
 
@@ -275,6 +277,23 @@ describe("outside statuses (FR-WFL-10, BR-14, INV-27, AD-A-017)", () => {
     expect((await readOutsideStatuses(as(t.student), t.milestone.id)).ipmo).toBe("PASSED");
     await expect(setOutsideStatus(as(t.adviser), t.milestone.id, "ipmo", "FAILED")).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(setOutsideStatus(as(t.student), t.milestone.id, "ipmo", "FAILED")).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  // Issue #97: C4 reads the statuses of every Student's milestones in one query.
+  it("reads many milestones in one query, for the Coordinator only (NFR-01, NFR-04)", async () => {
+    const a = await setup();
+    const b = await setup();
+    await setOutsideStatus(as(a.coordinator), a.milestone.id, "ipmo", "UNDER_CHECK");
+    await setOutsideStatus(as(a.coordinator), a.milestone.id, "ipmo", "PASSED");
+    queries = 0;
+    const found = await listOutsideStatuses(as(a.coordinator), [a.milestone.id, b.milestone.id]);
+    expect(queries).toBe(1);
+    expect(found.get(a.milestone.id)).toEqual(await currentOutsideStatuses(db, a.milestone.id));
+    expect(found.get(a.milestone.id)!.ipmo).toBe("PASSED");
+    expect(found.get(b.milestone.id)!.ipmo).toBe("NOT_SUBMITTED");
+    queries = 0;
+    for (const u of [a.student, a.adviser]) await expect(listOutsideStatuses(as(u), [a.milestone.id])).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(queries).toBe(0);
   });
 
   it("refuses a value that does not belong to the kind (INV-27)", async () => {
