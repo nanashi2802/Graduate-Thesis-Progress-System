@@ -61,7 +61,7 @@ async function TopBarWithData({ label }: { label: string }) {
     listMyNotifications(ctx, { limit: 10 }),
     unreadCount(ctx),
     listMyPreferences(ctx),
-    listEmailProblems(ctx),
+    listEmailProblems(ctx, { ownOnly: true }),
   ]);
   const failed = emailProblems.get(state.actor.userId);
   return (

@@ -85,6 +85,8 @@ export type AdviserDashboard = {
   advisees: AdviseeRow[];
   /** FR-TRK-06, D-27: the Adviser has more active Students than the advisee limit. A flag only (BR-17). */
   adviseeLimitFlag: boolean;
+  /** The Adviser's own bookings. A1 reads the next consultation from them, with no second read (issue #97). */
+  bookings: Awaited<ReturnType<typeof listBookings>>;
 };
 
 const PRE_DEFENSE: MilestoneStatus[] = ["READY", "ADVISER_ENDORSED", "COMMITTEE_APPOINTED", "COMMITTEE_ENDORSED", "DATE_PROPOSED"];
@@ -119,22 +121,43 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
     queue.push({ kind, thesisId: r.thesisId, prId: r.prId, milestoneId: r.milestoneId, studentName: r.studentName, milestone: r.code, requiredItemId, since, daysWaiting: daysSince(since) });
 
   const ids = rows.map((r) => r.milestoneId);
-  const gates = ids.length ? await ctx.db.select().from(gateAction).where(inArray(gateAction.milestoneInstanceId, ids)) : [];
+  const versionIds = [...new Set(rows.map((r) => r.templateVersionId))];
+  // Issue #97: one read for all advisees, and the independent reads run together.
+  const [gates, docs, items, bookings, open] = await Promise.all([
+    ids.length ? ctx.db.select().from(gateAction).where(inArray(gateAction.milestoneInstanceId, ids)) : [],
+    // D-25: an optional copy never shows in a queue (FR-DOC-12).
+    ids.length
+      ? ctx.db
+          .select()
+          .from(documentRecord)
+          .where(and(inArray(documentRecord.milestoneInstanceId, ids), eq(documentRecord.optional, false)))
+      : [],
+    // The template items that the Adviser uploads (TDW 03).
+    versionIds.length
+      ? ctx.db
+          .select({ id: templateRequiredItem.id, versionId: templateRequiredItem.templateVersionId })
+          .from(templateRequiredItem)
+          .where(and(inArray(templateRequiredItem.templateVersionId, versionIds), eq(templateRequiredItem.formCode, "TDW_03"), eq(templateRequiredItem.uploaderRole, "adviser")))
+      : [],
+    listBookings(ctx),
+    ids.length
+      ? ctx.db
+          .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId, startsAt: defenseAttempt.scheduledStartAt })
+          .from(defenseAttempt)
+          .where(and(inArray(defenseAttempt.milestoneInstanceId, ids), inArray(defenseAttempt.status, ["scheduled", "held"])))
+          .orderBy(desc(defenseAttempt.attemptNo))
+      : [],
+  ]);
   const lastGateAt = (id: string, fallback: Date) => gates.filter((g) => g.milestoneInstanceId === id).reduce<Date>((a, g) => (g.createdAt > a ? g.createdAt : a), fallback);
-  // D-25: an optional copy never shows in a queue (FR-DOC-12).
-  const docs = ids.length
-    ? await ctx.db
-        .select()
-        .from(documentRecord)
-        .where(and(inArray(documentRecord.milestoneInstanceId, ids), eq(documentRecord.optional, false)))
-    : [];
+  // A Return starts a new round (AD-A-018): the same rule as `lastReturnGateId`, on the rows already read.
+  const lastReturnOf = (id: string) => Math.max(0, ...gates.filter((g) => g.milestoneInstanceId === id && g.result === "returned").map((g) => g.id));
 
   for (const r of rows) {
     const since = lastGateAt(r.milestoneId, r.openedAt);
     if (r.status === "READY") add("gate_1a", r, since);
     const gate1bOpen = r.status === "COMMITTEE_APPOINTED" || (r.status === "ADVISER_ENDORSED" && r.code === "pre_final");
     if (gate1bOpen && r.readyCommitId) {
-      const sinceReturn = await lastReturnGateId(ctx.db, r.milestoneId);
+      const sinceReturn = lastReturnOf(r.milestoneId);
       const own = gates.some(
         (g) => g.milestoneInstanceId === r.milestoneId && g.gate === "gate_1b" && g.actorUserId === ctx.actor.userId && g.commitId === r.readyCommitId && g.id > sinceReturn,
       );
@@ -142,11 +165,8 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
     }
     if (r.code === "proposal" && r.status === "CERTIFIED" && !r.dataGatheringApprovedAt) add("data_gathering", r, since);
     if (PRE_DEFENSE.includes(r.status)) {
-      // The template item that the Adviser uploads (TDW 03). The record must be a locked scan or later.
-      const [item] = await ctx.db
-        .select({ id: templateRequiredItem.id })
-        .from(templateRequiredItem)
-        .where(and(eq(templateRequiredItem.templateVersionId, r.templateVersionId), eq(templateRequiredItem.formCode, "TDW_03"), eq(templateRequiredItem.uploaderRole, "adviser")));
+      // The record must be a locked scan or later.
+      const item = items.find((i) => i.versionId === r.templateVersionId);
       const done = docs.some((d) => d.milestoneInstanceId === r.milestoneId && d.formCode === "TDW_03" && d.state !== "not_started" && d.state !== "prepared");
       if (item && !done) add("tdw03", r, r.openedAt, item.id);
     }
@@ -154,7 +174,7 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
 
   // Consultation requests on the Adviser's own slots (FR-SCH-02).
   const nameOf = new Map(rows.map((r) => [r.thesisId, r.studentName]));
-  for (const b of await listBookings(ctx)) {
+  for (const b of bookings) {
     if (b.booking.status !== "pending") continue;
     const thesisId = b.booking.thesisInstanceId;
     queue.push({
@@ -174,28 +194,25 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
   const today = pstDate(now);
   const latest = new Map<string, (typeof rows)[number]>();
   for (const r of rows) latest.set(r.thesisId, r);
-  const open = ids.length
-    ? await ctx.db
-        .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId, startsAt: defenseAttempt.scheduledStartAt })
-        .from(defenseAttempt)
-        .where(and(inArray(defenseAttempt.milestoneInstanceId, ids), inArray(defenseAttempt.status, ["scheduled", "held"])))
-        .orderBy(desc(defenseAttempt.attemptNo))
-    : [];
   const attemptOf = (milestoneId: string) => open.find((a) => a.milestoneId === milestoneId)?.id ?? null;
   // R7b D-7: one count read for the open threads of the advisees' current manuscripts (not one read for each advisee).
   const prIds = [...latest.values()].map((r) => r.prId).filter((x): x is string => x !== null);
-  const threadCounts = prIds.length
-    ? await ctx.db
-        .select({ prId: manuscriptCommit.submissionPrId, n: count() })
-        .from(critiqueThread)
-        .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
-        .where(and(inArray(manuscriptCommit.submissionPrId, prIds), eq(critiqueThread.state, "OPEN")))
-        .groupBy(manuscriptCommit.submissionPrId)
-    : [];
+  const [threadCounts, loads] = await Promise.all([
+    prIds.length
+      ? ctx.db
+          .select({ prId: manuscriptCommit.submissionPrId, n: count() })
+          .from(critiqueThread)
+          .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
+          .where(and(inArray(manuscriptCommit.submissionPrId, prIds), eq(critiqueThread.state, "OPEN")))
+          .groupBy(manuscriptCommit.submissionPrId)
+      : [],
+    adviseeLoad(ctx.db, [ctx.actor.userId]),
+  ]);
   const openOf = (prId: string | null) => threadCounts.find((t) => t.prId === prId)?.n ?? 0;
-  const load = (await adviseeLoad(ctx.db, [ctx.actor.userId])).get(ctx.actor.userId);
+  const load = loads.get(ctx.actor.userId);
   return {
     queue,
+    bookings,
     adviseeLimitFlag: load?.overLimit ?? false,
     advisees: [...latest.values()].map((r) => ({
       thesisId: r.thesisId,
@@ -277,7 +294,7 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
     ...seats.map((seat) => ({ thesisId: seat.thesisId, seat, milestoneId: null as string | null })),
     ...subs.map((sub) => ({ thesisId: sub.thesisId, seat: undefined, milestoneId: sub.milestoneId as string | null })),
   ];
-  const out: Assignment[] = [];
+  const picked = [];
   const seen = new Set<string>();
   for (const { thesisId, seat, milestoneId } of roles) {
     const own = ms.filter((m) => m.thesisId === thesisId);
@@ -287,7 +304,11 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
     const m = isSubstitute ? own.find((x) => x.milestoneId === milestoneId) : [...own].reverse().find((x) => applies(x.code));
     if (!m || seen.has(m.milestoneId)) continue;
     seen.add(m.milestoneId);
+    picked.push({ thesisId, seat, isSubstitute, m });
+  }
 
+  // Issue #97: the assignments are read together. Each one keeps its own access check (BR-08).
+  const out: Assignment[] = await Promise.all(picked.map(async ({ thesisId, seat, isSubstitute, m }) => {
     const access = await canReadManuscript(ctx, thesisId);
     const [attempt] = await ctx.db
       .select()
@@ -326,7 +347,7 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
       if (!entry) actionRequired = "Save your evaluation sheet.";
       else if (leadsVerdict && !attempt.verdict) actionRequired = "Record the verdict.";
     }
-    out.push({
+    return {
       thesisId,
       prId: m.prId,
       milestoneId: m.milestoneId,
@@ -339,8 +360,8 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
       access: access.ok ? { open: true } : { open: false, reason: access.reason },
       actionRequired,
       defense: shown?.scheduledStartAt ? { startsAt: shown.scheduledStartAt, roomOrLink: shown.roomOrLink, status: shown.status as "scheduled" | "held" | "closed" } : null,
-    });
-  }
+    };
+  }));
   out.sort((a, b) => a.studentName.localeCompare(b.studentName));
   return { assignments: out };
 }

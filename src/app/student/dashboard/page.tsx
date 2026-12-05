@@ -43,12 +43,16 @@ export default async function Page() {
   else if (next.action === "Open documents") href = "/student/documents";
   else if (next.action === "Open clearance") href = "/student/clearance";
 
-  const threads = await listThreads(ctx, current.milestoneId).catch((e) => {
-    if (e instanceof AccessDeniedError) return [];
-    throw e;
-  });
+  // Issue #97: the comments and the bookings do not depend on each other.
+  const [threads, bookings] = await Promise.all([
+    listThreads(ctx, current.milestoneId).catch((e) => {
+      if (e instanceof AccessDeniedError) return [];
+      throw e;
+    }),
+    listBookings(ctx),
+  ]);
   const now = new Date();
-  const nextBooking = (await listBookings(ctx))
+  const nextBooking = bookings
     .filter((b) => b.booking.status === "confirmed" && b.slot.startsAt > now)
     .sort((a, b) => a.slot.startsAt.getTime() - b.slot.startsAt.getTime())[0];
 

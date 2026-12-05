@@ -17,8 +17,10 @@ let coordinator: Actor;
 let adviserId: string;
 const fakeAuth = vi.fn(async () => ({ authUserId: `auth-${crypto.randomUUID()}` }));
 
+let queries = 0;
+
 beforeEach(async () => {
-  ({ db } = await makeTestDb());
+  ({ db } = await makeTestDb(() => queries++));
   const c = await makeUser(db, "coordinator");
   coordinator = { userId: c.id, role: "coordinator", isActive: true };
   adviserId = (await makeUser(db, "adviser")).id;
@@ -238,6 +240,13 @@ describe("updateThesisTitle (FR-ACC-09, BR-07, D-24)", () => {
     await updateThesisTitle({ db, actor: mine.me }, { title: "Mine", thesisId: other.thesisId });
     expect(await titleOf(mine.thesisId)).toBe("Mine");
     expect(await titleOf(other.thesisId)).toBe("A federated learning framework");
+  });
+
+  // Issue #97: the C2 and C4 list is two reads that run together.
+  it("reads the Student list in two queries (NFR-04)", async () => {
+    queries = 0;
+    await listStudents({ db, actor: coordinator });
+    expect(queries).toBe(2);
   });
 
   it("gives each C2 row its title and its lock state", async () => {

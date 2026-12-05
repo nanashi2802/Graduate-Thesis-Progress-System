@@ -122,30 +122,33 @@ export async function coordinatorOverview(ctx: DataContext, now: Date = new Date
     .orderBy(asc(student.fullName), asc(milestoneInstance.openedAt));
 
   const ids = rows.map((r) => r.milestoneId);
-  const lastGate = ids.length
-    ? await ctx.db
-        .select({ id: gateAction.milestoneInstanceId, at: max(gateAction.createdAt) })
-        .from(gateAction)
-        .where(inArray(gateAction.milestoneInstanceId, ids))
-        .groupBy(gateAction.milestoneInstanceId)
-    : [];
-  const waitingScans = ids.length
-    ? await ctx.db
+  // Issue #97: the three reads do not depend on each other, so they run together.
+  const [lastGate, waitingScans, attempts] = await Promise.all([
+    ids.length
+      ? ctx.db
+          .select({ id: gateAction.milestoneInstanceId, at: max(gateAction.createdAt) })
+          .from(gateAction)
+          .where(inArray(gateAction.milestoneInstanceId, ids))
+          .groupBy(gateAction.milestoneInstanceId)
+      : [],
+    ids.length
+      ? ctx.db
         // `form` is the code when one scan waits; with more, the item names no single form (D-16).
-        .select({ id: documentRecord.milestoneInstanceId, n: count(), form: sql<FormCode>`min(${documentRecord.formCode}::text)` })
-        .from(documentRecord)
+          .select({ id: documentRecord.milestoneInstanceId, n: count(), form: sql<FormCode>`min(${documentRecord.formCode}::text)` })
+          .from(documentRecord)
         // D-25: an optional copy never waits for a review (FR-DOC-12).
-        .where(and(inArray(documentRecord.state, [...WAITING_SCAN_STATES]), eq(documentRecord.optional, false)))
-        .groupBy(documentRecord.milestoneInstanceId)
-    : [];
-  // The newest attempt of each milestone (the rows run newest first, so the first one for a milestone wins).
-  const attempts = ids.length
-    ? await ctx.db
-        .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId })
-        .from(defenseAttempt)
-        .where(inArray(defenseAttempt.milestoneInstanceId, ids))
-        .orderBy(desc(defenseAttempt.attemptNo))
-    : [];
+          .where(and(inArray(documentRecord.state, [...WAITING_SCAN_STATES]), eq(documentRecord.optional, false)))
+          .groupBy(documentRecord.milestoneInstanceId)
+      : [],
+    // The newest attempt of each milestone (the rows run newest first, so the first one for a milestone wins).
+    ids.length
+      ? ctx.db
+          .select({ id: defenseAttempt.id, milestoneId: defenseAttempt.milestoneInstanceId })
+          .from(defenseAttempt)
+          .where(inArray(defenseAttempt.milestoneInstanceId, ids))
+          .orderBy(desc(defenseAttempt.attemptNo))
+      : [],
+  ]);
   const attemptOf = new Map<string, string>();
   for (const a of attempts) if (!attemptOf.has(a.milestoneId)) attemptOf.set(a.milestoneId, a.id);
   const gateAt = new Map(lastGate.map((g) => [g.id, g.at]));

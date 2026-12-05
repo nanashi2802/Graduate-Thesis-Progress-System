@@ -105,30 +105,31 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
   const mctx = await loadMilestoneContext(ctx.db, current.id);
   if (!mctx) return null;
   const code = current.milestoneCode;
-  // Only the two values that S1 shows, not every milestone fact (issue #97).
-  const [version] = await ctx.db.select().from(templateVersion).where(eq(templateVersion.id, current.templateVersionId));
+  // Issue #97: these reads do not depend on each other, so they run together. Only the two milestone facts that S1
+  // shows are read, not every fact.
+  const [[version], gate1bCompletedOn, [adviser], appointed, { checklist, outside }, [scheduled], locked] = await Promise.all([
+    ctx.db.select().from(templateVersion).where(eq(templateVersion.id, current.templateVersionId)),
+    gate1bCompletedDate(ctx.db, mctx),
+    ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, thesis.adviserUserId)),
+    // Appointed committee or Final Panel members (names only).
+    ctx.db
+      .select({ name: appUser.fullName })
+      .from(committeeMember)
+      .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+      .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
+      .where(and(eq(committee.thesisInstanceId, thesis.id), eq(committeeMember.status, "accepted")))
+      .orderBy(asc(appUser.fullName)),
+    loadChecklist(ctx.db, current.id, code, mctx.committeeId),
+    // The defense card shows after the date is confirmed (FR-DEF-03): the latest attempt with a start time.
+    ctx.db
+      .select()
+      .from(defenseAttempt)
+      .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held"])))
+      .orderBy(desc(defenseAttempt.attemptNo))
+      .limit(1),
+    titleLocked(ctx.db, thesis.id),
+  ]);
   const minNoticeDays = version?.minNoticeDays ?? 7;
-  const gate1bCompletedOn = await gate1bCompletedDate(ctx.db, mctx);
-  const [adviser] = await ctx.db.select({ name: appUser.fullName }).from(appUser).where(eq(appUser.id, thesis.adviserUserId));
-
-  // Appointed committee or Final Panel members (names only).
-  const appointed = await ctx.db
-    .select({ name: appUser.fullName })
-    .from(committeeMember)
-    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
-    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
-    .where(and(eq(committee.thesisInstanceId, thesis.id), eq(committeeMember.status, "accepted")))
-    .orderBy(asc(appUser.fullName));
-
-  const { checklist, outside } = await loadChecklist(ctx.db, current.id, code, mctx.committeeId);
-
-  // The defense card shows after the date is confirmed (FR-DEF-03): the latest attempt with a start time.
-  const [scheduled] = await ctx.db
-    .select()
-    .from(defenseAttempt)
-    .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held"])))
-    .orderBy(desc(defenseAttempt.attemptNo))
-    .limit(1);
   const defenseDate = scheduled?.scheduledStartAt ? pstDate(scheduled.scheduledStartAt) : null;
   // The due date follows the template value (BR-09, FR-DEF-04), the same as the Coordinator screen.
   const printedCopiesDue = scheduled?.scheduledStartAt ? printedCopiesDueDate(scheduled.scheduledStartAt, version?.printedCopiesDueDays) : null;
@@ -136,7 +137,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
   return {
     identity: {
       title: thesis.title,
-      titleEditable: !(await titleLocked(ctx.db, thesis.id)),
+      titleEditable: !locked,
       degreeLevel: thesis.degreeLevel,
       adviserName: adviser?.name ?? "",
       committeeNames: appointed.map((a) => a.name),
