@@ -62,9 +62,11 @@ export type ConfirmDialogProps = ConfirmCopy & {
   unlocks?: readonly string[];
   /** Decision R3-e. A: Cancel (default). B: the confirm button. */
   focus?: "cancel" | "confirm";
+  /** Where the focus goes on close when the action removes the opener. Null: back to the opener (default). */
+  returnFocus?: () => HTMLElement | null;
 };
 
-export function ConfirmDialog({ title, body, confirmLabel, open, onOpenChange, onConfirm, unlocks, focus = "cancel" }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, body, confirmLabel, open, onOpenChange, onConfirm, unlocks, focus = "cancel", returnFocus }: ConfirmDialogProps) {
   const formId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -85,6 +87,7 @@ export function ConfirmDialog({ title, body, confirmLabel, open, onOpenChange, o
         />
         <Dialog.Popup
           initialFocus={() => (focus === "cancel" ? cancelRef.current : formRef.current?.querySelector<HTMLElement>('button[type="submit"]') ?? null)}
+          finalFocus={returnFocus ? () => returnFocus() ?? true : undefined}
           aria-describedby={`${formId}-body`}
           className="fixed top-1/2 left-1/2 z-50 flex w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-panel border border-border bg-popover p-6 text-popover-foreground shadow-[var(--shadow-popover)] outline-none transition-[opacity,scale] duration-(--motion-overlay) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
         >

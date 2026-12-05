@@ -143,74 +143,54 @@ test.describe("shell", () => {
   });
 });
 
-// R3.10 (R3-h A, UX-010, BR-18, BR-19): a permanent action asks once more. Escape closes the dialog, focus returns
-// to the opener, and nothing is recorded. A blocked action keeps its reason and never opens the dialog.
-// The dev data (UX-X-06: no re-seed) may have no open Verify; then only the blocked path runs, and the test says so.
+// R3.10 (R3-h A, UX-010, BR-19), on the C4 inbox since R7d.21: Verify asks once more. Escape closes the dialog, focus
+// returns to the opener, and nothing is recorded. The dev data (UX-X-06: no re-seed) may have no waiting scan; then
+// only the empty state is checked, and the test says so.
 test.describe("confirm dialog on C4 Verify", () => {
   test.use({ storageState: AUTH_FILE("coordinator") });
 
-  test("a blocked Verify names its reason; an open Verify opens the dialog, Escape records nothing", async ({ page }, info) => {
+  test("Verify opens the dialog; Escape records nothing", async ({ page }, info) => {
     await page.goto("/coordinator/documents");
-    // The list streams in: wait for it before reading it.
-    const links = page.getByRole("link", { name: /^Review documents/ });
-    await expect(links.first()).toBeVisible();
-    const students = await links.all();
-    const hrefs = await Promise.all(students.map((l) => l.getAttribute("href")));
-    let checkedBlocked = false;
-    for (const href of hrefs) {
-      await page.goto(href!);
-      await expect(page.getByRole("link", { name: "All Students" })).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      const verify = page.getByRole("button", { name: "Verify", exact: true });
-      if ((await verify.count()) === 0) continue;
-      const blocked = verify.and(page.locator('[aria-disabled="true"]'));
-      if (!checkedBlocked && (await blocked.count()) > 0) {
-        const b = blocked.first();
-        const id = await b.getAttribute("aria-describedby");
-        expect(id).toBeTruthy();
-        await expect(page.locator(`[id="${id}"]`)).not.toBeEmpty();
-        await b.click({ force: true });
-        await expect(page.getByRole("dialog")).toHaveCount(0);
-        checkedBlocked = true;
-      }
-      const open = verify.and(page.locator(':not([aria-disabled="true"])'));
-      if ((await open.count()) > 0) {
-        const before = await page.locator("main").innerText();
-        const opener = open.first();
-        await opener.focus();
-        await page.keyboard.press("Enter");
-        const dialog = page.getByRole("dialog", { name: /^Verify .+ for .+\?$/ });
-        await expect(dialog).toBeVisible();
-        await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden();
-        await expect(opener).toBeFocused();
-        await page.reload();
-        expect(await page.locator("main").innerText()).toBe(before);
-        return;
-      }
+    await expect(page.getByRole("tab", { name: /^Scans to check/ })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const list = page.locator("main [data-region='list']");
+    if ((await list.count()) === 0) {
+      await expect(page.getByText("No scans are waiting.")).toBeVisible();
+      info.annotations.push({ type: "gap", description: "No waiting scan in the dev data: the dialog path did not run." });
+      return;
     }
-    expect(checkedBlocked, "the dev data has no Verify on C4").toBe(true);
-    info.annotations.push({ type: "gap", description: "No open Verify in the dev data: the dialog path did not run (R3.10 notes)." });
+    const ids = () => list.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    const before = await ids();
+    const opener = page.getByRole("button", { name: "Verify", exact: true });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: /^Verify .+ for .+\?$/ });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await page.reload();
+    await expect(list.getByRole("link").first()).toBeVisible();
+    expect(await ids()).toEqual(before);
   });
 });
 
 // R7a.11 step 2 (issue #90): the item still navigates when the page is not exactly the item. No sidebar item has a
-// child route today (the unit test covers that case); C4 with `?thesis=` is the live case of the same kind.
+// child route today (the unit test covers that case); C4 with a query is the live case of the same kind. The click
+// also goes back to the first tab (R7d.21).
 test.describe("sidebar item on its route with a query", () => {
   test.use({ storageState: AUTH_FILE("coordinator") });
 
-  test("Documents on one Student's documents goes back to the list", async ({ page }) => {
-    await page.goto("/coordinator/documents");
-    const first = page.getByRole("link", { name: /^Review documents/ }).first();
-    await expect(first).toBeVisible();
-    await page.goto((await first.getAttribute("href"))!);
-    await expect(page).toHaveURL(/\/coordinator\/documents\?thesis=/);
+  test("Documents on the All documents tab goes back to the scans to check", async ({ page }) => {
+    await page.goto("/coordinator/documents?tab=all");
+    await expect(page.getByRole("tab", { name: "All documents" })).toHaveAttribute("aria-selected", "true");
+    await page.waitForLoadState("networkidle");
     const item = page.locator('aside nav[aria-label="Coordinator menu"]:not([aria-busy])').getByRole("link", { name: "Documents" });
     await expect(item).toHaveAttribute("aria-current", "page");
     await item.click();
     await expect(page).toHaveURL(/\/coordinator\/documents$/);
-    await expect(page.getByRole("link", { name: /^Review documents/ }).first()).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Scans to check/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 

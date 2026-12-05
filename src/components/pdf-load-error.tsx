@@ -5,6 +5,7 @@ import { Component, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 export const PDF_LOAD_ERROR = "The manuscript did not load.";
+export const SCAN_LOAD_ERROR = "The scan did not load.";
 
 /**
  * UX-P-05 (approved 26 Nov 2026; live since R5.9 through `PdfPane`): the next step after "Try again" also fails. "Try again" fixes an
@@ -14,10 +15,10 @@ export function pdfNextStep(role: "student" | "adviser" | "panel_member" | "coor
   return role === "student" ? "If it still does not load, upload the file again as a new version." : "If it still does not load, ask the Student to upload it again.";
 }
 
-export function PdfLoadError({ onRetry, nextStep, retried = false }: { onRetry: () => void; /** The role's next step (`pdfNextStep`). */ nextStep?: string; /** A "Try again" already failed. */ retried?: boolean }) {
+export function PdfLoadError({ title = PDF_LOAD_ERROR, onRetry, nextStep, retried = false }: { title?: string; onRetry: () => void; /** The role's next step (`pdfNextStep`). */ nextStep?: string; /** A "Try again" already failed. */ retried?: boolean }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-2 rounded-card border border-border bg-card p-4">
-      <p className="text-sm font-semibold text-foreground">{PDF_LOAD_ERROR}</p>
+      <p className="text-sm font-semibold text-foreground">{title}</p>
       <p className="text-sm text-muted-foreground">The link can expire. Try again to get a new link.</p>
       {nextStep && retried ? <p className="text-sm font-medium text-foreground">{nextStep}</p> : null}
       <Button type="button" variant="outline" size="sm" onClick={onRetry}>
@@ -28,7 +29,7 @@ export function PdfLoadError({ onRetry, nextStep, retried = false }: { onRetry: 
 }
 
 // A backstop for errors that react-pdf or pdf.js throw during render.
-export class PdfErrorBoundary extends Component<{ onRetry: () => void; children: ReactNode; nextStep?: string; retried?: boolean }, { failed: boolean }> {
+export class PdfErrorBoundary extends Component<{ title?: string; onRetry: () => void; children: ReactNode; nextStep?: string; retried?: boolean }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError(): { failed: boolean } {
@@ -36,7 +37,7 @@ export class PdfErrorBoundary extends Component<{ onRetry: () => void; children:
   }
 
   render() {
-    if (this.state.failed) return <PdfLoadError onRetry={this.props.onRetry} nextStep={this.props.nextStep} retried={this.props.retried} />;
+    if (this.state.failed) return <PdfLoadError title={this.props.title} onRetry={this.props.onRetry} nextStep={this.props.nextStep} retried={this.props.retried} />;
     return this.props.children;
   }
 }

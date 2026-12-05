@@ -107,10 +107,11 @@ describe("Clearance checklist (FR-CLR-01 to 04)", () => {
     const res = await reviewDocument(as(w.coordinator), { documentId: cert!.id, to: "returned", reason: "The scan cuts off page 2." });
     expect(res.ok).toBe(true);
     const rows = Object.fromEntries((await readClearance(as(w.student), w.m3.id, true)).map((r) => [r.kind, r]));
-    expect(rows.conference_cert!.evidence).toEqual({ formCode: "CONFERENCE_CERT", state: "returned", returnReason: "The scan cuts off page 2." });
+    // D-18 (C7): the document id, so the screen can open the scan and Return it.
+    expect(rows.conference_cert!.evidence).toEqual({ documentId: expect.any(String), formCode: "CONFERENCE_CERT", state: "returned", returnReason: "The scan cuts off page 2." });
     // No record yet: not started, no reason.
-    expect(rows.journal_pub!.evidence).toEqual({ formCode: "JOURNAL_PUB", state: "not_started", returnReason: null });
-    expect(rows.final_copy!.evidence).toEqual({ formCode: "FINAL_COPY", state: "not_started", returnReason: null });
+    expect(rows.journal_pub!.evidence).toEqual({ documentId: null, formCode: "JOURNAL_PUB", state: "not_started", returnReason: null });
+    expect(rows.final_copy!.evidence).toEqual({ documentId: null, formCode: "FINAL_COPY", state: "not_started", returnReason: null });
     // Items from their own records have no evidence document.
     for (const k of ["ipmo", "rpo", "gate_2", "copyright"]) expect(rows[k]!.evidence).toBeNull();
     // A stranger still gets no rows.

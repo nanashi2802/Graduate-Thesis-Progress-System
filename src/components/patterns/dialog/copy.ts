@@ -14,7 +14,11 @@ export type ConfirmKind =
   | { kind: "gate2"; student?: string }
   | { kind: "verdict"; student?: string }
   | { kind: "scanMatches"; form: string; student: string }
-  | { kind: "closeStage"; student: string };
+  | { kind: "closeStage"; student: string }
+  | { kind: "issueMinutes"; student: string }
+  | { kind: "certify"; student: string }
+  | { kind: "clearanceItem"; item: string; student: string }
+  | { kind: "recordCleared"; student: string };
 
 export type ConfirmCopy = { title: string; body: string; confirmLabel: string };
 
@@ -69,6 +73,15 @@ export function confirmCopy(k: ConfirmKind): ConfirmCopy {
       return { title: `Mark the ${formLabel(k.form)} scan of ${k.student} as a match?`, body: "This verifies the sheet against the saved scores.", confirmLabel: "Scan matches" };
     case "closeStage":
       return { title: `Close the stage for ${k.student}?`, body: "This records the result and opens the next step.", confirmLabel: "Close the stage" };
+    // R7d: the permanent actions that R3.10 left to this round (BR-19).
+    case "issueMinutes":
+      return { title: `Issue the Minutes for ${k.student}?`, body: "The Minutes cannot change after this.", confirmLabel: "Issue the Minutes" };
+    case "certify":
+      return { title: `Record the Certification for ${k.student}?`, body: "This certifies the Proposal, and you cannot undo it.", confirmLabel: "Record the Certification" };
+    case "clearanceItem":
+      return { title: `Verify "${k.item}" for ${k.student}?`, body: "A verified item cannot change.", confirmLabel: "Verify" };
+    case "recordCleared":
+      return { title: `Record ${k.student} as Cleared?`, body: "This closes the thesis, and you cannot undo it.", confirmLabel: "Record cleared" };
   }
 }
 

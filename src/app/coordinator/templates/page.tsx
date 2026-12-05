@@ -1,77 +1,53 @@
-// `/coordinator/templates` (C8): templates, parameters and target dates (FR-TPL-01 to FR-TPL-05).
-import { EmptyState } from "@/components/empty-state";
+// `/coordinator/templates` (C8) (R7d.18): templates, parameters and target dates (FR-TPL-01 to FR-TPL-05). The R7d
+// loader, live since R7d.21 (gate 2 approved 5 Dec 2026).
+// `listTemplates`, `listStudents` and the 2 actions are the old page's. A refused role makes no data call (issue #58).
+import { formLabel } from "@/components/patterns/status/labels";
 import { listStudents } from "@/server/data/students";
 import { listTemplates } from "@/server/data/templates";
+import type { UserRole } from "@/server/data/schema";
 import { pageContext } from "../_lib/action";
-import { PageHeader, Section, td, th } from "../_lib/page-header";
-import { TargetDateForm, TemplateForm } from "./template-forms";
+import { saveTemplateAction, setTargetDateAction } from "./actions";
+import type { TemplateRow } from "./rows";
+import { TemplatesView } from "./view";
 
-const UPLOADER: Record<string, string> = {
-  student: "Student",
-  adviser: "Adviser",
-  panel_member: "Panel Member",
-  coordinator: "Coordinator",
-};
-const MILESTONE: Record<string, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };
+const UPLOADER: Record<UserRole, string> = { student: "the Student", adviser: "the Adviser", panel_member: "a Panel Member", coordinator: "the Coordinator" };
+const DONE = new Set(["CERTIFIED", "CLOSED", "CLEARED"]);
 
 export default async function Page() {
   const ctx = await pageContext();
-  if (!ctx) return null; // The portal layout shows Access Denied.
+  if (!ctx) return null;
   const [templates, students] = await Promise.all([listTemplates(ctx), listStudents(ctx)]);
-  const open = students.flatMap((s) =>
-    s.milestones
-      .filter((m) => !["CERTIFIED", "CLOSED", "CLEARED"].includes(m.status))
-      .map((m) => ({ ...m, studentName: s.studentName })),
-  );
-  return (
-    <div className="mx-auto flex flex-col gap-12">
-      <PageHeader
-        title="Templates"
-        detail="A change makes a new template version. Running milestones keep the version they started with."
-      />
-      {templates.map((t) => (
-        <Section key={t.code} title={`${t.name} · version ${t.version.versionNo}`}>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <caption className="pb-2 text-left text-sm text-muted-foreground">Required forms and deliverables</caption>
-              <thead>
-                <tr>
-                  <th className={th}>Form</th>
-                  <th className={th}>Paper signers</th>
-                  <th className={th}>Uploaded by</th>
-                  <th className={th}>Needed for the date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {t.items.map((i) => (
-                  <tr key={i.id}>
-                    <td className={td}>
-                      {i.formCode.replace("_", " ")} · {i.label}
-                    </td>
-                    <td className={td}>{i.paperSigners ?? "None"}</td>
-                    <td className={td}>{UPLOADER[i.uploaderRole]}</td>
-                    <td className={td}>{i.neededForDateConfirmation ? "Yes" : "No"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <TemplateForm code={t.code} version={t.version} rubric={t.rubric} />
-        </Section>
-      ))}
-      <Section title="Target dates">
-        {open.length === 0 ? (
-          <EmptyState title="No open milestones." detail="Target dates appear here after you make a Student account." />
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {open.map((m) => (
-              <li key={m.id}>
-                <TargetDateForm milestoneId={m.id} targetDate={m.targetDate} label={`${m.studentName} · ${MILESTONE[m.code]}`} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-    </div>
-  );
+  const rows: TemplateRow[] = templates.map((t) => {
+    const targets = students.flatMap((s) =>
+      s.milestones.filter((m) => m.code === t.code && !DONE.has(m.status)).map((m) => ({ milestoneId: m.id, student: s.studentName, date: m.targetDate })),
+    );
+    const v = t.version;
+    return {
+      code: t.code,
+      name: t.name,
+      versionNo: v.versionNo,
+      open: targets.length,
+      values: {
+        minNoticeDays: v.minNoticeDays,
+        printedCopiesDueDays: v.printedCopiesDueDays,
+        panelSizeMasters: v.panelSizeMasters,
+        panelSizeDoctoral: v.panelSizeDoctoral,
+        printedCopiesMasters: v.printedCopiesMasters,
+        printedCopiesDoctoral: v.printedCopiesDoctoral,
+        reviewerWaitDays: v.reviewerWaitDays,
+        adviseeLimit: v.adviseeLimit,
+      },
+      items: t.items.map((i) => ({
+        id: i.id,
+        form: formLabel(i.formCode),
+        label: i.label,
+        signers: i.paperSigners,
+        uploader: UPLOADER[i.uploaderRole],
+        forDate: i.neededForDateConfirmation,
+      })),
+      rubric: t.rubric.map((r) => ({ code: r.code, label: r.label, weightPct: r.weightPct })),
+      targets,
+    };
+  });
+  return <TemplatesView templates={rows} onSave={saveTemplateAction} onTarget={setTargetDateAction} />;
 }

@@ -30,6 +30,14 @@ describe("inbox (R3.3)", () => {
     expect(html).toContain("Final");
   });
 
+  it("shows a long row title in full: it wraps, never cut (R7d.20: clearance items at 768 px)", () => {
+    const long = "Journal publication copy or acceptance letter";
+    const html = renderToStaticMarkup(createElement(InboxList, { label: "Evidence", items: [{ ...ITEMS[0]!, student: long }], empty: "none" }));
+    const title = html.match(new RegExp('<span class="([^"]*)">' + long + "</span>"))?.[1] ?? "";
+    expect(title).toContain("break-words");
+    expect(title).not.toContain("truncate");
+  });
+
   it("shows the first-day text when no scan waits", () => {
     const html = renderToStaticMarkup(
       createElement(InboxList, { label: "Scans to check", items: [], empty: "No scans are waiting. New scans appear here when a Student uploads one." }),
@@ -87,5 +95,21 @@ describe("inbox actions (R7d.12)", () => {
     expect(buttons(out)).toHaveLength(2);
     expect(buttons(out)[0]).toContain('aria-disabled="true"');
     expect(out).toContain("The printed copies are not received.");
+  });
+});
+
+// R7d.13 (C4 screenshots): "Official receipt · Locked as submitted" is wider than the list. It must wrap, never spill.
+describe("inbox stamps wrap (R7d.13)", () => {
+  const stamp = (html: string) => html.match(/<span data-slot="document-stamp"[^>]*class="([^"]*)"/)![1]!.split(" ");
+  const item = { ...ITEMS[0]!, form: "Signed final manuscript", state: "locked_as_submitted" as const };
+  const record = { form: item.form, state: item.state, name: "n", student: "s", milestone: "Final", steps: [], details: { uploadedAt: new Date(0), by: "b", sha256: "a" } };
+
+  it.each([
+    ["the list", () => renderToStaticMarkup(createElement(InboxList, { label: "Scans", items: [item], empty: "none" }))],
+    ["the record", () => renderToStaticMarkup(createElement(InboxRecord, record))],
+  ])("in %s", (_name, render) => {
+    const classes = stamp(render());
+    expect(classes).toEqual(expect.arrayContaining(["max-w-full", "flex-wrap", "whitespace-normal"]));
+    expect(classes).not.toContain("whitespace-nowrap");
   });
 });

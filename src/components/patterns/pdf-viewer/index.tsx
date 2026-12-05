@@ -16,7 +16,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { Glyph } from "@/components/patterns/glyphs";
-import { PdfLoadError } from "@/components/pdf-load-error";
+import { PdfLoadError, SCAN_LOAD_ERROR } from "@/components/pdf-load-error";
+import { nextZoom, ScanBar } from "./scan-bar";
+
+export { nextZoom, ZOOM_STEPS } from "./scan-bar";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
@@ -74,38 +77,6 @@ const GAP = 16;
 /** A4 height over width, until the first page gives its own ratio. */
 const START_RATIO = 1.414;
 
-/** The zoom steps of the scan bar, in percent of the fit width (R7d.12, design/screens/C4.md). */
-export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
-export function nextZoom(zoom: number, dir: 1 | -1): number {
-  const next = dir === 1 ? ZOOM_STEPS.find((z) => z > zoom) : [...ZOOM_STEPS].reverse().find((z) => z < zoom);
-  return next ?? zoom;
-}
-
-const ZOOM_BUTTON =
-  "flex size-11 items-center justify-center rounded-control border border-border bg-card text-base text-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50 lg:size-8";
-
-/** The bar of a scan: only the file name and zoom. An end button stays focusable, with `aria-disabled`. */
-function ScanBar({ fileName, zoom, onZoom }: { fileName: string; zoom: number; onZoom: (dir: 1 | -1) => void }) {
-  return (
-    <div data-slot="scan-bar" className="flex items-center justify-between gap-3">
-      <span title={fileName} className="min-w-0 truncate font-mono text-[0.8rem] text-text-secondary">
-        {fileName}
-      </span>
-      <div className="flex shrink-0 items-center gap-2">
-        <button type="button" aria-label="Zoom out" aria-disabled={zoom === ZOOM_STEPS[0] || undefined} onClick={() => onZoom(-1)} className={ZOOM_BUTTON}>
-          −
-        </button>
-        <span aria-live="polite" className="w-12 text-center font-mono text-[0.8rem] tabular-nums text-foreground">
-          {zoom}%
-        </span>
-        <button type="button" aria-label="Zoom in" aria-disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1] || undefined} onClick={() => onZoom(1)} className={ZOOM_BUTTON}>
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export type PdfViewerProps = {
   /** A scan (R7d.12): show the bar with this file name and zoom. Leave it out for a manuscript. */
   fileName?: string;
@@ -121,7 +92,7 @@ export type PdfViewerProps = {
 };
 
 export default function PdfViewer({ url, page: target, onRetry, locked, nextStep, retried = false, fileName }: PdfViewerProps) {
-  const error = <PdfLoadError onRetry={onRetry} nextStep={nextStep} retried={retried} />;
+  const error = <PdfLoadError title={fileName ? SCAN_LOAD_ERROR : undefined} onRetry={onRetry} nextStep={nextStep} retried={retried} />;
   const [pages, setPages] = useState(0);
   const [page, setPage] = useState(target ? clamp(target, 0) : 1);
   const [fitWidth, setWidth] = useState(START_WIDTH);

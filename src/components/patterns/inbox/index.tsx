@@ -39,16 +39,23 @@ export type InboxItem = {
   id: string;
   href: string;
   student: string;
-  ageDays: number;
-  late: boolean;
-  form: string;
-  state: DocumentState;
+  /** Absent when no time is known for the record (C6 sheets). */
+  ageDays?: number;
+  late?: boolean;
+  /** The document stamp. A date request has none (C5). */
+  form?: string;
+  state?: DocumentState;
+  /** One line in place of the stamp, for example the proposed date. */
+  detail?: string;
   milestone: string;
 };
 
+// A long stamp ("Official receipt · Locked as submitted") wraps inside the list and the record: it never spills.
+const STAMP_WRAP = "max-w-full flex-wrap whitespace-normal";
+
 export function InboxList({ label, items, selectedId, empty }: { label: string; items: readonly InboxItem[]; selectedId?: string; empty: ReactNode }) {
   if (items.length === 0) return <div className="p-4 text-sm text-muted-foreground">{empty}</div>;
-  const sorted = [...items].sort((a, b) => b.ageDays - a.ageDays);
+  const sorted = [...items].sort((a, b) => (b.ageDays ?? 0) - (a.ageDays ?? 0));
   return (
     <ul aria-label={label} className="flex flex-col">
       {sorted.map((i) => {
@@ -63,13 +70,18 @@ export function InboxList({ label, items, selectedId, empty }: { label: string; 
                 on && "bg-accent shadow-[inset_3px_0_0_var(--primary)] hover:bg-accent",
               )}
             >
-              <span className="truncate text-sm font-medium text-foreground">{i.student}</span>
-              <span className={cn("inline-flex items-center gap-0.5 self-center font-mono text-[0.8rem] font-medium", i.late ? "text-tone-pending-fg" : "text-text-secondary")}>
-                {i.late ? <Glyph name="pending" size={16} /> : null}
-                {i.ageDays}d<span className="sr-only">{i.late ? " waiting, late" : " waiting"}</span>
-              </span>
+              <span className="min-w-0 break-words text-sm font-medium text-foreground">{i.student}</span>
+              {i.ageDays === undefined ? (
+                <span />
+              ) : (
+                <span className={cn("inline-flex items-center gap-0.5 self-center font-mono text-[0.8rem] font-medium", i.late ? "text-tone-pending-fg" : "text-text-secondary")}>
+                  {i.late ? <Glyph name="pending" size={16} /> : null}
+                  {i.ageDays}d<span className="sr-only">{i.late ? " waiting, late" : " waiting"}</span>
+                </span>
+              )}
               <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-muted-foreground">
-                <DocumentStamp form={i.form} state={i.state} className="text-[0.8rem]" />
+                {i.form && i.state ? <DocumentStamp form={i.form} state={i.state} className={cn(STAMP_WRAP, "gap-x-1 gap-y-0.5 text-[0.8rem]")} /> : null}
+                {i.detail ? <span className="text-foreground">{i.detail}</span> : null}
                 <span className="truncate">{i.milestone}</span>
               </span>
             </Link>
@@ -116,6 +128,7 @@ export function InboxActions({
   onPrimary,
   blocked,
   onReturn,
+  returnBlocked,
   returnRef,
 }: {
   primaryLabel: string;
@@ -123,6 +136,8 @@ export function InboxActions({
   /** Why the first action is not possible now (SITEMAP §9 words). */
   blocked?: string;
   onReturn: () => void;
+  /** Why a Return is not possible now, for example a verified document (BR-19). */
+  returnBlocked?: string;
   /** The composer gives the focus back to Return on "Cancel". */
   returnRef?: Ref<HTMLButtonElement>;
 }) {
@@ -137,10 +152,17 @@ export function InboxActions({
           {primaryLabel}
         </Button>
       )}
-      <Button ref={returnRef} type="button" variant="return" className="w-full" onClick={onReturn}>
-        <Glyph name="return" size={16} />
-        Return
-      </Button>
+      {returnBlocked ? (
+        <BlockedAction variant="return" reason={returnBlocked} wrapperClassName="w-full" className="w-full">
+          <Glyph name="return" size={16} />
+          Return
+        </BlockedAction>
+      ) : (
+        <Button ref={returnRef} type="button" variant="return" className="w-full" onClick={onReturn}>
+          <Glyph name="return" size={16} />
+          Return
+        </Button>
+      )}
     </>
   );
 }
@@ -156,34 +178,40 @@ export function InboxRecord({
   student,
   milestone,
   steps,
+  facts,
   actions,
   result,
   details,
 }: {
-  form: string;
-  state: DocumentState;
+  form?: string;
+  state?: DocumentState;
   name: string;
   student: string;
   milestone: string;
-  steps: readonly StateStep[];
+  steps?: readonly StateStep[];
+  /** What the Coordinator reads or fills before the actions: the saved scores, the room field. */
+  facts?: ReactNode;
   /** Verify (maroon) and Return, full width; or the Return composer while the Coordinator writes a reason. */
   actions?: ReactNode;
   /** The on-screen result after Verify or Return (UX-D-04). */
   result?: ReactNode;
-  details: FileDetails;
+  /** Absent when the record is not a stored file. */
+  details?: FileDetails;
 }) {
   return (
     <div className="flex flex-col gap-5 p-4">
       <div className="flex flex-col gap-1.5">
-        <DocumentStamp form={form} state={state} />
+        {form && state ? <DocumentStamp form={form} state={state} className={STAMP_WRAP} /> : null}
         <h3 className="text-[0.9375rem] leading-6 font-semibold text-foreground">{name}</h3>
         <p className="text-sm text-muted-foreground">
           {student} · {milestone}
         </p>
       </div>
-      <StateBar steps={steps} />
+      {steps ? <StateBar steps={steps} /> : null}
+      {facts}
       {result ? <div>{result}</div> : null}
       {actions ? <div className="flex flex-col gap-2">{actions}</div> : null}
+      {details ? (
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-border pt-4 text-[0.8rem]">
         <dt className="text-muted-foreground">Uploaded</dt>
         <dd>
@@ -196,6 +224,7 @@ export function InboxRecord({
         <dt className="text-muted-foreground">SHA-256</dt>
         <dd className="font-mono break-all text-muted-foreground">{details.sha256}</dd>
       </dl>
+      ) : null}
     </div>
   );
 }

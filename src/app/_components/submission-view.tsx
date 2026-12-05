@@ -1,18 +1,21 @@
-// The shared submission view (SV): one read-only record of one milestone, on four routes (FR-SUB-01 to FR-SUB-05).
-// It holds no gate or edit action. It links to the user's own workspace (FR-SUB-04). The manuscript opens there (AD-B-025).
-import Link from "next/link";
+// The shared submission view (SV) on its 4 routes (R7d.19, FR-SUB-01 to FR-SUB-05). The R7d loader, live since
+// R7d.21 (gate 2 approved 5 Dec 2026). `submissionView` checks the access (BR-08, NFR-01) and gives the
+// identity line and the gate actors (D-14). The manuscript is the locked commit on the existing signed link (FR-SUB-03).
+// It supersedes AD-B-025 for this screen: design/screens/SV.md asks for the viewer.
 import { AccessDenied } from "@/app/_components/access-denied";
-import { pst } from "@/app/_lib/format";
-import { EmptyState } from "@/components/empty-state";
-import { MilestoneStatusPill } from "@/components/status";
+import { PdfPane } from "@/app/_components/pdf-pane";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { milestoneStatusView } from "@/components/status";
 import { getSessionState } from "@/server/auth/session";
 import { AccessDeniedError, type DataContext } from "@/server/data/access";
 import { InputProblem } from "@/server/data/coordinator";
 import { getDb } from "@/server/data/db";
 import { submissionView } from "@/server/data/submission-view";
+import { SubmissionClosed, SubmissionRecord, type SubmissionRecordProps } from "./submission/view";
 
 const NAME = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" } as const;
 const OWN_PR = { student: "/student/pr", adviser: "/adviser/pr", panel_member: "/panel/pr" } as const;
+const DESIGNATION: Record<string, string> = { lead_panel_member: "Lead Panel Member", panel_chair: "Panel Chair" };
 
 export async function SubmissionViewScreen({ milestoneId }: { milestoneId: string }) {
   const state = await getSessionState();
@@ -26,51 +29,43 @@ export async function SubmissionViewScreen({ milestoneId }: { milestoneId: strin
   } catch (e) {
     if (e instanceof AccessDeniedError)
       return <AccessDenied reason={role === "panel_member" ? "You cannot open this record. Panel Members need the verified appointment form and their own verified NDA." : "You cannot open this record. It belongs to another thesis."} />;
-    if (e instanceof InputProblem) return <div className="mx-auto max-w-[960px]"><EmptyState title="This record was not found." detail="Go back to your dashboard and open it from there." /></div>;
+    if (e instanceof InputProblem)
+      return (
+        <div className="mx-auto max-w-[960px]">
+          <EmptyState title="This record was not found." body="Go back to your dashboard and open it from there." />
+        </div>
+      );
     throw e;
   }
-  if (!v.open)
-    return <div className="mx-auto max-w-[960px]"><EmptyState title={`The ${NAME[v.milestone]} record is not open yet.`} detail={v.reason} /></div>;
+  if (!v.open) return <SubmissionClosed milestone={NAME[v.milestone]} reason={v.reason} />;
 
-  const own = role === "coordinator" ? null : v.prId ? `${OWN_PR[role]}/${v.prId}${v.lockedCommit ? `?commit=${v.lockedCommit.ordinal}` : ""}` : null;
+  const documents: SubmissionRecordProps["documents"] = v.checklist.flatMap((d) =>
+    d.records.length === 0
+      ? [{ id: d.requiredItemId, form: d.formCode, label: d.label, state: "not_started" as const }]
+      : d.records.map((r, i) => ({ id: `${d.requiredItemId}:${i}`, form: d.formCode, label: d.label, state: r.state })),
+  );
+  const commit = v.lockedCommit;
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">{NAME[v.milestone]}: submission record</h1>
-        <MilestoneStatusPill status={v.status} />
-      </header>
-      {role === "coordinator" && <a className="text-sm underline" href={`/coordinator/dossier/${v.thesisId}`} download>Export the Student dossier (JSON, with index)</a>}
-
-      <section aria-labelledby="sv-ms" className="flex flex-col gap-1">
-        <h2 id="sv-ms" className="text-base font-semibold">Locked manuscript</h2>
-        {v.lockedCommit ? <p className="text-sm">Commit v{v.lockedCommit.ordinal} is the commit that Gate 1b locked.</p> : <p className="text-sm text-muted-foreground">No locked commit is on record.</p>}
-        {own ? <Link className="text-sm underline" href={own}>Open it in your workspace</Link> : <p className="text-sm text-muted-foreground">The Coordinator reads the manuscript in the student record.</p>}
-      </section>
-
-      <section aria-labelledby="sv-gates" className="flex flex-col gap-1">
-        <h2 id="sv-gates" className="text-base font-semibold">Gate record</h2>
-        <ul className="text-sm">{v.gates.map((g, i) => <li key={i}>{g.gate}: {g.result}, {pst(g.at)}</li>)}</ul>
-      </section>
-
-      <section aria-labelledby="sv-docs" className="flex flex-col gap-1">
-        <h2 id="sv-docs" className="text-base font-semibold">Document checklist</h2>
-        <ul className="text-sm">{v.checklist.map((d) => <li key={d.requiredItemId}>{d.formCode} {d.label}: {d.records.length ? [...new Set(d.records.map((r) => r.state))].join(", ") : "not started"}</li>)}</ul>
-      </section>
-
-      <section aria-labelledby="sv-def" className="flex flex-col gap-1">
-        <h2 id="sv-def" className="text-base font-semibold">Defense</h2>
-        {v.defense?.scheduledStartAt ? <p className="text-sm">{pst(v.defense.scheduledStartAt)}, {v.defense.roomOrLink ?? "room or link not set"}</p> : <p className="text-sm text-muted-foreground">No defense date is confirmed yet.</p>}
-      </section>
-
-      <section aria-labelledby="sv-th" className="flex flex-col gap-1">
-        <h2 id="sv-th" className="text-base font-semibold">Comments</h2>
-        <p className="text-sm">{v.threads.open} open and {v.threads.resolved} resolved threads. {v.documentComments} document comments.</p>
-      </section>
-
-      <section aria-labelledby="sv-min" className="flex flex-col gap-1">
-        <h2 id="sv-min" className="text-base font-semibold">Minutes</h2>
-        {v.minutes ? <p className="whitespace-pre-wrap text-sm">{v.minutes.body}</p> : <p className="text-sm text-muted-foreground">The Minutes show after the stage closes.</p>}
-      </section>
-    </div>
+    <SubmissionRecord
+      role={role}
+      milestone={NAME[v.milestone]}
+      status={milestoneStatusView(v.status, v.milestone)}
+      identity={{
+        title: v.identity.title,
+        student: v.identity.studentName,
+        degreeLevel: v.identity.degreeLevel,
+        committee: v.identity.committee.map((m) => (DESIGNATION[m.designation] ? `${m.name} (${DESIGNATION[m.designation]})` : m.name)),
+      }}
+      thesisId={v.thesisId}
+      lockedOrdinal={commit?.ordinal ?? null}
+      manuscript={commit ? <PdfPane commitId={commit.id} role={role} /> : undefined}
+      workspaceHref={role === "coordinator" || !v.prId ? null : `${OWN_PR[role]}/${v.prId}${commit ? `?commit=${commit.ordinal}` : ""}`}
+      gates={v.gates}
+      documents={documents}
+      defense={v.defense ? { when: v.defense.scheduledStartAt, room: v.defense.roomOrLink } : null}
+      threads={v.threads}
+      documentComments={v.documentComments}
+      minutes={v.minutes ? { body: v.minutes.body, issuedAt: v.minutes.issuedAt } : null}
+    />
   );
 }

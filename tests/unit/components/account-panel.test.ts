@@ -39,7 +39,7 @@ describe("AccountBody", () => {
   });
 
   it("says how to change the email address and what to do without a password", () => {
-    expect(html).toContain("To change your email address, ask the Coordinator.");
+    expect(html).toContain("To change your name or email address, ask the Coordinator.");
     expect(html).toContain("If you do not know your password, sign out and use Forgot password.");
   });
 

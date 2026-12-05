@@ -3,6 +3,7 @@
 // The browser sends the bytes straight to storage (NFR-12). The server never gets them.
 // Context C (Defense Day, FR-REV-12) comes with P3-E02.
 import "server-only";
+import type { MilestoneCode } from "@/server/domain/milestone";
 import { and, asc, desc, eq, inArray, max, ne } from "drizzle-orm";
 import { uploadProblem } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
@@ -444,6 +445,29 @@ export async function threadPostBlock(ctx: DataContext, milestoneId: string): Pr
   return (await openContext(ctx, m)) ? null : "You cannot post a thread on this manuscript now.";
 }
 
+/**
+ * The identity line of a record screen: the title, the Student, the degree level and the committee of one milestone
+ * (R5.9, R7b D-4b, R7d D-14, UX-030): the Evaluation Committee at Milestones 1 and 2, the Final Panel at Milestone 3
+ * (FR-CMT-01), with no declined member. Call only after an access check.
+ */
+export async function thesisIdentity(db: DataContext["db"], thesisId: string, milestone: MilestoneCode) {
+  const [row] = await db
+    .select({ title: thesisInstance.title, studentName: appUser.fullName, degreeLevel: thesisInstance.degreeLevel })
+    .from(thesisInstance)
+    .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
+    .where(eq(thesisInstance.id, thesisId));
+  if (!row) throw new InputProblem("The thesis of this manuscript was not found.");
+  const kind = committeeKindFor(milestone) ?? "evaluation_committee";
+  const committeeRows = await db
+    .select({ name: appUser.fullName, designation: committeeMember.designation })
+    .from(committeeMember)
+    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
+    .where(and(eq(committee.thesisInstanceId, thesisId), eq(committee.kind, kind), ne(committeeMember.status, "declined")))
+    .orderBy(asc(appUser.fullName));
+  return { title: row.title, studentName: row.studentName, degreeLevel: row.degreeLevel, committee: committeeRows };
+}
+
 // Everything the PR workspace screen shows: the milestone, the commits, the Ready mark, the lock and the threads.
 // R5.9 (UX-P-05, UX-030): also the thesis title and the Student name, so the screen and the gate dialogs name the
 // thesis before a gate action. Read only. It runs after `submissionFor` and `listThreads`, which check access first.
@@ -452,26 +476,11 @@ export async function workspaceFor(ctx: DataContext, prId: string) {
   const milestone = await loadMilestone(ctx, milestoneId);
   const view = await submissionFor(ctx, milestoneId);
   const threads = await listThreads(ctx, milestoneId);
-  const [row] = await ctx.db
-    .select({ title: thesisInstance.title, studentName: appUser.fullName, degreeLevel: thesisInstance.degreeLevel })
-    .from(thesisInstance)
-    .innerJoin(appUser, eq(appUser.id, thesisInstance.studentUserId))
-    .where(eq(thesisInstance.id, milestone.thesisInstanceId));
-  if (!row) throw new InputProblem("The thesis of this manuscript was not found.");
-  // R7b D-4b (UX-P-07b, UX-030): the committee of this milestone (Evaluation Committee at Milestones 1 and 2, Final
-  // Panel at Milestone 3, FR-CMT-01), with no declined member. Read only, after the same access checks.
-  const kind = committeeKindFor(milestone.milestoneCode) ?? "evaluation_committee";
-  const committeeRows = await ctx.db
-    .select({ name: appUser.fullName, designation: committeeMember.designation })
-    .from(committeeMember)
-    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
-    .innerJoin(appUser, eq(appUser.id, committeeMember.memberUserId))
-    .where(and(eq(committee.thesisInstanceId, milestone.thesisInstanceId), eq(committee.kind, kind), ne(committeeMember.status, "declined")))
-    .orderBy(asc(appUser.fullName));
+  const identity = await thesisIdentity(ctx.db, milestone.thesisInstanceId, milestone.milestoneCode);
   return {
     milestone,
     ...view,
     threads,
-    identity: { title: row.title, studentName: row.studentName, degreeLevel: row.degreeLevel, committee: committeeRows },
+    identity,
   };
 }

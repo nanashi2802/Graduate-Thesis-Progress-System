@@ -4,7 +4,7 @@
 // "Send return" is blocked with "Write a reason first" until the field has text (spaces do not count).
 // No preset reasons: the Student sees the reason word for word. A Coordinator reason is compliance or eligibility
 // only (BR-13). The caller moves focus back to its Return button on "Cancel". The result stays on the screen.
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { control, FormField } from "@/components/patterns/form-field";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
@@ -23,9 +23,11 @@ export type ReturnComposerProps = {
   placeholder: string;
   /** Focus the field when the composer opens (default). */
   autoFocus?: boolean;
+  /** A field above the reason, for example the purpose of a date Return (BR-13). */
+  children?: ReactNode;
 };
 
-export function ReturnComposer({ onSend, onCancel, placeholder, autoFocus = true }: ReturnComposerProps) {
+export function ReturnComposer({ onSend, onCancel, placeholder, autoFocus = true, children }: ReturnComposerProps) {
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState("");
@@ -55,6 +57,7 @@ export function ReturnComposer({ onSend, onCancel, placeholder, autoFocus = true
         }
       }}
     >
+      {children}
       <FormField label="Reason for return" id={`${id}-reason`} reserve={false}>
         <textarea ref={ref} name="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={placeholder} rows={4} className={control.textarea} />
       </FormField>

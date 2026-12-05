@@ -1,135 +1,97 @@
-// `/coordinator/schedule` (C5): date confirmation and printed copies (FR-DEF-03, FR-DEF-04, BR-09, BR-17, BR-18).
-// The checklist of FR-DOC-08 must be complete before the date is confirmed (INV-13). A late receipt is a warning only.
-import { FlagBanner } from "@/components/banners";
-import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { listAttempts, printedCopyStatus } from "@/server/data/defense";
+// `/coordinator/schedule` (C5) (R7d.14): the date requests and every confirmed defense (FR-DEF-03, FR-DEF-04, BR-09,
+// BR-17, UX-028). The R7d loader, live since R7d.21 (gate 2 approved 5 Dec 2026).
+// The new read is `dateRequest` (D-13). `coordinatorOverview` gives the same age as the C1 queue. The other calls and
+// the 4 actions are the old page's. A refused role makes no data call (`pageContext`, issue #58).
+import type { DataContext } from "@/server/data/access";
+import { dateRequest, listAttempts, printedCopyStatus } from "@/server/data/defense";
 import { checkTransition } from "@/server/data/milestones";
+import { coordinatorOverview } from "@/server/data/overview";
 import { listStudents, type StudentRow } from "@/server/data/students";
 import { readinessChecklist } from "@/server/data/tracker";
 import { pstDate } from "@/server/notify/time";
-import { sessionContext } from "../_lib/action";
-import { PageHeader, Section, td, th } from "../_lib/page-header";
-import { CheckCopiesForm, ConfirmDateForm, RecordCopiesForm, ReturnDateForm } from "./schedule-forms";
+import { isLate, LATE_POLICIES } from "@/components/patterns/kpi-strip/late";
+import { MILESTONE_LABEL } from "../documents/inbox";
+import type { MilestoneCode } from "@/server/domain/milestone";
+import { pageContext } from "../_lib/action";
+import { checkCopiesAction, confirmDateAction, recordCopiesAction, returnDateAction } from "./actions";
+import { blockedReason, freeText, type DateRequestRow, type DefenseRow } from "./rows";
+import { ScheduleView } from "./view";
 
-const MILESTONE_LABEL: Record<string, string> = { proposal: "Proposal", pre_final: "Pre-Final", final: "Final" };
-const PST = { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" } as const;
-
-type Ctx = Awaited<ReturnType<typeof sessionContext>>;
 type Entry = { student: StudentRow; milestone: StudentRow["milestones"][number] };
+const label = (code: string) => MILESTONE_LABEL[code as MilestoneCode] ?? code;
 
-export default async function Page() {
-  const ctx = await sessionContext();
-  const students = await listStudents(ctx);
-  const entries = students.flatMap((student) => student.milestones.map((milestone) => ({ student, milestone })));
-  const requests = entries.filter((e) => e.milestone.status === "DATE_PROPOSED");
-  // A held defense stays here until the stage closes: the Coordinator still checks printed copies and works on C6.
-  const scheduled = entries.filter((e) => e.milestone.status === "DEFENSE_SCHEDULED" || e.milestone.status === "DEFENSE_HELD");
+async function requestRow(ctx: DataContext, e: Entry, ageDays: number | undefined): Promise<DateRequestRow[]> {
+  const id = e.milestone.id;
+  const request = await dateRequest(ctx, id);
+  if (!request) return [];
+  const [checklist, decision] = await Promise.all([readinessChecklist(ctx, id), checkTransition(ctx, id, "DEFENSE_SCHEDULED")]);
+  return [
+    {
+      id,
+      student: e.student.studentName,
+      milestone: label(e.milestone.code),
+      proposedDate: request.proposedDate,
+      ageDays,
+      late: isLate("dates", ageDays ?? null, LATE_POLICIES.A),
+      members: request.members.map((m) => ({ name: m.name, free: freeText(m.slot) })),
+      checklist: checklist.map((i) => ({ label: i.label, done: i.done })),
+      blocked: blockedReason(checklist, decision),
+      copiesDueDate: request.copiesDueDate,
+      expectedCopies: request.expectedCopies,
+      copiesLate: pstDate(new Date()) > request.copiesDueDate,
+    },
+  ];
+}
 
-  return (
-    <div className="mx-auto flex flex-col gap-12">
-      <PageHeader
-        title="Schedule"
-        detail="Confirm each defense date and room. Record the printed copies. A late receipt shows a warning and never blocks a step."
-      />
-      <Section title="Date requests">
-        {requests.length === 0 ? (
-          <EmptyState title="No date request waits." detail="A request appears here after a Student proposes a date." />
-        ) : (
-          await Promise.all(requests.map((e) => <Request key={e.milestone.id} entry={e} ctx={ctx} />))
-        )}
-      </Section>
-      <Section title="Scheduled defenses">
-        {scheduled.length === 0 ? (
-          <EmptyState title="No defense is scheduled." detail="Confirmed defenses appear here with their printed copies." />
-        ) : (
-          await Promise.all(scheduled.map((e) => <Scheduled key={e.milestone.id} entry={e} ctx={ctx} />))
-        )}
-      </Section>
-    </div>
+// UX-028: each confirmed attempt stays here, also after the close, and after a Disapproved defense (FR-DEF-12).
+async function defenseRows(ctx: DataContext, e: Entry): Promise<DefenseRow[]> {
+  const attempts = (await listAttempts(ctx, e.milestone.id)).map((v) => v.attempt).filter((a) => a.status !== "proposed");
+  return Promise.all(
+    attempts.map(async (a) => {
+      const copies = await printedCopyStatus(ctx, a.id);
+      return {
+        attemptId: a.id,
+        student: e.student.studentName,
+        milestone: label(e.milestone.code),
+        when: a.scheduledStartAt,
+        room: a.roomOrLink,
+        status: a.status as DefenseRow["status"],
+        copiesDueDate: copies.dueDate,
+        expectedCopies: copies.expectedCount,
+        receipt: copies.receipt ? { count: copies.receipt.copyCount, receivedOn: pstDate(copies.receipt.receivedAt), result: copies.receipt.matchResult } : null,
+        // A closed defense with no receipt record shows its due date only.
+        copiesLate: a.status !== "closed" && copies.late,
+      };
+    }),
   );
 }
 
-const heading = (e: Entry) => `${e.student.studentName} · ${MILESTONE_LABEL[e.milestone.code] ?? e.milestone.code} Defense`;
+const time = (d: DefenseRow) => d.when?.getTime() ?? 0;
 
-async function Request({ entry, ctx }: { entry: Entry; ctx: Ctx }) {
-  const { milestone } = entry;
-  const attempt = (await listAttempts(ctx, milestone.id)).at(-1)?.attempt;
-  const missing = (await readinessChecklist(ctx, milestone.id)).filter((i) => !i.done);
-  const decision = await checkTransition(ctx, milestone.id, "DEFENSE_SCHEDULED");
-  // BR-18: the reason names the missing items.
-  const blocked = decision.ok
-    ? null
-    : missing.length > 0
-      ? `An item is missing: ${missing.map((i) => i.label).join(", ")}.`
-      : decision.reason;
+export default async function Page({ searchParams }: PageProps<"/coordinator/schedule">) {
+  const ctx = await pageContext();
+  if (!ctx) return null;
+  const [students, overview, sp] = await Promise.all([listStudents(ctx), coordinatorOverview(ctx), searchParams]);
+  const entries: Entry[] = students.flatMap((student) => student.milestones.map((milestone) => ({ student, milestone })));
+  const age = new Map(overview.queue.filter((q) => q.kind === "confirm_date").map((q) => [q.milestoneId, q.daysWaiting]));
+  const [requests, defenses] = await Promise.all([
+    Promise.all(entries.filter((e) => e.milestone.status === "DATE_PROPOSED").map((e) => requestRow(ctx, e, age.get(e.milestone.id)))),
+    Promise.all(entries.map((e) => defenseRows(ctx, e))),
+  ]);
+  const all = defenses.flat();
+  const m = Array.isArray(sp.m) ? sp.m[0] : sp.m;
   return (
-    <article className="flex flex-col gap-4 border-b border-border pb-8">
-      <h3 className="text-base font-semibold">{heading(entry)}</h3>
-      <p className="text-sm text-muted-foreground">Proposed date: {attempt?.proposedDate ?? "not set"}</p>
-      {attempt?.proposedDate ? <ConfirmDateForm milestoneId={milestone.id} proposedDate={attempt.proposedDate} blockedReason={blocked} /> : null}
-      <details>
-        <summary className="cursor-pointer text-sm font-medium">Return the request to change the date</summary>
-        <div className="mt-3">
-          <ReturnDateForm milestoneId={milestone.id} />
-        </div>
-      </details>
-    </article>
-  );
-}
-
-async function Scheduled({ entry, ctx }: { entry: Entry; ctx: Ctx }) {
-  const { milestone } = entry;
-  const attempt = (await listAttempts(ctx, milestone.id)).at(-1)?.attempt;
-  if (!attempt) return null;
-  const copies = await printedCopyStatus(ctx, attempt.id);
-  const receipt = copies.receipt;
-  return (
-    <article className="flex flex-col gap-4 border-b border-border pb-8">
-      <h3 className="text-base font-semibold">{heading(entry)}</h3>
-      <p className="text-sm text-muted-foreground">
-        {attempt.scheduledStartAt ? new Intl.DateTimeFormat("en-PH", PST).format(attempt.scheduledStartAt) : "No start time"} · {attempt.roomOrLink ?? "No room"}
-      </p>
-      <p className="text-sm">
-        <Link className="font-medium text-link underline-offset-4 hover:underline" href={`/coordinator/defense/${attempt.id}`}>
-          Open the defense page<span className="sr-only"> of {entry.student.studentName}</span>
-        </Link>
-        <span className="text-muted-foreground"> for the sheets, the Minutes and the close.</span>
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className={th}>Printed copies due</th>
-              <th className={th}>Expected</th>
-              <th className={th}>Received</th>
-              <th className={th}>Check</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className={td}>{copies.dueDate ?? "Not set"}</td>
-              <td className={td}>{copies.expectedCount}</td>
-              <td className={td}>
-                {receipt ? `${receipt.copyCount} on ${pstDate(receipt.receivedAt)}` : "Not received"}
-              </td>
-              <td className={td}>{receipt ? (receipt.matchResult === "pending" ? "Waiting for the check" : receipt.matchResult === "matched" ? "Matched" : "Mismatch") : "Record the receipt first"}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {copies.late ? <FlagBanner>The printed copies are late. This is a warning only. It does not block any step (BR-17).</FlagBanner> : null}
-      <div className="grid gap-6 sm:grid-cols-2">
-        <RecordCopiesForm
-          attemptId={attempt.id}
-          expected={copies.expectedCount}
-          blockedReason={receipt?.matchResult === "matched" ? "The copies are checked already." : undefined}
-        />
-        <CheckCopiesForm
-          attemptId={attempt.id}
-          blockedReason={!receipt ? "Record the receipt of the copies first." : receipt.matchResult === "matched" ? "The copies are checked already." : undefined}
-        />
-      </div>
-    </article>
+    <ScheduleView
+      base="/coordinator/schedule"
+      defenseBase="/coordinator/defense"
+      requests={requests.flat().sort((a, b) => (b.ageDays ?? 0) - (a.ageDays ?? 0))}
+      selected={m ?? null}
+      // Open defenses first, the next date first. Then the closed ones, the newest first.
+      defenses={[...all.filter((d) => d.status !== "closed").sort((a, b) => time(a) - time(b)), ...all.filter((d) => d.status === "closed").sort((a, b) => time(b) - time(a))]}
+      onConfirm={confirmDateAction}
+      onReturn={returnDateAction}
+      onRecordCopies={recordCopiesAction}
+      onCheckCopies={checkCopiesAction}
+    />
   );
 }

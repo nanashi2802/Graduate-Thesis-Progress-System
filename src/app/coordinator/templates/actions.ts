@@ -5,6 +5,7 @@ import { InputProblem } from "@/server/data/coordinator";
 import type { MilestoneCodeValue } from "@/server/data/schema";
 import { listTemplates, saveTemplateVersion, setTargetDate } from "@/server/data/templates";
 import { int, optionalText, runAction, text, type FormState } from "../_lib/action";
+import { rubricFromForm } from "./rows";
 
 export async function saveTemplateAction(_prev: FormState, form: FormData): Promise<FormState> {
   const result = await runAction(async (ctx) => {
@@ -32,7 +33,7 @@ export async function saveTemplateAction(_prev: FormState, form: FormData): Prom
         uploaderRole: i.uploaderRole,
         neededForDateConfirmation: i.neededForDateConfirmation,
       })),
-      rubric: current.rubric.map((r) => ({ code: r.code, label: r.label, weightPct: int(form, `weight-${r.code}`) })),
+      rubric: rubricFromForm(form),
       changeNote: text(form, "changeNote"),
     });
     return `Version ${versionNo} saved. Running milestones keep their version. New milestones use version ${versionNo}.`;

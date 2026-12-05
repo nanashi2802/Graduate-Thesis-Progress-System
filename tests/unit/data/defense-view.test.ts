@@ -45,6 +45,14 @@ describe("defenseDetail", () => {
     expect(by(seed.panel[1]!.id)).toMatchObject({ entryId: null, verifyBlockedReason: "The member has not saved the sheet yet." });
   });
 
+  it("gives the comments of each saved sheet, for the Minutes draft (FR-DEF-09)", async () => {
+    const [e] = await db.insert(s.evaluationEntry).values({ defenseAttemptId: attemptId, memberUserId: seed.adviser.id, form: "TDW_08", actionTaken: "approved" }).returning();
+    await db.insert(s.evaluationComment).values({ evaluationEntryId: e!.id, section: "general_observations", body: "A fake remark." });
+    const d = await defenseDetail(coord(), attemptId);
+    expect(d.sheets.find((x) => x.memberUserId === seed.adviser.id)!.comments).toEqual([{ section: "general_observations", body: "A fake remark." }]);
+    expect(d.sheets.find((x) => x.memberUserId === seed.panel[0]!.id)!.comments).toEqual([]);
+  });
+
   it("blocks Close until the defense is held, and Minutes until it is held (BR-18)", async () => {
     const d = await defenseDetail(coord(), attemptId);
     expect(d.closeBlockedReason).toContain("not held yet");

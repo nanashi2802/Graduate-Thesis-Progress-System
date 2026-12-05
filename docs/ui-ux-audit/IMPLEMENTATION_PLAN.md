@@ -83,8 +83,8 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21), not committed. Next: R7d.13 (C4), with `scanInbox` (D-12 A, approved 3 Dec 2026). **LOGIN photo frame adopted 5 Dec 2026** (owner, on the `feat/landing-page` merge): the R7d.6 view keeps its logic (issues #88, #93, `ResetView`), and its frame is now the photo brand side with the footnote band (spec §5.1, option B) from `ui/r7d-login`. |
-| R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21). **Gate 1 and R7d.12 merged into `dev` 5 Dec 2026** (PR #101). Next: the gate 2 plan (§11.22), session 1; D-18 A approved 5 Dec 2026. **Session 1 built 5 Dec 2026** on `ui/r7d-gate2` (§11.23: carry-overs, D-18, R7d.13 C4), committed with session 2. **Session 2 built 5 Dec 2026** (§11.24: R7d.14 C5, R7d.15 C6, R7d.16 C7), committed 5 Dec 2026. **Session 3 built 5 Dec 2026** (§11.25: R7d.17 C3, R7d.18 C8, R7d.19 SV), committed 5 Dec 2026. Session 4: gate 2 validated and shown 5 Dec 2026 (§11.26, R7d.20). Owner changes built 5 Dec 2026 (§11.27). **Gate 2 approved and R7d.21 integrated 5 Dec 2026** (§11.28). R7d.22 is paused (owner, 5 Dec 2026). **LOGIN photo frame adopted 5 Dec 2026** (owner, on the `feat/landing-page` merge): the R7d.6 view keeps its logic (issues #88, #93, `ResetView`), and its frame is now the photo brand side with the footnote band (spec §5.1, option B) from `ui/r7d-login`. |
+| R8 | Layer rule, clean-up, full validation | 11 | R8-a to R8-d (§12) | **R8 plan written and approved 5 Dec 2026** (§12; owner: "Proceed with your recommended plan"). R7d.22 folds into R8.8. Not started. |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
 
@@ -1998,9 +1998,208 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 
 **Checks so far:** `pnpm typecheck` pass; eslint on the changed files 0 problems; the screen tests and the student and overview data tests, 24 files, 172 tests; `lab:shots r7d -g C2` at desktop, tablet and phone, 16 shots, all 200, no console error. The first run showed "Element type is invalid" for the new lab wrapper: the dev server kept the old export list of `r7d-demos.tsx`. A restart fixed it; no code change. I looked at the working (tablet), sheet (desktop) and no-adviser (desktop) shots. At tablet width the table scrolls inside its frame (the R3 rule).
 
+### 11.23 Gate 2, session 1 as built (5 Dec 2026)
+
+**Status:** built and committed on `ui/r7d-gate2` (5 Dec 2026). Preview only: the live `/coordinator/documents` keeps its old markup until gate 2 (R7d.21 renames `page.r7d.tsx`).
+
+| Item | Result |
+| :---- | :---- |
+| Carry-overs | The 2 backslashes are doubled. Those 2 cases still pass without the backslash rule, because the URL parser turns a backslash into a slash and the portal check refuses them. A new case (a backslash in the query) fails without the rule. `src/proxy.ts` imports the cookie name from `@neon/auth/server`. The A2 manuscript viewer (`/lab`, mock PDF) shows its pages and no scan bar. The live S2 and A2 pages were not opened. |
+| D-18 | `scanUrl` (Coordinator only, checked before any query, one key for each link), `scanUrlAction`, `_components/scan-pane.tsx`. `ScanBar` and `nextZoom` moved to `pdf-viewer/scan-bar.tsx`, so the image path loads no pdf.js. A scan that does not load says "The scan did not load." |
+| D-12 | `scanInbox`: every waiting scan, oldest first, with its newest file. No file key leaves the server. |
+| C4 | `documents/view.tsx`, `inbox.ts`, `page.r7d.tsx`, `/lab/screens/C4` (9 states), `pnpm lab:shots r7d -g C4`. |
+| All documents | D-12 covers waiting scans only. The tab keeps the old calls for one chosen Student (`?thesis=`), with the state history (FR-DOC-11). |
+| Outside offices | A queue table (C4.md) on the old read and action, not the `OutsideSetters` component. A selector shows for Ethics at Proposal, IPMO at Pre-Final, and IPMO, RPO and copyright at Final. A past approval shows as a chip. One "Save changes" button records the changes: an auto-save would record each arrow key (BR-19). |
+| Shared fixes | A long stamp wraps in the inbox list and record. After Verify and "Send return" the focus goes to the result (`ConfirmDialog` `returnFocus`). Before the fixes, the stamp spilled over the record and the focus went to the page body. |
+
+**For the owner (gate 2 message):**
+
+- C4 no longer sets an outside status for a past office. The old page could set any office on any milestone.
+- The result time of Verify and Return is the browser time. `reviewDocument` returns no time.
+- The scan bar names the file "<form> <Student> v<n>". The system keeps no original file name.
+- Outside offices reads up to 4 queries for each Student on each load of C4. One read for all Students would be a new data gap.
+
+**Deferred minors:** a "Save changes" that fails midway records the saved changes again on a retry; the scan pane (as `PdfPane`) stays on "Opening the file…" if the action call itself fails.
+
+**Not checked:** C4 with real data (the page is not routed yet), and the full keyboard walk of the list (R7d.20). The review was by the author, not a second reader.
+
+### 11.24 Gate 2, session 2 as built (5 Dec 2026)
+
+**Status:** built and committed on `ui/r7d-gate2` (5 Dec 2026). Preview only: the live C5, C6 and C7 keep their old markup until gate 2 (R7d.21 renames each `page.r7d.tsx`).
+
+| Item | Result |
+| :---- | :---- |
+| Shared patterns | The inbox takes records that are not documents (no stamp, no age, new `facts`). `ReturnComposer` takes a field above the reason. `Verdict` has a read-only mode. `InboxActions` shows a blocked Return with its reason. 4 new confirm texts. |
+| Data | D-13 `dateRequest` (Coordinator only, checked before any query, no meeting link). `verifySheet` keeps a mismatch reason in the audit record. The clearance evidence row and `documentHistory` give one id each, so `scanUrl` can sign the file. No migration. |
+| C5 (R7d.14) | `schedule/rows.ts`, `view.tsx`, `page.r7d.tsx`, `/lab/screens/C5` (6 states). A member with no open slot shows "none". |
+| C6 (R7d.15) | `defense/[defenseId]/view.tsx`, `sheet-upload.tsx`, `page.r7d.tsx`, `/lab/screens/C6` (4 states). "Close stage" is blocked with "A sheet is not verified.". |
+| C7 (R7d.16) | `clearance/rows.ts`, `view.tsx`, `page.r7d.tsx`, `/lab/screens/C7` (6 states). "Record cleared" is blocked with "A clearance item is incomplete.". |
+| Refused role | `tests/unit/screens/r7d-loaders.test.ts`: each of the 3 new loaders returns nothing and makes no data call. |
+| Shared fix | The queue table frame holds its hidden text. Before the fix, C5 scrolled sideways by 228 px at 768 px. |
+| Review fixes | C6: a new scan ends the old check result. C7: the "final copy matches" tick counts for one file only. |
+
+**For the owner (gate 2 message):**
+
+- C6: the reason of a sheet mismatch is in the audit record only. The member does not see it. The screen says "Tell the member."
+- C7: "Waiting" is the age of the oldest evidence scan that waits. No clearance start time exists.
+- C7: Gate 2 shows as one status line, with no list of members who wait.
+- C5: "Confirm date" has no confirm dialog, as on the old page.
+- C5 and C7 run queries for each Student on each load. One read for each list would be a new data gap.
+
+**Deferred minors:** the C4 lab page does not select a row on a list click. The C7 evidence list cuts the long label of item 1.
+
+**Not checked:** C5, C6 and C7 with real data (the pages are not routed yet), a real sheet upload from the new C6 control, and the full keyboard walk (R7d.20). The review was by the author, not a second reader.
+
+### 11.25 Gate 2, session 3 as built (5 Dec 2026)
+
+**Status:** built and committed on `ui/r7d-gate2` (5 Dec 2026). Preview only: the live C3, C8 and the 4 submission routes keep their old markup until gate 2 (R7d.21).
+
+| Item | Result |
+| :---- | :---- |
+| Data (D-14) | `submissionView` also gives `identity` (title, Student, degree level, committee) and the actor name of each gate, after the same access checks. `thesisIdentity` is one query for this view and the PR workspace. No migration. |
+| C3 (R7d.17) | `committees/rows.ts`, `view.tsx`, `page.r7d.tsx`, `/lab/screens/C3` (5 states). The board, a list "Appointed committees", and the appoint side sheet. |
+| C8 (R7d.18) | `templates/rows.ts`, `view.tsx`, `page.r7d.tsx`, `/lab/screens/C8` (4 states). Tabs Templates and Parameters. A rubric that does not total 100% blocks "Save new version" with the data layer's words. |
+| SV (R7d.19) | `_components/submission/view.tsx`, `submission-view.r7d.tsx`, `/lab/screens/SV` (4 roles and closed). It shows the locked manuscript. No gate or edit action. "Export dossier" for the Coordinator only. |
+| Refused role | `r7d-loaders.test.ts`: C3, C8 and SV make no data call. Proven by removing each guard. |
+| Review fixes | C3: board text was cut at 390 to 1024 px. A pending button lost the focus. "Propose a seat" cleared the picks after a refusal. C8: the number field was full width, and a hint was cut. |
+| At R7d.21 | Rename the 2 `page.r7d.tsx` files. Replace `submission-view.tsx` with `submission-view.r7d.tsx`; the 4 route files stay. |
+
+**Owner changes (5 Dec 2026, after the first look at the lab):**
+
+- SV: the document labels share one column, each subheader has a 2 px rule, and the rows have 1 px rules. The task list has an opt-in `ruled` look, so the other screens keep their layout.
+- C8: a deliverable without a TDW number shows its name once. The signer phrase now reads "Signers: …".
+- Lab mock data of C8 and SV now uses the real default templates.
+- Checks after these changes: lint, type check and 1626 of 1626 tests pass. End-to-end tests not run again. One earlier full run had 3 test files fail with the dev server on; the cause was not captured, and 2 later runs passed.
+
+**C8 finding:** the "Reviewer wait threshold" value is saved, but no code reads it.
+
+**For the owner (gate 2 message):**
+
+- C3 has no "Substitute" action. No data function records a substitute, so **FR-CMT-06 (Must) is not met**. A new write gives manuscript access to a new person, so it needs your approval.
+- SV shows the manuscript on the page (`design/screens/SV.md`, FR-SUB-03). This replaces AD-B-025, which chose a link only. It shows the locked commit only, with no commit selector.
+- C3: "Needs a replacement" is red text on the board. The sheet keeps the "Declined" pill.
+- C8: the sheet shows the required forms and signers read only. The save action cannot change them.
+- C8: the advisee limit is saved as a new Proposal version, with a change note.
+- C8: "In use by" counts the open milestones of that type, on any version.
+- C3 and C8 do not show Forms or Emails tabs, or a way to add a template.
+
+**Deferred minors:** the C3 load runs several queries for each Student. SV repeats the label of a deliverable that has 2 or more records.
+
+**Not checked:** C3, C8 and SV with real data (the new loaders are not routed yet), the SV viewer with a real signed link, the focus position after a seat answer with real data, and the full keyboard walk (R7d.20). The review was by the author, not a second reader.
+
+### 11.26 Gate 2, session 4: validation (R7d.20, 5 Dec 2026)
+
+**Status:** validated on `ui/r7d-gate2` (on `f1df675`). The fixes are not committed. R7d.21 and R7d.22 wait for the owner's approval.
+
+**Fixed in validation (test first):**
+
+| Fault | Fix |
+| :---- | :---- |
+| Student names (C4 Outside offices, C5, C7) and template names (C8) were cut at 768 px. | New `queue-table` column option `wrap`. |
+| C4 All documents cut a long stamp on a phone. | The stamp wraps below 640 px. |
+| 3 clearance item labels were cut in the C7 list at 768 px (session 2 deferred minor). | The inbox row title wraps. |
+
+**Checks:**
+
+| Check | Result |
+| :---- | :---- |
+| `typecheck`, `lint` | Pass. Lint: 0 errors, the same 1 warning. |
+| `pnpm test` (full, with the contrast test) | Pass: 151 files, 1628 tests. |
+| `test:e2e` (production build, port 3100) | Pass: 60. |
+| Lab shots (`ui-shots/r7d-gate2/`) | Pass: 429 images, all HTTP 200, no image wider than its viewport. Desktop, laptop, small laptop, tablet and phone; light and dark. Console errors only in the 11 `C4-broken` images (that state loads a broken link on purpose). |
+| Text check of 39 gate 2 states | No requirement ID, broken value, raw code or old term. |
+| Keyboard | Verify dialog: focus on Cancel, Escape returns to Verify. Return composer: focus in the field, Escape returns to Return, "Send return" moves the focus to the result. Side sheets (C3, C5, C8): focus stays inside and returns. Tab through 15 states: each stop has a focus mark. The calendar button of the C5 date and time field shows the browser mark, not the app outline. The walk ran before the last change (a text wrap class in the inbox list). |
+| Reduced motion | Pass: 39 images with reduced motion. |
+| axe | Not run (package not approved). |
+
+**Left as it is:**
+
+- The scan bar cuts a long file name. The record beside it shows the form and the Student.
+- Compact queue tables scroll inside their frame below their minimum width (G1-3 A): at 768 px in the lab, C3 112 px, C4 Outside offices 236 px, C5 368 px, C7 68 px; at 1024 px, C5 112 px. On C7 at 768 px, a part of the "Check items" button shows only after a scroll.
+
+**Not checked:** C3 to C8 and SV with real data, a real sheet upload from C6, the SV viewer with a real signed link, focus after a seat answer with real data, and the keyboard selection of another inbox record (the lab pages do not change the record). The review was by the author, not a second reader.
+
+### 11.27 Gate 2 owner changes (built 5 Dec 2026)
+
+**Status:** built on `ui/r7d-gate2`, not committed. Approval: `DESIGN_DECISIONS.md` §3, UX-P-07d2. R7d.21 waits until the owner sees C6 and C8.
+
+| Item | Result |
+| :---- | :---- |
+| Minutes draft (C6) | `defense/[defenseId]/draft.ts`. `defenseDetail` gives the comments of each saved sheet, after the same Coordinator check. No score or total goes into the draft (BR-15). The box follows the draft until the Coordinator types. No new table. |
+| Rubrics tab (C8) | TDW 08 and TDW 13: code, name, weight, add and remove. The data layer now refuses an empty code or name and a weight that is not a whole number from 1 to 100. The template sheet sends the saved lines back. `rubricFromForm` still reads the field names of the live page until R7d.21. |
+| Help lines (C8) | One line under each part. "No flag uses this value yet." on the wait threshold. |
+| C7 list (G2-4 A) | Columns 104, 88 and 164 px. At 768 px the table needs no scroll and cuts no text. |
+| Checks | `typecheck` pass; `lint` 0 errors, 1 old warning; full `pnpm test` 152 files, 1640 tests; `test:e2e` 60 pass; 165 lab shots of C6 to C8 (`ui-shots/r7d-gate2c/`), all HTTP 200. Browser: add and remove a line, focus, total, blocked save, the sent fields, the draft, no page overflow at 4 widths. |
+| Console errors in 4 shots | Rubrics states. Cause: the screenshot tool adds `caret-color` to inputs before React is ready (12 loads without a screenshot: 0 errors; with an early one: 3). Not an app fault. |
+| Not checked | C6 and C8 with real data. A real save of a changed rubric to a database through the screen. The shots of C3, C4, C5 and SV were not taken again. |
+
+**Follow-ups, no issue opened yet:** record a substitute (FR-CMT-06, G2-1 A); a flag that uses the reviewer wait threshold (G2-2 B); a Forms tab to replace the blank TDW forms (item 4). The Forms tab needs file storage, a table and a new requirement line: no FR asks for it now.
+
+### 11.28 R7d.21 integrate gate 2 (5 Dec 2026)
+
+**Status:** integrated on `ui/r7d-gate2`. UX-P-07d2 approved ("approve"). R7d.22 is paused by the owner.
+
+| Item | Result |
+| :---- | :---- |
+| Live routes | C3 to C8 use the R7d loaders (renamed `page.r7d.tsx`). The 4 submission routes use the new `submission-view.tsx`. |
+| Removed | The 6 old form files, `_lib/form-parts`, `_lib/page-header`, `_components/clearance-list` and `_components/outside-setters` (no file imported them, R7d-e A). `components/banners` has no importer now; it stays for R8. The old-field fallback of `rubricFromForm`. |
+| Page changes to note (§4.4) | The owner-approved changes of §11.23 to §11.27. SV shows the locked manuscript on the page (replaces AD-B-025). |
+| Call site fix | The C1 "Check scan" link (`?thesis=`) starts the C4 inbox on the oldest scan of that Student (new prop `first`; tests failed first). |
+| Tab fix | A sidebar click from `?tab=all` kept the old tab. The C4 tabs now follow the tab in the address (the browser test failed first). |
+| Tests moved | `form-contract.test.ts` checks the new views. 2 browser tests of `shell.spec.ts` use the C4 inbox. The loader test covers the live routes and C4. |
+| Not done | The live check on the production build and the full live audit (R7d.22): the owner skipped them. The partial files in `ui-shots/r7d-audit/` are not evidence. `ui-shots/r2-live/` is not in this worktree. |
+
+### 11.22 Gate 2 build plan (written 5 Dec 2026, after PR #101)
+
+**Status:** written, not built. D-18 A approved 5 Dec 2026 (owner: "yes, approve D-18, then commit the plan"). The R7d.13 to R7d.22 task table stays the spec of each task. This plan adds the order, the reuse and what we leave out.
+**Start:** a new branch `ui/r7d-gate2` from `origin/dev` (`65e1f80`, PR #101 merged).
+
+**Finding: no screen can open a scan.** Only a manuscript commit has a signed read link (`commitUrl`). C4, C6 and C7 show a scan in the inbox viewer. D-12 and D-13 do not cover this read.
+
+| ID | Screen | Need | Options |
+| :---- | :---- | :---- | :---- |
+| D-18 | C4, C6, C7 | A short-lived read link for one scan: a `document_file` row or an `evaluation_entry` sheet | A: one read, `scanUrl(ctx, target, files)`, Coordinator only, access check before any query, one key for each link. B: no viewer; the Coordinator checks the paper only (this breaks `design/screens/C4.md`). **Recommended: A.** |
+
+**Sessions.** One row is one session. Commit only when the owner says so.
+
+| # | Tasks | Do | Reuse | Check that must fail first |
+| :---- | :---- | :---- | :---- | :---- |
+| 1 | Carry-overs from the PR #101 review | Double the backslash in `tests/unit/lib/safe-next.test.ts` L16 and L17. In `src/proxy.ts`, import the cookie name if `@neon/auth/server` exports it. Look at the manuscript viewer (S2 or A2) in a browser. | — | The 2 cases fail when the backslash rule is removed |
+| 1 | Scan viewer (D-18) | `scanUrl` in `data/documents.ts`. A `ScanPane` beside `_components/pdf-pane.tsx`: a PDF goes to `pdf-viewer` with `fileName`; a JPEG or PNG goes in an `<img>` under the same scan bar. | `createReadLink`, `ScanBar` and `nextZoom` (export `ScanBar`), the retry and error box of `PdfPane` | Each other role is refused with no query; an image scan renders an `<img>`, not the PDF viewer |
+| 1 | R7d.13 C4 | `scanInbox(ctx)` (D-12), `view.tsx`, the 3 tabs | `Inbox`, `InboxList`, `InboxRecord`, `InboxActions`, `ReturnComposer`, `ConfirmDialog`, `QueueTable`, the tabs pattern, `OutsideSetters`, the action in `documents/actions.ts` | The task row of R7d.13 |
+| 2 | R7d.14 C5 | `view.tsx`, `availability` on the date request (D-13) | The C4 inbox, `schedule/actions.ts` | A member with no open slot shows "none" |
+| 2 | R7d.15 C6 | `view.tsx`; sheet check on the inbox | `ScanPane`, `defense/[defenseId]/actions.ts`, the data layer's own block reasons | The task row of R7d.15 |
+| 2 | R7d.16 C7 | `view.tsx`; task list plus the inbox record | `ScanPane`, the task-list pattern, `clearance/actions.ts` | The task row of R7d.16 |
+| 3 | R7d.17 C3, R7d.18 C8 | Side sheets | The C9 pattern (`SideSheet` and `useSubmit`), the current actions | The task rows |
+| 3 | R7d.19 SV | One `view.tsx` for the 4 routes, identity and gate actors (D-14) | The 4 thin `page.tsx` files stay | A role other than the Coordinator gets no "Export dossier" |
+| 4 | R7d.20 to R7d.22 | Validate, show gate 2, integrate after "approved", live audit, delete the old shared parts with no importer (R7d-e) | `pnpm lab:shots`, the keyboard walk script of R7d.10 | — |
+
+**Left out (add only when the need is real):**
+- No image zoom library and no pan gestures. The `<img>` uses the 6 zoom steps and the browser scroll.
+- No rotate button for a sideways phone photo. Add it if the Coordinator reports one.
+- No new seed script (R7d-f A). The lab shows each state.
+- No Forms or Emails tabs on C8 (R7d-c A). Open one issue for them when the owner says so.
+- No new dependency, table or migration.
+
+**Not in gate 2:** the #91 port into the C2 and C9 views. It belongs to `feat/issue-91-account-settings`.
+
+### 11.21 R7d.12 inbox pattern (4 Dec 2026)
+
+**Status:** done and merged (PR #101, `65e1f80`). UX-P-07d2 (gate 2) not shown yet.
+
+| Item | Result |
+| :---- | :---- |
+| Already there (R3.3) | `patterns/inbox`: the 3 regions, the list (oldest first, age amber when late), the 2-step state bar, "File details". `return-composer` blocks "Send return" with "Write a reason first" (BR-18). |
+| New: `InboxActions` | Always 2 full-width actions: the maroon one (Verify, Confirm date), then Return. A blocked first action keeps its place and shows its reason (BR-18). |
+| New: scan bar | `pdf-viewer` takes `fileName`: the bar shows the file name and zoom (50 to 200% of the fit width), as `design/screens/C4.md` asks. Without `fileName`, the manuscript viewer (S2, A2, P2) shows no bar. A zoomed page scrolls sideways inside the viewer. |
+| Lab | `/lab/patterns/inbox` uses the real viewer with the fake 12-page PDF. The mock scan with buttons that did nothing is removed. |
+| Tests | 4 new tests failed first. Component and screen tests: 68 files, 816 tests pass. The full `pnpm test` was not run. |
+| Browser check | Dev server, 1440, 768 and 390 px: both actions are full width, zoom 100 to 150% grows the page, the left edge is not cut, no page overflow, 0 console errors. |
+| For C4 to C7 | The screens must pass `fileName` to the viewer and use `InboxActions`. The viewer needs a signed link for each scan (`ssr: false`, as in `_components/pdf-pane.tsx`). |
+
 ### 11.20 R7d.11 integrate gate 1 (4 Dec 2026)
 
-**Status:** integrated, not committed. UX-P-07d1 approved ("approved"), with G1-1 to G1-4 A.
+**Status:** integrated and merged (PR #101, `65e1f80`). UX-P-07d1 approved ("approved"), with G1-1 to G1-4 A.
 
 | Item | Result |
 | :---- | :---- |
@@ -2012,20 +2211,6 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 | Fixes from the live check (real dev data) | C1: an empty queue names "Add faculty" only when no Adviser or Panel Member is active. C10: old action codes and stored values show as words (UX-016); Time is 212 px and Action 210 px, so a 2-digit day is not cut. |
 | Live shots | `ui-shots/r7d-gate1-live/`: LOGIN, LOGIN-reset, C1, C2, C9, C10 on the production build, 66 shots, all HTTP 200, 0 console errors. Taken before the C10 width change. |
 | Open | The C10 width change has no new live check. The full `pnpm test` is not clean after it (3 failures, see §13). Run it before the commit, or let CI run it. |
-
-### 11.21 R7d.12 inbox pattern (4 Dec 2026)
-
-**Status:** done, not committed. UX-P-07d2 (gate 2) not shown yet.
-
-| Item | Result |
-| :---- | :---- |
-| Already there (R3.3) | `patterns/inbox`: the 3 regions, the list (oldest first, age amber when late), the 2-step state bar, "File details". `return-composer` blocks "Send return" with "Write a reason first" (BR-18). |
-| New: `InboxActions` | Always 2 full-width actions: the maroon one (Verify, Confirm date), then Return. A blocked first action keeps its place and shows its reason (BR-18). |
-| New: scan bar | `pdf-viewer` takes `fileName`: the bar shows the file name and zoom (50 to 200% of the fit width), as `design/screens/C4.md` asks. Without `fileName`, the manuscript viewer (S2, A2, P2) shows no bar. A zoomed page scrolls sideways inside the viewer. |
-| Lab | `/lab/patterns/inbox` uses the real viewer with the fake 12-page PDF. The mock scan with buttons that did nothing is removed. |
-| Tests | 4 new tests failed first. Component and screen tests: 68 files, 816 tests pass. The full `pnpm test` was not run. |
-| Browser check | Dev server, 1440, 768 and 390 px: both actions are full width, zoom 100 to 150% grows the page, the left edge is not cut, no page overflow, 0 console errors. |
-| For C4 to C7 | The screens must pass `fileName` to the viewer and use `InboxActions`. The viewer needs a signed link for each scan (`ssr: false`, as in `_components/pdf-pane.tsx`). |
 
 ### 11.19 R7d.10 gate 1 validation (4 Dec 2026)
 
@@ -2170,12 +2355,34 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 
 ## 12. Round R8: layer rule, clean-up, full validation (old Task 11)
 
-- [ ] `eslint.config.mjs`: a `no-restricted-imports` rule for `src/app/**/page.tsx` and `src/app/**/view.tsx` refuses `@/components/ui/*`, `lucide-react`, `motion/react` and `@base-ui*`, with the message "Pages use patterns only (DESIGN.md §7.1)." `/lab/_mock/` is out of scope of this rule.
-- [ ] Run `pnpm lint`. Move each refused import into a pattern.
-- [ ] Delete the re-exports at the old component paths.
-- [ ] Check that `src/app/coordinator/spike-files/` does not exist.
-- [ ] Full validation: every row of §4.5 on every route of `UI_UX_AUDIT.md` §5, in both themes and all viewports. Fill the §5 table of the audit.
-- [ ] Check the definition of done (§14).
+**Status:** plan written and approved 5 Dec 2026 (owner: "Proceed with your recommended plan", to the R8 proposal with R8-a to R8-d recommended). Not started. Branch `ui/r8-cleanup` from `ui/r7d-gate2` (owner, 5 Dec 2026), not from `dev`. Open the R8 pull request into `dev` only after the gate 2 pull request merges. Until then, merge each later `ui/r7d-gate2` fix into `ui/r8-cleanup`.
+
+**Scope (counted on `3969f20`, 5 Dec 2026).** The layer rule refuses 17 page or view files: 15 import `ui/button` (32 uses), and `src/app/page.tsx` imports `lucide-react` (14 icons, after PR #104). Six old components have no importer in the app: `_components/score-sheet.tsx`, `components/banners.tsx`, `docket.tsx`, `milestone-stepper.tsx`, `app-shell.tsx`, `nav-links.tsx`. `docket.test.ts` and `stepper.test.ts` test the old copies. Four old paths still have callers: `empty-state.tsx` and `pdf-viewer.tsx` (re-exports of patterns), `action-button.tsx` (2 callers), `_components/action-form.tsx` `Field`, `inputClass`, `areaClass` (7 callers). `src/app/coordinator/spike-files/` is gone.
+
+| Task | Item | Test first | Also | Done when |
+| :---- | :---- | :---- | :---- | :---- |
+| R8.1 | Layer rule | The lint run fails on each of the 17 files before the fix | `eslint.config.mjs`: `no-restricted-imports` for `src/app/**/page.tsx` and `src/app/**/view.tsx` refuses `@/components/ui/*`, `lucide-react`, `motion/react` and `@base-ui*`, message "Pages use patterns only (DESIGN.md §7.1)." `/lab/` is out of scope. | The rule is on |
+| R8.2 | Button pattern (R8-a A) | — | `src/components/patterns/button/index.tsx` with a `// Source:` comment exports `Button` and `buttonVariants` from `ui/button`. The 15 views change only their import line. No visual change. | `pnpm lint` 0 errors on the 15 views |
+| R8.3 | Landing page (R8-b A) | — | `feat/landing-page` merged first (PR #104, 5 Dec 2026), so R8 makes the fix. `src/app/page.tsx` imports 14 `lucide-react` icons: take them from the `glyphs` pattern (add the missing ones there). No visual change. No ignore entry. | `pnpm lint` 0 errors on `page.tsx` |
+| R8.4 | Delete dead components | `pnpm typecheck` and `pnpm test` pass after each deletion | Delete the 6 files with no importer, and `docket.test.ts` and `stepper.test.ts` if they test only the old copies (check: the pattern tests cover the pattern). Check `components/banners` again for R7d.21. | No file imports a deleted path |
+| R8.5 | Old paths with callers | The existing tests of each caller pass | Point each caller at its pattern (`empty-state`, `pdf-viewer`, `blocked-action` for `ActionButton`, `form-field` and `control` for `Field`). Then delete the 4 old files. | The 4 old paths are gone |
+| R8.6 | Record refusal page (R8-c A) | The page shows the reason it gets (BR-18), names no role, and has "Go to my dashboard". Each of the 7 call sites still refuses before any data call (NFR-01). | Replace `src/app/_components/access-denied.tsx` (7 callers: 5 PR and defense pages, `submission-view.tsx`) with a `reason` prop on `AccessDeniedPage`. The title and the layout follow #94. Preview in `/lab/screens/DENIED` first, light and dark. | Gate UX-P-08 approved, then integrated |
+| R8.7 | Locked sidebar reason (#96, R8-d A) | A click and a tap on a locked item show the reason (e2e at 768 px in the drawer). Hover and focus still show it. The drawer stays open. | Base UI Popover in `patterns/sidebar` (`LockedItem`): opens on hover, focus, click and tap; Escape closes it; `aria-describedby` stays. Second sentence for each `LOCKED` text, from SITEMAP §9 words. Each new text needs the owner. Preview in `/lab/patterns/sidebar`, light and dark. | Gate UX-P-08 approved, then integrated |
+| R8.8 | Full validation (replaces R7d.22) | — | §4.5 on every route of `UI_UX_AUDIT.md` §5: both themes, all viewports, on the production build. Check pages first with a text check. Take shots only when the right interface is sure (owner rule, §13 R4 row). A 404 or an error is a real finding. Fill the §5 table. | The owner has the audit report |
+| R8.9 | Definition of done | — | §14, each box with its evidence. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` and `pnpm build` on the last commit. | §13 row filled |
+
+**Gate UX-P-08 (R8.6 and R8.7 only).** These two change what a user sees. Show both in one gate after R8.5, with the text checks and single shots that I look at. R8.1 to R8.5 change no pixel, so they need no gate. Their evidence is the lint, type check and test runs.
+
+**Decision points for R8 (approved with the recommended options, 5 Dec 2026).**
+
+| ID | Question | Options | Recommended |
+| :---- | :---- | :---- | :---- |
+| R8-a | 15 views import `Button` from `ui/button` (shadcn). DESIGN.md §7.1 says no direct shadcn import in a page. | A: a `button` pattern folder that exports the same `Button` and `buttonVariants`. B: allow `ui/button` in the rule and change DESIGN.md §7.1. | A. The documented rule stays, and each view changes one import line. |
+| R8-b | `src/app/page.tsx` (landing page) is rewritten on `feat/landing-page` | A: ignore it in the rule until one branch merges, then fix it in the second branch. B: fix it on both branches now. | A. One fix, no merge conflict. |
+| R8-c | The old Access Denied banner on 7 record pages (the right role, the wrong record) | A: one page: `AccessDeniedPage` with a `reason` prop, previewed at UX-P-08. B: keep the old banner. | A. The banner has the look that #94 replaced. The reason stays (BR-18). |
+| R8-d | Issue #96 (a locked sidebar item shows no reason on a click or a tap) | A: build it in R8 (R8.7). B: keep it as its own branch. | A. R8.8 checks the sidebar on every route anyway. |
+
+**Not in R8:** #97 and #85 (page speed, not the layer rule), #84 and #87 (they wait for the owner's rule decisions), the old lint warning `loadMilestoneContext` in `src/server/data/manuscript.ts`.
 
 **Commit (when told):** `chore: enforce the page layer rule, remove old component paths (DESIGN.md §7.1)`
 
@@ -2222,6 +2429,15 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 4 Dec 2026 | R7d.10 (gate 1 validate: LOGIN, C1, C2, C9, C10) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 137 files, 1509 tests).** The new tests failed first (`listAudit`, C9, C10, date field, stacked wrap). | Pass (59, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `pnpm lab:shots r7d` to `ui-shots/r7d-gate1/`: 264 shots, light and dark, 5 viewports, all HTTP 200, 0 console errors | Pass (`contrast.test.ts` in the full run) | **Pass after 1 fix (21 of 21):** LOGIN order and rings; C1 KPI by Enter (`?q=`); C2, C9 Add and C9 Edit sheets (focus in, Tab loop, Escape, focus back); C9 Deactivate confirm; C10 calendar (open, arrows, pick, Escape, focus back). Fixed: the C9 Edit sheet let Tab leave it after Cancel. | Pass (the `-reduced` shots) | Not run (package not approved) | Live audit not run: C3 to C8 and SV come in gate 2, so their routes still show the old screens. |
 | 4 Dec 2026 | R7d.11 (integrate gate 1, D-16) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (0 errors, the same 1 warning), before the C10 width change; after it, eslint on the 2 changed files | Pass (inside `pnpm build`) | **Not clean on the last code.** Full run 137 files, 1514 tests pass before the C10 width change. One full run after it: 3 tests failed after about 10 s each (templates, accounts, reminders), cause not confirmed (the machine was busy). The rerun has no result (session ended). C10 view test 8 of 8. | Pass (60, `E2E_PORT=3100`), before the C10 width change | Pass (after the change) | `ui-shots/r7d-gate1-live/`: 66 live shots, 0 errors, before the change | Pass (in the last full green run) | Not run again | Pass (the `-reduced` shots) | Not run | |
 | 4 Dec 2026 | R7d.12 (inbox pattern) | Uncommitted (`ui/r7d-coordinator`, on `3c90ad4`) | Pass (eslint on the changed folders and test files) | Pass | **Partial:** `tests/unit/components` and `tests/unit/screens`, 68 files, 816 tests pass. The full run was not run. | Not run | Not run | Browser check of `/lab/patterns/inbox` at 3 widths, 0 console errors (no lab shots) | Not run (no color token changed) | Zoom by keyboard only (Enter on "Zoom in"); no full walk | Not run | Not run | |
+
+| 5 Dec 2026 | Baseline gate 2 session 1 (§1 step 5) | `4aa6828` (`ui/r7d-gate2`) | Pass (0 errors, the same 1 warning) | Pass | Pass (full run: 137 files, 1520 tests) | Not run | Not run | — | — | — | — | — | Before any change. |
+| 5 Dec 2026 | Gate 2 session 1 (§11.23) | Uncommitted (`ui/r7d-gate2`, on `4aa6828`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 141 files, 1549 tests).** | Pass (60, `E2E_PORT=3100`, production build). A first run had 5 failures: a leftover dev server held port 3100. | Pass (inside `test:e2e`) | `/lab/screens/C4`: 81 shots at 4 widths, then 10 retakes after the fixes. All 200. Console errors only on the broken-scan state (the expected 404). | Not run (no color token changed) | Browser walk of the Verify dialog, the Return composer and the focus after each. No full walk. | In the shot run | Not run | |
+| 5 Dec 2026 | Gate 2 session 2 (§11.24) | Uncommitted (`ui/r7d-gate2`, on `4aa6828`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 147 files, 1595 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `/lab/screens/C5`, `C6`, `C7`: 80 shots at 2 widths, all pass. Browser walk: focus after each action, page overflow 0 at 5 widths on C5 (after the fix), C6, C7, 0 console errors. | Not run (no color token changed) | Focus walk of the main actions only; the full walk is R7d.20 | Not run | Not run | |
+| 5 Dec 2026 | Gate 2 session 3 (§11.25) | Uncommitted (`ui/r7d-gate2`, on `ee20bbd`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 151 files, 1621 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `/lab/screens/C3`, `C8`, `SV`: 70 shots at 2 widths, all pass. Browser walk: side-sheet focus stays inside and returns, no page overflow and no cut text at 5 widths, no console error. | Not run | Part (side sheets and main buttons; full walk is R7d.20) | Not run | Not run | Preview only; nothing routed. |
+| 5 Dec 2026 | Gate 2 validation, R7d.20 (§11.26) | Fixes uncommitted (`ui/r7d-gate2`, on `f1df675`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 151 files, 1628 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | Pass: 429 (5 viewports, light and dark) | Pass (inside `test`) | Pass for the walk of §11.26. Inbox record selection not checked. | Pass: 39 images with reduced motion | Not run | Gate 2 shown. Nothing routed. |
+| 5 Dec 2026 | Gate 2 owner changes (§11.27) | Uncommitted (`ui/r7d-gate2`, on `f1df675`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 152 files, 1640 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | C6 to C8: 165, all 200. 4 console errors from the screenshot tool | Pass (inside `test`) | Part: add and remove a rubric line | Part: inside the 165 shots | Not run | Preview only; nothing routed. |
+| 5 Dec 2026 | Gate 2 integration, R7d.21 (§11.28) | `ui/r7d-gate2` | Not run on the final code (owner: skip). Last run before the C4 tab fix: pass, 1 old warning | Pass | Related tests only on the final code (owner: skip the full run). Last full run, before the C4 tab fix: 153 files, 1643 tests pass | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | No live shots: the owner skipped them; R7d.22 paused | Not run on the final code | Not run | Not run | Not run | C3 to C8 and SV are live |
+| 5 Dec 2026 | Gate 2 before the pull request (merge of `dev` with PR #102, the #83 text fixes) | `3969f20` (test), `0e4315d` (test:e2e, docs only since) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 164 files, 1808 tests).** | Pass (69, `E2E_PORT=3100`, production build, signed-in tests on the Neon `dev` branch) | Pass (inside `test:e2e`) | No shots (R7d.22 folds into R8.8) | Not run | Not run | Not run | Not run | Migration `0016` applied to the Neon `dev` branch. The merge had no text conflict. |
 
 ---
 
