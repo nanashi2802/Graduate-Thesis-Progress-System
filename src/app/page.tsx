@@ -109,12 +109,13 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
-const STEPS: { label: string; icon: LucideIcon }[] = [
-  { label: "Upload manuscript", icon: Upload },
-  { label: "Adviser review", icon: UserRound },
-  { label: "Panel feedback", icon: MessageSquareText },
-  { label: "Revisions", icon: RefreshCw },
-  { label: "Signed form clearance", icon: FileSignature },
+// `tile`: the colored icon tile of each step, from the status tones (DESIGN.md §11.3) and the brand colors.
+const STEPS: { label: string; icon: LucideIcon; tile: string }[] = [
+  { label: "Upload manuscript", icon: Upload, tile: "bg-tone-active-bg text-tone-active-fg" },
+  { label: "Adviser review", icon: UserRound, tile: "bg-maroon-50 text-maroon-700" },
+  { label: "Panel feedback", icon: MessageSquareText, tile: "bg-gold-100 text-gold-700" },
+  { label: "Revisions", icon: RefreshCw, tile: "bg-tone-pending-bg text-tone-pending-fg" },
+  { label: "Signed form clearance", icon: FileSignature, tile: "bg-tone-done-bg text-tone-done-fg" },
 ];
 
 
@@ -292,10 +293,14 @@ export default function Home() {
                     <li
                       key={s.label}
                       style={{ "--i": i } as CSSProperties}
-                      className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-2.5 shadow-[0_0_0_1px_rgb(30_22_23/0.07),0_4px_10px_-6px_rgb(30_22_23/0.2)]"
+                      className="flex h-28 flex-col items-center justify-center gap-2.5 rounded-xl bg-white px-3 text-center shadow-[0_0_0_1px_rgb(30_22_23/0.07),0_4px_10px_-6px_rgb(30_22_23/0.2)]"
                     >
-                      <s.icon aria-hidden="true" strokeWidth={1.5} className="size-5 shrink-0 text-neutral-700" />
-                      <span className="text-[13px] leading-tight text-neutral-700">{s.label}</span>
+                      <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", s.tile)}>
+                        <s.icon strokeWidth={1.5} className="size-5" />
+                      </span>
+                      <span className="flex min-h-[2.4em] items-center text-[13px] leading-tight font-medium text-neutral-800">
+                        {s.label}
+                      </span>
                     </li>
                   ))}
                 </ul>
