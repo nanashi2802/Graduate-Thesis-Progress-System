@@ -32,7 +32,7 @@ export default function PrivacyPage() {
     <main id="main" className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-12 text-base leading-7 sm:px-8">
       <header className="flex flex-col gap-3">
         <h1 className="font-serif text-3xl font-semibold">Privacy notice</h1>
-        <p className="rounded-md border border-border bg-card p-3 font-medium">Draft. PUP has not approved this notice. Last change: 5 December 2026.</p>
+        <p className="rounded-md border border-border bg-card p-3 font-medium">Draft. PUP has not approved this notice. Last change: 6 December 2026.</p>
         <p>
           ThesIsko tracks the progress of graduate theses in the PUP Department of Computer Engineering. This notice follows the Data Privacy Act of 2012
           (Republic Act 10173).
@@ -44,9 +44,11 @@ export default function PrivacyPage() {
           items={[
             "Account: name, email address, role and account status. A password, or your Google account identifier, name and email address.",
             "Study record: degree level, program start term, comprehensive exam date, research writing course, thesis title and Adviser.",
-            "Files: manuscript versions, scans of signed forms, evaluation sheets and the official receipt.",
+            "Files: manuscript versions, scans of signed forms, evaluation sheets, the official receipt, and conference and journal publication proofs.",
             "Work on the thesis: comments, replies, consultation notes, schedules, meeting links, minutes, evaluation entries and verdicts.",
-            "Records of use: actions in the system, notices, email delivery results and a coded count of sign-in attempts.",
+            "Statuses from other offices that the Coordinator records: ethics, IPMO, RPO and copyright.",
+            "Records of use: actions in the system, notices, your email choices, email delivery results and a coded count of sign-in attempts.",
+            "Technical records that the hosting and sign-in services can keep, such as your IP address and browser type.",
           ]}
         />
         <p>The system shows no subject grade. A scanned evaluation sheet can show the scores and the grade that are written on the paper. We ask only for data that the thesis process needs.</p>

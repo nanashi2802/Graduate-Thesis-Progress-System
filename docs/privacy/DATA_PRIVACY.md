@@ -33,10 +33,12 @@ Rules 3 and 4 are **not built yet** (section 8). `[CONFIRM]` the reading of rule
 | Account: name, email, role, status, Google identifier | Sign-in and access | Self, Coordinator | While active, then marked not in use |
 | Study record: degree level, start term, exam date, writing course, title, Adviser | Thesis process, residency warning | Self, Adviser, Coordinator, assigned Panel Members (part) | Follows the PUP student records rule |
 | Manuscript versions | Review and defense | Self, Adviser, Panel Members after BR-08, Coordinator | Follows the PUP thesis records rule |
-| Signed form scans (they hold signatures), official receipt, evaluation sheets | Proof for each gate and clearance | By role | Follows the PUP records rule |
+| Signed form scans (they hold signatures), official receipt, evaluation sheets, conference and journal publication proofs | Proof for each gate and clearance | By role | Follows the PUP records rule |
 | Comments, minutes, consultation log, schedules, meeting links, evaluation entries, verdicts | Thesis process | By role | Until the thesis record closes, then as PUP sets |
+| Outside-office statuses: ethics, IPMO, RPO, copyright | Gates and clearance | By role | Follows the PUP records rule |
 | Audit records | Accountability | Coordinator | As long as the related record |
-| Notices and email log | Delivery and follow-up | Self, Coordinator (log) | 12 months |
+| Notices, email choices and email log | Delivery and follow-up | Self, Coordinator (log) | 12 months |
+| Technical logs and sessions at the providers, such as IP address and browser type `[CONFIRM]` the fields and periods | Security and operation | Maintainers, providers | As each provider sets |
 | Sign-in attempt counts (a hash, no address) | Stop password guessing | Nobody in the app | Already removed when old |
 
 The system shows no subject grade and no grade equivalent (BR-15), and holds no advertising or analytics data. **But** the scanned evaluation sheets (TDW 08 and TDW 13) have fields for the score and the grade equivalent, and TDW 03 has an email field. So the stored files can hold them.
