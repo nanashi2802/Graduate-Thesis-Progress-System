@@ -81,6 +81,46 @@ test.describe("shell", () => {
     }
   });
 
+  // R8.7 (issue #96, UX-P-08, BR-18): a click on a locked item shows its reason; keyboard focus shows it too; Escape
+  // closes it and focus stays on the item. The seeded Student has at least one locked item (Clearance before Milestone 3).
+  test("a click and keyboard focus on a locked item show its reason; Escape closes it", async ({ page }) => {
+    await page.goto("/student/dashboard");
+    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
+    const item = nav.locator('[data-locked="true"]').first();
+    await expect(item).toBeVisible();
+    const reason = (await page.locator(`[id="${await item.getAttribute("aria-describedby")}"]`).textContent()) ?? "";
+    const hint = page.locator('[data-slot="locked-hint"]');
+    await item.click({ force: true }); // aria-disabled: Playwright waits for "enabled" without force
+    await expect(hint).toHaveText(reason);
+    await expect(item).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(hint).toHaveCount(0);
+    await expect(item).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(item).toBeFocused();
+    await expect(hint).toHaveText(reason);
+  });
+
+  // R8.9 keyboard pass (WCAG 2.4.3, 2.4.7): Tab from a locked item with its reason open moves to the next item, never
+  // to the page body (the popover's focus guards took one Tab before the fix).
+  test("Tab from a locked item with its reason open goes to the next item", async ({ page }) => {
+    await page.goto("/student/dashboard");
+    const nav = page.locator('aside nav[aria-label="Student menu"]:not([aria-busy])');
+    const items = nav.locator('a, [data-locked="true"]');
+    const locked = nav.locator('[data-locked="true"]').first();
+    await expect(locked).toBeVisible();
+    const all = await items.evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+    const at = all.indexOf((await locked.textContent()) ?? "");
+    await page.keyboard.press("Tab"); // skip link
+    while (!(await locked.evaluate((e) => e === document.activeElement))) await page.keyboard.press("Tab");
+    await expect(page.locator('[data-slot="locked-hint"]')).toHaveCount(1);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+    if (at + 1 < all.length) await expect(items.nth(at + 1)).toBeFocused();
+    await expect(page.locator('[data-slot="locked-hint"]')).toHaveCount(0);
+  });
+
   // R7a.11 step 2 (issue #90, UX-D-17): a plain click on the current page starts no server render.
   test("a click on the current page starts no navigation; Ctrl and middle click still open it", async ({ page, context }) => {
     await page.goto("/student/dashboard");
@@ -126,6 +166,27 @@ test.describe("shell", () => {
       await page.keyboard.press("Escape");
       await expect(drawer).toBeHidden();
       await expect(open).toBeFocused();
+    });
+
+    // R8.7 (issue #96, UX-P-08, BR-18): on a tablet a tap on a locked item shows its reason, and the drawer stays open.
+    test.describe("touch", () => {
+      test.use({ hasTouch: true });
+
+      test("a tap on a locked item in the drawer shows its reason; the drawer stays open", async ({ page }) => {
+        await page.goto("/student/dashboard");
+        await page.getByRole("button", { name: "Open menu" }).tap();
+        const drawer = page.getByRole("dialog", { name: "Student menu" });
+        await expect(drawer).toBeVisible();
+        const item = drawer.locator('[data-locked="true"]').first();
+        await expect(item).toBeVisible();
+        const reason = (await page.locator(`[id="${await item.getAttribute("aria-describedby")}"]`).textContent()) ?? "";
+        await item.tap({ force: true });
+        await expect(page.locator('[data-slot="locked-hint"]')).toHaveText(reason);
+        await expect(drawer).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator('[data-slot="locked-hint"]')).toHaveCount(0);
+        await expect(drawer).toBeVisible();
+      });
     });
 
     // R7a.11 step 2 (issue #90): the click on the current page still closes the drawer.

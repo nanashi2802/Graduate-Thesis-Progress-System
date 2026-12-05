@@ -96,6 +96,7 @@ const LIVE_ROUNDS: Record<string, LivePage[]> = {
   audit: [
     { id: "LOGIN", role: null, path: "/login" },
     { id: "LOGIN-reset", role: null, path: "/login/reset" },
+    { id: "LANDING", role: null, path: "/" },
     { id: "S1", role: "student", path: "/student/dashboard" },
     { id: "S2", role: "student", from: "/student/dashboard", match: /^\/student\/pr\/[^/?#]+/ },
     { id: "S3", role: "student", path: "/student/documents" },

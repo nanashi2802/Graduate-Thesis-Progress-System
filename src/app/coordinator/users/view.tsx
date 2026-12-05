@@ -19,7 +19,7 @@ import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table"
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { StatusPill } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { withQuery } from "../_lib/student-filters";
 import { emailChangeCopy } from "./copy";
 import { ROLE_FILTERS, type RoleFilter } from "./filters";

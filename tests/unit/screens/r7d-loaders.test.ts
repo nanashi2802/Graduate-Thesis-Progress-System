@@ -30,7 +30,7 @@ vi.mock("@/app/coordinator/templates/actions", () => trap(["saveTemplateAction"]
 vi.mock("@/server/auth/session", () => ({ getSessionState: async () => ({ status: "signed_out" }) }));
 vi.mock("@/server/data/db", () => ({ getDb: () => (calls.push("getDb"), {}) }));
 vi.mock("@/server/data/coordinator", () => ({ InputProblem: class extends Error {} }));
-vi.mock("@/app/_components/access-denied", () => ({ AccessDenied: () => null }));
+vi.mock("@/components/patterns/access-denied", () => ({ AccessDeniedPage: () => null, RECORD_REASON: {} }));
 vi.mock("@/server/data/submission-view", () => trap(["submissionView"]));
 vi.mock("@/app/_components/pdf-pane", () => ({ PdfPane: () => null }));
 

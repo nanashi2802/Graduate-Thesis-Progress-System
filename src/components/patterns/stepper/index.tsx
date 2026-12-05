@@ -2,6 +2,7 @@
 // Completed: solid maroon circle with a white check. Current: Golden Yellow circle with a maroon edge.
 // Locked: an outline circle with the `lock` glyph. This follows the brand guide sample app (UX-D-11 item 2):
 // maroon for progress made, gold only for "you are here". A check, never a PUP logo shape (F1).
+// Below 640 px the labels of the other steps are for screen readers only (UX-041).
 import { Glyph } from "@/components/patterns/glyphs";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ export function Stepper({ current, completed, compact = false, className }: Step
             {i > 0 ? (
               <span
                 aria-hidden="true"
-                className={cn("h-px", compact ? "w-3" : "w-6 sm:w-10", states[i - 1] === "completed" ? "bg-primary" : "bg-divider-strong")}
+                className={cn("h-px", compact ? "w-3" : "w-4 sm:w-10", states[i - 1] === "completed" ? "bg-primary" : "bg-divider-strong")}
               />
             ) : null}
             <span
@@ -54,6 +55,8 @@ export function Stepper({ current, completed, compact = false, className }: Step
             <span
               className={cn(
                 compact ? "sr-only" : "text-sm whitespace-nowrap",
+                // UX-041 (R8.8): below 640 px only the current label shows, so the four steps fit a 390 px phone.
+                !compact && state !== "current" && "max-sm:sr-only",
                 !compact && state === "current" && "text-base font-semibold text-foreground",
                 !compact && state === "completed" && "text-foreground",
                 !compact && state === "locked" && "text-muted-foreground",

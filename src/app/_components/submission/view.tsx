@@ -10,7 +10,7 @@ import { IdentityLine } from "@/components/patterns/identity-line";
 import { StatusPill, type DocumentState, type Tone } from "@/components/patterns/status";
 import { formLabel, gateLabel, gateResultLabel } from "@/components/patterns/status/labels";
 import { RULED_HEADING, TaskList } from "@/components/patterns/task-list";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/patterns/button";
 
 export type SvRole = "student" | "adviser" | "panel_member" | "coordinator";
 

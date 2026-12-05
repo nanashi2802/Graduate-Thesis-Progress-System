@@ -46,17 +46,18 @@ export const NO_FACTS: NavFacts = {
   defenseStarted: null,
 };
 
-/** Word for word from spec/SITEMAP.md §9 and IMPLEMENTATION_PLAN.md Task R2.1. */
+/** The first sentence word for word from spec/SITEMAP.md §9 and Task R2.1. The second says what opens the item (R8.7,
+ *  issue #96; approved at UX-P-08, 5 Dec 2026). */
 export const LOCKED = {
-  clearance: "Opens at Milestone 3.",
-  submission: "Opens at Gate 1b.",
-  results: "Opens when the Coordinator verifies the sheets.",
-  defenseDay: "Opens at the scheduled start.",
-  panelManuscript: "Opens when your appointment and NDA are recorded.",
+  clearance: "Opens at Milestone 3. Milestone 3 starts when the Coordinator closes your Pre-Final stage.",
+  submission: "Opens at Gate 1b. Gate 1b is done when each member of your Evaluation Committee endorses the manuscript.",
+  results: "Opens when the Coordinator verifies the sheets. The sheets are the scanned evaluation forms of your defense.",
+  defenseDay: "Opens at the scheduled start. The Coordinator confirms the date, the time and the room first.",
+  panelManuscript: "Opens when your appointment and NDA are recorded. The Coordinator verifies the appointment form and your NDA.",
   /** Decision R2-b, option B. */
-  fromRecord: "Open it from a record.",
-  /** No SITEMAP row: the Student has no thesis record yet (first day). Owner to confirm the words. */
-  noThesis: "Opens when the Coordinator sets up your thesis.",
+  fromRecord: "Open it from a record. Each Submission belongs to one thesis record.",
+  /** No SITEMAP row: the Student has no thesis record yet (first day). */
+  noThesis: "Opens when the Coordinator sets up your thesis. The Coordinator adds your thesis title and your Adviser.",
 } as const;
 
 export type NavOptions = {

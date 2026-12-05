@@ -13,13 +13,13 @@ export type BlockedActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "
   /** Why the action is blocked, word for word from SITEMAP §9. Leave it out when the action is open. */
   reason?: string;
   variant?: "primary" | "secondary" | "return" | "text";
-  /** compact: the 132 × 32 px row action. defense: 48 px on Defense Day. */
-  size?: "default" | "compact" | "defense";
+  /** compact: the 132 × 32 px row action. small: 28 px, for an inline form (R8.5). defense: 48 px on Defense Day. */
+  size?: "default" | "compact" | "small" | "defense";
   wrapperClassName?: string;
 };
 
 const VARIANT = { primary: "default", secondary: "outline", return: "return", text: "link" } as const;
-const SIZE = { default: "default", compact: "sm", defense: "defense" } as const;
+const SIZE = { default: "default", compact: "sm", small: "sm", defense: "defense" } as const;
 
 export function BlockedAction({
   children,

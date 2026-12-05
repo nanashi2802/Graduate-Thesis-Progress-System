@@ -3,14 +3,15 @@
 // R7c-b A: the shared review view with the Adviser role. R7b-b A: the reads come from the shared workspace loader
 // (the reads of the old shared workspace, deleted at R7c.6). D-4b: the degree level and the committee come from
 // `workspaceFor().identity`. The same server actions, bound to the milestone or the commit here.
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { PdfPane } from "@/app/_components/pdf-pane";
 import { RevisionPanel } from "@/app/_components/revision-panel";
 import { endorseCommit, endorseGate1a, postThreadAction, replyAction, resolveAction, returnToStudent } from "@/app/_lib/pr-actions";
 import { loadWorkspace } from "@/app/_lib/workspace-loader";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPhtDate } from "@/lib/date";
-import { getRoleState } from "@/server/auth/session";
+import { getRoleState, PORTAL } from "@/server/auth/session";
 import type { DataContext } from "@/server/data/access";
 import { getDb } from "@/server/data/db";
 import { ReviewView, type ReviewGate } from "@/app/_components/review-view";
@@ -27,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx: DataContext = { db: getDb(), actor: state.actor };
   const load = await loadWorkspace(ctx, prId, { commit: typeof commit === "string" ? commit : undefined, page: typeof page === "string" ? page : undefined });
-  if (load.kind === "denied") return <AccessDenied reason="You cannot open this manuscript. It belongs to another thesis." />;
+  if (load.kind === "denied") return <AccessDeniedPage homeHref={PORTAL.adviser} signOutAction={signOut} reason={RECORD_REASON.manuscript} />;
   if (load.kind === "missing") return <EmptyState title="This manuscript was not found." body="Go back to your dashboard and open it from there." />;
   const { ws, selected, viewPage } = load;
   const { milestone, commits, pr, locked, threads, identity } = ws;

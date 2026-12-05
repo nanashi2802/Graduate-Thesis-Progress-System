@@ -277,9 +277,62 @@ One row for each route in `spec/SITEMAP.md`, plus `/login/reset`. "Exists" means
 | UX-037 | Dev server | — | Observed. `pnpm dev` (the owner's server on port 3000) returned HTTP 500 for S2, A2, P2 and all four SV routes. The log says "Jest worker encountered 2 child process exceptions" and "write EPIPE". The production build renders S2, A2 and SV. Hypothesis: the dev render worker crashes on these routes, or the long-running dev server was in a bad state. Not checked after a restart. **R1 (25 Nov 2026):** the same crash hit the new dynamic route `/lab/patterns/[name]`, while the static `/lab` routes worked. Every route that failed has a dynamic segment. Stronger hypothesis: the dev worker for dynamic routes crashes. **Resolved 25 Nov 2026:** the cause was a stale Turbopack cache in `.next/dev` (814 MB). A new dev server still served the old `globals.css` until the cache was deleted. After `rm -rf .next/dev` and a restart, S2, A2, P2, S5, C6 and the 4 SV routes returned 200 in dev. Fix for the future: stop `pnpm dev`, delete `.next/dev`, start it again. | `/lab` previews run on the dev server. R5 previews need these routes. | `.next/dev/logs/next-development.log`, `ui-shots/audit-dev-smoke/` | Low (resolved) | 1.35 | Restart the dev server and check again before R5. If it still fails, diagnose it in R5. | Presentation (tooling) |
 | UX-039 | Slot lists | Student, Adviser | Observed. A4 lists a confirmed slot as "In person · Confirmed" with no Student name. S4 shows "Confirmed · In person · Confirmed". | G5: the row must say whose slot it is. Repeated words. | `ui-shots/audit/flow-booking-3-adviser-after-confirm.png`, `S4-desktop-light.png` | Low | 1.20 | `slot-list`. R6. | Presentation |
 
-| UX-040 | `pdf-viewer` pager | Student, Adviser, Panel Member | Observed (Round H check). When the PDF does not load, the pager still shows "Page 1 of 0" with its buttons. | The pager suggests a document that is not there. | `ui-shots/round-h/P2-desktop-relay1.png` | Low | 0.95 | Hide the pager until the page count is known. R5 `pdf-viewer`. | Presentation |
+| UX-040 | `pdf-viewer` pager | Student, Adviser, Panel Member | Observed (Round H check). When the PDF does not load, the pager still shows "Page 1 of 0" with its buttons. | The pager suggests a document that is not there. | `ui-shots/round-h/P2-desktop-relay1.png` | Low | 0.95 | Hide the pager until the page count is known. R5 `pdf-viewer`. | Presentation **Resolved (R5, checked in R8.9):** the count line says "Opening the PDF…" and hides after a load error (`pageLabel`). |
 
 UX-038 is not used (merged into UX-011 during scoring).
+
+### 5.1 R8.8 full validation (5 Dec 2026)
+
+**Method:** production build (`pnpm start -p 3100`) of `ui/r8-cleanup` with UX-P-08 integrated, not committed. Data: the Neon `dev` branch (`pnpm db:seed-dev`). First a text check of 34 entries (HTTP 200, the right `h1`, no sideways scroll at 1280 px). Then `LAB_LIVE=1 pnpm lab:shots audit`: 363 shots in `ui-shots/r8-live/` (5 viewports, light and dark, one reduced-motion pass), all HTTP 200. I looked at each contact sheet. A DOM probe at 390, 768 and 1024 px found the causes of UX-041 to UX-044. The table above stays as the Stage 1 record.
+**Keyboard (R8.9):** a Playwright Tab walk at 1280 px on 27 routes (every role's screens, LOGIN, `/login/reset`, `/`): 540 stops. Each stop has a name and a visible focus ring, and each signed-in page starts with "Skip to content". The walk found UX-049 (fixed). After the fix: 0 issues. **First day:** the seed data is not a first day for most screens; "—" means not seen.
+
+| ID | Route | Light | Dark | Desktop | Laptop | Tablet | Phone | Keyboard | First day | Findings |
+| :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
+| LOGIN | `/login` | OK | OK | OK | OK | OK | OK | — | — | — |
+| — | `/login/reset` | OK | OK | OK | OK | OK | OK | — | — | At 768 px the photo panel tagline is below the fold. Note only. |
+| LANDING | `/` | OK | OK | OK | OK | OK | OK | — | — | The motion shots catch the entry animation mid-way. The reduced-motion shot is complete. Not a defect. |
+| S1 | `/student/dashboard` | OK | OK | OK | OK | OK | **Issue** | — | — | **UX-041** (page 486 px wide at 390 px) |
+| PROCESS | `/student/process` | OK | OK | OK | OK | OK | OK | — | — | — |
+| S2 | `/student/pr/[prId]` | OK | OK | OK | OK | OK | OK | — | — | — |
+| S3 | `/student/documents` | OK | OK | OK | OK | OK | OK | — | — | — |
+| S4 | `/student/schedule` | OK | OK | OK | OK | OK | OK | — | — | — |
+| S5 | `/student/defense/[defenseId]` | OK | OK | OK | OK | OK | OK | — | — | "Rubric total" is empty. Data note (no saved sheet). |
+| S6 | `/student/clearance` | OK | OK | OK | OK | OK | OK | — | — | — |
+| A1 | `/adviser/dashboard` | OK | OK | OK | **Issue** | OK | **Issue** | — | — | **UX-041** (490 px at 390 px), **UX-043** (1024 px) |
+| A2 | `/adviser/pr/[prId]` | OK | OK | OK | OK | OK | OK | — | — | — |
+| A3 | `/adviser/consultations` | OK | OK | OK | OK | **Issue** | OK | — | — | **UX-044** |
+| A4 | `/adviser/availability` | OK | OK | OK | OK | OK | OK | — | — | — |
+| A5 | `/adviser/defense/[defenseId]` | OK | OK | OK | OK | OK | OK | — | — | — |
+| P1 | `/panel/dashboard` | OK | OK | OK | OK | OK | **Issue** | — | — | **UX-042**, UX-045 |
+| P2 | `/panel/pr/[prId]` | OK | OK | OK | OK | OK | **Issue** | — | — | **UX-042**. Console: the PDF 404 (dev data, known since R1.5); the in-place error shows. |
+| P3 | `/panel/availability` | OK | OK | OK | OK | OK | **Issue** | — | — | **UX-042** |
+| P4 | `/panel/defense/[defenseId]` | OK | OK | OK | OK | OK | **Issue** | — | — | **UX-042** |
+| C1 | `/coordinator/dashboard` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C2 | `/coordinator/students` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C3 | `/coordinator/committees` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C4 | `/coordinator/documents` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C5 | `/coordinator/schedule` | OK | OK | OK | OK | OK | OK | — | — | UX-045 ("Printed copies" at 768 px) |
+| C6 | `/coordinator/defense/[defenseId]` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C7 | `/coordinator/clearance` | OK | OK | OK | OK | OK | OK | — | — | UX-046 |
+| C8 | `/coordinator/templates` | OK | OK | OK | OK | OK | OK | — | — | — |
+| C9 | `/coordinator/users` | OK | OK | OK | OK | OK | OK | — | — | UX-045 ("Edit" at 1024 px) |
+| C10 | `/coordinator/audit` | OK | OK | OK | OK | OK | OK | — | — | UX-047 |
+| SV | `/{student,adviser,panel,coordinator}/submission/[id]` | OK | OK | OK | OK | OK | SV-panel: **Issue** | — | — | SV-panel: **UX-042**. All 4: UX-048. Console: the PDF 404 (dev data). |
+
+**Reduced motion:** the pass rendered complete pages, with no element caught mid-way.
+**Console:** errors only on P2 and the 4 SV routes (55 of 363 shots), all the PDF 404 of the dev data.
+
+| ID | Where | Role | Issue | Why it matters | Evidence | Severity | Fix | Kind |
+| :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
+| UX-041 | S1, A1 at 390 px | Student, Adviser | Observed. The `stepper` pattern does not wrap. The last step ("Clearance, not started") ends at 486 px (S1) and 490 px (A1), so the whole page scrolls sideways. PROCESS hides the stepper below 640 px (`max-sm:hidden`); S1 and A1 do not. | `DESIGN.md` §5.6: no sideways page scroll on a phone | `ui-shots/r8-live/S1-phone-light.png`, DOM probe | Medium | **Fixed 5 Dec 2026** (owner: "Fix them now"): below 640 px the `stepper` shows only the current label; the other labels stay for screen readers. S1 and A1 are 390 px wide. | Presentation |
+| UX-042 | Top bar at 390 px | Panel Member (any long name) | Observed. The user menu button keeps up to 200 px for the name. With the theme switch and the bell, the bar ends at 417 px. | The same rule. Each Panel Member page scrolls sideways. | `ui-shots/r8-live/P1-phone-light.png`, DOM probe | Medium | **Fixed 5 Dec 2026** (owner: "Fix them now"): the name truncates at 128 px below 640 px. P1 is 390 px wide. | Presentation |
+| UX-043 | A1 at 1024 px | Adviser | Observed. In the advisee row, the stepper label "Clearance" overlaps the text "No manuscript yet". | Text overlap | `ui-shots/r8-live/A1-laptop-sm-light.png` | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): the row goes side by side from 1280 px (`xl:`), so the stepper has its own line at 1024 px. | Presentation |
+| UX-044 | A3 at 768 px | Adviser | Observed. The minor column "Last meeting" is invisible but keeps 115 px, so the table shows a blank band. Cause: `queue-table` collapses a minor column with a 0-width `<col>`, which works only in `table-fixed` (compact density). A3 uses `comfortable`. | A blank column looks broken | `ui-shots/r8-live/A3-tablet-light.png`, DOM probe | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): `queue-table` uses the fixed layout for any table with a minor column. The column is 0 px at 768 px. A3 then scrolls in its frame at 768 px, with the UX-045 hint. | Presentation |
+| UX-045 | P1 (1024, 768 px), C5 (768 px), C9 (1024 px) | Panel Member, Coordinator | Observed. Wide tables scroll inside their frame as designed, but the cut column ("Action", "Printed copies", "Edit") gives no sign that more is to the right. | A user can miss the row action | Contact sheets P1, C5, C9 | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): `queue-table` shows a shade on the right edge while the frame can scroll further right (`hasMoreRight`). | Presentation |
+| UX-046 | C7 at 390 px | Coordinator | Observed. In the stacked card, the labels of mono columns ("Items done", "Waiting") show in the mono font. | Mixed label fonts | `ui-shots/r8-live/C7-phone-light.png` | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): the stacked label uses the sans font. | Presentation |
+| UX-047 | C10 at 1024 px | Coordinator | Observed. The Student and Actor filters are cut to "All St…" and "All act…". | Hard to read the filter | `ui-shots/r8-live/C10-laptop-sm-light.png` | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): the 5-column filter row starts at 1280 px; at 1024 px it has 2 columns. | Presentation |
+| UX-048 | SV, all roles, desktop | All | Observed. When the PDF does not load, the viewer keeps its full height under the error card. | A large empty area | `ui-shots/r8-live/SV-adviser-desktop-light.png` | Low | **Fixed 5 Dec 2026** (owner: "Proceed those UX items"): the `pdf-viewer` frame drops its fixed height when the file fails. | Presentation |
+| UX-049 | Sidebar, a locked item | Student, Panel Member | Observed (R8.9 keyboard walk). Tab from a locked item with its reason open put focus on the page body for one key press. Cause: the focus guards of the open Base UI popover (R8.7). | WCAG 2.4.3 focus order, 2.4.7 focus visible | `tests/e2e/shell.spec.ts` ("Tab from a locked item…", failed before the fix) | Medium | **Fixed 5 Dec 2026:** Tab closes the popover first (`flushSync`), so focus moves to the next item. | Behavior (keyboard) |
 
 ---
 
@@ -301,6 +354,24 @@ Task 1.6 walked one flow live (consultation booking) and checked the others by c
 | 7 Exception flows (Return, failed defense, substitutes) | All | Not checked | — | Walk in R7 with fresh data |
 | 8 Comment contexts | All | Code (SV counts threads and document comments) | — | — |
 | 9 Notifications along the flow | All | Live (one notification after the booking) | The bell shows a count. The panel is a `<details>` popover. | D-08 (R2) |
+
+
+### 6.1 R8.9 check (5 Dec 2026)
+
+The table above stays as the Stage 1 record. No live walk with writes in R8 (UX-X-06: the owner decides). Each flow now has automated coverage on the real data layer (PGlite with the real migrations) and, for the shell, in the browser:
+
+| Flow (USERFLOW.md section) | Checked in R8.9 by | Result |
+| :---- | :---- | :---- |
+| 6.1 Consultation booking | `tests/unit/data/consultations.test.ts`, R8.8 shots of S4, A3, A4 | Pass |
+| 2 Defense cycle, upload, commit, threads, Ready, gates | `tests/unit/flow/milestone1.test.ts` (account to CERTIFIED with every role), the workspace tests | Pass |
+| 6.2 Defense date and confirmation | `milestone1` to `milestone3` flow tests, `defense.test.ts`; R8.8 shots of S4, C5 | Pass |
+| 6.3 Defense Day to close | `milestone2.test.ts`, `defense-day.test.ts`, `evaluation.test.ts`; R8.8 shots of A5, P4, C6 | Pass |
+| Document Verify and Return | data tests of documents and the inbox; R8.8 shots of S3, C4 | Pass |
+| 6.4 Clearance | `milestone3.test.ts` (to CLEARED), `clearance.test.ts`; R8.8 shots of S6, C7 | Pass |
+| 5.1 to 5.4 Flows by role | `tests/e2e/portals.spec.ts` (each home, Access Denied on another portal, 390 px fit), R8.6 record refusal | Pass |
+| 7 Exception flows (Return, failed defense, substitutes) | data tests: Return in the flow and document tests, substitutes in `committee.test.ts` and `defense.test.ts`, failed defenses in `milestones.test.ts` | Pass (by test, not walked live) |
+| 8 Comment contexts | thread tests in `milestone3.test.ts`, `dossier.test.ts` | Pass |
+| 9 Notifications along the flow | `notify*.test.ts`, `notifications.test.ts`; the bell in every R8.8 shot | Pass |
 
 ---
 

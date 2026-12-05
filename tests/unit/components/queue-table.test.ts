@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table";
+import { hasMoreRight, QueueTable, type QueueColumn } from "@/components/patterns/queue-table";
 
 type Row = { id: string; student: string; title: string; kind: string; days: number; blocked?: string };
 
@@ -189,5 +189,29 @@ describe("queue table scroll frame", () => {
     for (const phone of ["stack", "scroll"] as const) {
       expect(render({ phone })).toMatch(/data-slot="queue-table"[^>]*class="relative /);
     }
+  });
+});
+
+// R8.8 audit fixes (UI_UX_AUDIT.md §5.1, owner 5 Dec 2026).
+describe("queue table, R8.8 fixes", () => {
+  const minor: QueueColumn<Row>[] = [...COLUMNS, { key: "kind", label: "Queue", hideBelowLaptop: true, text: (r) => r.kind }];
+
+  it("UX-044: a comfortable table with a minor column uses the fixed layout, so the column collapses to 0", () => {
+    const html = render({ density: "comfortable", columns: minor });
+    expect(html).toMatch(/<table style="min-width:560px"[^>]*class="[^"]*table-fixed/);
+    expect(render({ density: "comfortable" })).not.toMatch(/table-fixed|min-width/);
+  });
+
+  it("UX-045: a hidden edge hint sits beside the scroll frame, for sighted users only", () => {
+    expect(render()).toMatch(/<div aria-hidden="true" data-slot="scroll-hint" hidden=""/);
+    expect(hasMoreRight({ scrollLeft: 0, clientWidth: 700, scrollWidth: 900 })).toBe(true);
+    expect(hasMoreRight({ scrollLeft: 200, clientWidth: 700, scrollWidth: 900 })).toBe(false);
+    expect(hasMoreRight({ scrollLeft: 199.5, clientWidth: 700, scrollWidth: 900 })).toBe(false);
+    expect(hasMoreRight({ scrollLeft: 0, clientWidth: 900, scrollWidth: 900 })).toBe(false);
+  });
+
+  it("UX-046: a stacked label uses the sans font, also in a mono column", () => {
+    const cols: QueueColumn<Row>[] = [...COLUMNS, { key: "kind", label: "Queue", mono: true, text: (r) => r.kind }];
+    expect(render({ columns: cols })).toMatch(/<td[^>]*data-label="Queue"[^>]*class="[^"]*max-sm:before:font-sans/);
   });
 });

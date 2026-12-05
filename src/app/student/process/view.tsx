@@ -7,7 +7,7 @@ import { Glyph } from "@/components/patterns/glyphs";
 import { formLabel } from "@/components/patterns/status";
 import { StepByStep } from "@/components/patterns/step-by-step";
 import { Stepper } from "@/components/patterns/stepper";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/patterns/button";
 import { cn } from "@/lib/utils";
 import type { MilestoneCode, MilestoneStatus } from "@/server/domain/milestone";
 import { activityTicks, processSteps, type DegreeLevel, type ProcessRecords, type ProcessActivity, type ProcessForm, type ProcessPosition, type StepCounts } from "./steps";

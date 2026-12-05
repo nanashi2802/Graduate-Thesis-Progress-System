@@ -10,7 +10,7 @@ import { nextZoom, ScanBar } from "@/components/patterns/pdf-viewer/scan-bar";
 import { PdfErrorBoundary, PdfLoadError, SCAN_LOAD_ERROR } from "@/components/pdf-load-error";
 import type { ScanTarget } from "@/server/data/documents";
 
-const PdfViewer = dynamic(() => import("@/components/pdf-viewer"), {
+const PdfViewer = dynamic(() => import("@/components/patterns/pdf-viewer"), {
   ssr: false,
   loading: () => <p className="text-sm text-muted-foreground">Loading the viewer…</p>,
 });

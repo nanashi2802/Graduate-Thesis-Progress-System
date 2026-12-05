@@ -10,7 +10,7 @@
 // Phone (decision R3-b): A stacked rows of label and value pairs (default); B a framed region that scrolls.
 import { Tooltip } from "@base-ui/react/tooltip";
 import Link from "next/link";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { Glyph, type GlyphName } from "@/components/patterns/glyphs";
 import { buttonVariants } from "@/components/ui/button";
@@ -214,6 +214,15 @@ export function QueueTable<Row>({
 }: QueueTableProps<Row>) {
   const tableId = useId();
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(groupBy?.defaultCollapsed ?? []));
+  const [more, setMore] = useState(false);
+  const watchScroll = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const check = () => setMore(hasMoreRight(el));
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
   const toggle = (k: string) =>
     setClosed((prev) => {
       const next = new Set(prev);
@@ -238,14 +247,16 @@ export function QueueTable<Row>({
     body: stack && "max-sm:flex max-sm:flex-col max-sm:gap-3 max-sm:p-3",
     tr: stack && "max-sm:flex max-sm:flex-col max-sm:rounded-card max-sm:border max-sm:border-border max-sm:py-2",
     td: stack &&
-      "max-sm:flex max-sm:h-auto max-sm:items-baseline max-sm:gap-3 max-sm:border-b-0 max-sm:py-1.5 max-sm:before:w-28 max-sm:before:shrink-0 max-sm:before:text-[0.8rem] max-sm:before:font-medium max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]",
+      "max-sm:flex max-sm:h-auto max-sm:items-baseline max-sm:gap-3 max-sm:border-b-0 max-sm:py-1.5 max-sm:before:w-28 max-sm:before:shrink-0 max-sm:before:text-[0.8rem] max-sm:before:font-sans max-sm:before:font-medium max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]",
   };
 
   // Compact tables use fixed widths. The table never gets narrower than its fixed columns plus 120 px for the
   // flexible column: below that it scrolls inside its frame, so headers and cells never overlap.
   const px = (w?: string) => (w && /^\d+px$/.test(w) ? parseInt(w, 10) : 0);
+  // UX-044: a minor column collapses only in the fixed layout, so a comfortable table with one uses it too.
+  const fixed = density === "compact" || columns.some((c) => c.hideBelowLaptop);
   const minWidth =
-    density === "compact"
+    fixed
       ? columns.filter((c) => !c.hideBelowLaptop).reduce((n, c) => n + (px(c.width) || 120), 0) + (action ? 132 + 32 : 0)
       : undefined;
   // A minor column below 1024 px (G5): the column stays in the table at 0 width, and its cells are invisible (also to
@@ -263,7 +274,7 @@ export function QueueTable<Row>({
   const table = (
     <table
       style={minWidth ? { minWidth: `${minWidth}px` } : undefined}
-      className={cn("w-full border-separate border-spacing-0 text-sm", density === "compact" && "table-fixed", ST.table, stack && "max-sm:min-w-0!")}
+      className={cn("w-full border-separate border-spacing-0 text-sm", fixed && "table-fixed", ST.table, stack && "max-sm:min-w-0!")}
     >
       <caption className="sr-only">{caption}</caption>
       <colgroup>
@@ -414,15 +425,26 @@ export function QueueTable<Row>({
 
   return (
     <Tooltip.Provider>
+      <div className="relative">
       <div
+        ref={watchScroll}
+        onScroll={(e) => setMore(hasMoreRight(e.currentTarget))}
         data-slot="queue-table"
         data-density={density}
         className={cn("relative rounded-card border border-border bg-card", phone === "scroll" ? "overflow-x-auto" : "max-sm:border-0 max-sm:bg-transparent sm:overflow-x-auto")}
       >
         {phone === "scroll" ? <div className="min-w-[720px]">{table}</div> : table}
       </div>
+      {/* UX-045: a shade on the right edge while more columns are to the right. */}
+      <div aria-hidden="true" data-slot="scroll-hint" hidden={!more} className="pointer-events-none absolute inset-y-px right-px w-8 rounded-r-card bg-linear-to-l from-foreground/10 to-transparent" />
+      </div>
     </Tooltip.Provider>
   );
+}
+
+/** True while the frame can scroll further right (1 px slack for subpixel widths). */
+export function hasMoreRight(el: { scrollLeft: number; clientWidth: number; scrollWidth: number }) {
+  return el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
 }
 
 function SortMark({ dir }: { dir: "asc" | "desc" | null }) {

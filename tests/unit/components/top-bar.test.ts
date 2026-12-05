@@ -48,6 +48,23 @@ describe("top bar (R2.2)", () => {
     expect(html).toContain("Ana Cruz");
     expect(html).toMatch(/aria-haspopup="menu"/);
   });
+
+  it("truncates a long name at 128 px below 640 px, so the bar fits a 390 px phone (UX-042)", () => {
+    const html = renderToStaticMarkup(
+      createElement(UserMenu, {
+        userName: "Fake panel_member 3",
+        roleLabel: "Panel Member",
+        preferences: [],
+        account: { profile: { name: "Fake panel_member 3", email: "p@example.test", roleLabel: "Panel Member" }, changePassword: async () => ({}) },
+        actions: { savePreferences: noop, signOut: noop },
+      }),
+    );
+    const trigger = /<button[^>]*aria-haspopup="menu"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*aria-haspopup="menu"/.exec(html)!;
+    const cls = trigger[1] ?? trigger[2]!;
+    expect(cls).toContain("max-sm:max-w-32");
+    expect(cls).toContain("max-w-[200px]");
+    expect(html).toMatch(/<span class="truncate">Fake panel_member 3<\/span>/);
+  });
 });
 
 describe("failed email message (issue #91, FR-NTF-07, BR-18)", () => {

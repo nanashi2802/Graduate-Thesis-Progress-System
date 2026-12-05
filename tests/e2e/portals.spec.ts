@@ -24,6 +24,14 @@ for (const role of ROLES) {
       });
     }
 
+    // R8.8 (UX-041, UX-042): the home page does not scroll sideways on a 390 px phone (DESIGN.md §5.6).
+    test("fits a 390 px phone with no sideways scroll", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(role.home);
+      await expect(page.getByRole("heading", { level: 1, name: role.heading })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+
     test("sees Access Denied on another portal", async ({ page }) => {
       const other = ROLES.find((r) => r.name !== role.name)!;
       await page.goto(other.home);

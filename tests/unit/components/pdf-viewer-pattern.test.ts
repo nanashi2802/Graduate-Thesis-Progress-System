@@ -1,7 +1,7 @@
 // Task R5.5 (DESIGN.md §7.4 `pdf-viewer`, §8.6, UX-009, UX-040, UX-D-01, BR-07, ADR-009): the PDF viewer pattern.
-// It moves from src/components/pdf-viewer.tsx, with a re-export at the old path and the same props.
+// It moved from src/components/pdf-viewer.tsx (the old path is gone since R8.5) with the same props.
 // Page Up and Page Down move one page. The locked banner shows when the manuscript is locked. No "Page 1 of 0".
-// The page stays white in dark. The Round H tests (pdf-viewer.test.ts) still run on the old path.
+// The page stays white in dark. The Round H tests (pdf-viewer.test.ts) run on the pattern path.
 import { readFileSync } from "node:fs";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +18,6 @@ vi.mock("react-pdf", () => ({
 }));
 
 const pattern = await import("@/components/patterns/pdf-viewer");
-const old = await import("@/components/pdf-viewer");
 const { default: PdfViewer, pageAfterKey, pageLabel, pageAtScroll, scrollTopOf, pagesToRender, pageInRegion } = pattern;
 
 const url = "https://files.example.test/a.pdf";
@@ -26,10 +25,6 @@ const url = "https://files.example.test/a.pdf";
 describe("pdf viewer pattern (R5.5)", () => {
   beforeEach(() => {
     seen.page = undefined;
-  });
-
-  it("the old path re-exports the pattern (the same component, the same props)", () => {
-    expect(old.default).toBe(pattern.default);
   });
 
   it("Page Down and Page Up move one page, and stop at the first and the last page", () => {

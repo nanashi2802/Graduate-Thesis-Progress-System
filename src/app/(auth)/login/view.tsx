@@ -12,7 +12,7 @@ import { FormFeedback, PendingButton, type FormFeedbackState } from "@/component
 import { FormField, control } from "@/components/patterns/form-field";
 import { Reveal } from "@/components/patterns/reveal";
 import { ThemeToggle } from "@/components/patterns/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { cn } from "@/lib/utils";
 import { googleCallbackURL, nextFromSearch } from "./next-link";
 

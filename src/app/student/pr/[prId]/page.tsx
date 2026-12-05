@@ -1,7 +1,8 @@
 // `/student/pr/[prId]` (S2) (R7a.10): the Student's manuscript workspace (FR-REV-01 to 08, FR-REV-14, BR-05 to BR-07,
 // BR-18). R7b-b A (R7b.7): the reads come from the shared workspace loader, as on A2. The degree level comes from
 // `workspaceFor().identity` (D-4b). Same server actions.
-import { AccessDenied } from "@/app/_components/access-denied";
+import { signOut } from "@/app/(auth)/login/actions";
+import { AccessDeniedPage, RECORD_REASON } from "@/components/patterns/access-denied";
 import { CommitUploader } from "@/app/_components/commit-uploader";
 import { PdfPane } from "@/app/_components/pdf-pane";
 import { RevisionPanel } from "@/app/_components/revision-panel";
@@ -10,7 +11,7 @@ import { replyAction, resolveAction } from "@/app/_lib/pr-actions";
 import { loadWorkspace } from "@/app/_lib/workspace-loader";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { formatPhtDate } from "@/lib/date";
-import { getRoleState } from "@/server/auth/session";
+import { getRoleState, PORTAL } from "@/server/auth/session";
 import type { DataContext } from "@/server/data/access";
 import { getDb } from "@/server/data/db";
 import { StudentWorkspaceView } from "./view";
@@ -25,7 +26,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (state.status !== "ok") return null; // The portal layout already blocks this case.
   const ctx: DataContext = { db: getDb(), actor: state.actor };
   const load = await loadWorkspace(ctx, prId, { commit: typeof commit === "string" ? commit : undefined, page: typeof page === "string" ? page : undefined });
-  if (load.kind === "denied") return <AccessDenied reason="You cannot open this manuscript. It belongs to another thesis." />;
+  if (load.kind === "denied") return <AccessDeniedPage homeHref={PORTAL.student} signOutAction={signOut} reason={RECORD_REASON.manuscript} />;
   if (load.kind === "missing") return <EmptyState title="This manuscript was not found." body="Go back to your dashboard and open it from there." />;
   const { ws, newest, selected, viewPage } = load;
   const { milestone, commits, pr, locked, threads, identity } = ws;

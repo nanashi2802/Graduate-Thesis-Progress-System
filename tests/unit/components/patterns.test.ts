@@ -107,6 +107,28 @@ describe("BlockedAction (BR-18, UX-008)", () => {
     expect(html(h(BlockedAction, { size: "compact", variant: "secondary", children: "Check scan" }))).toContain("w-(--row-action-w)");
     expect(html(h(BlockedAction, { size: "defense", children: "Save my evaluation" }))).toContain("h-12");
   });
+
+  // R8.5 (UX-P-08): moved from the old action-button.test.ts when its callers moved to this pattern.
+  it("renders an open action with no aria-disabled and no description", () => {
+    const out = html(h(BlockedAction, { children: "Endorse (Gate 1a)" }));
+    expect(out).not.toContain('aria-disabled="true"');
+    expect(out).not.toContain("aria-describedby");
+  });
+
+  it("keeps a caller's aria-describedby and adds the reason id", () => {
+    const out = html(h(BlockedAction, { reason: "Write a reason first.", "aria-describedby": "hint", children: "Confirm" }));
+    expect(out).toMatch(/aria-describedby="hint [^"]+"/);
+  });
+
+  it("refuses a blocked action with a blank reason (BR-18)", () => {
+    expect(() => html(h(BlockedAction, { reason: "   ", children: "Confirm" }))).toThrow(/BR-18/);
+  });
+
+  it("has a small size for the inline forms, with no row-action width (R8.5)", () => {
+    const out = html(h(BlockedAction, { size: "small", variant: "secondary", reason: "Locked.", children: "Accept" }));
+    expect(out).toContain("h-7");
+    expect(out).not.toContain("w-(--row-action-w)");
+  });
 });
 
 describe("DocumentStamp (UX-015)", () => {
@@ -155,6 +177,15 @@ describe("Stepper", () => {
   it("hides the labels visually in compact mode but keeps them for screen readers", () => {
     const out = html(h(Stepper, { current: 1, completed: [], compact: true }));
     expect(out).toMatch(/class="sr-only"[^>]*>Proposal/);
+  });
+  it("shows only the current label below 640 px and keeps the others for screen readers (UX-041)", () => {
+    const out = html(h(Stepper, { current: 2, completed: [1] }));
+    const label = (name: string) => new RegExp(`<span class="([^"]*)">${name}<span class="sr-only">`).exec(out)![1]!;
+    expect(label("Proposal")).toContain("max-sm:sr-only");
+    expect(label("Final")).toContain("max-sm:sr-only");
+    expect(label("Clearance")).toContain("max-sm:sr-only");
+    expect(label("Pre-Final")).not.toContain("sr-only");
+    expect(out).not.toMatch(/class="[^"]*\bw-6 sm:w-10/);
   });
 });
 

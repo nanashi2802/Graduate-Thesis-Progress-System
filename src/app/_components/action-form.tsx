@@ -10,13 +10,14 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Result } from "@/app/_lib/run";
-import { ActionButton } from "@/components/action-button";
+import { BlockedAction } from "@/components/patterns/blocked-action";
 import { ConfirmDialog, type ConfirmCopy } from "@/components/patterns/dialog";
 import { FormFeedback, PendingButton, type FeedbackLines, type FormFeedbackState } from "@/components/patterns/form-feedback";
-import { FormField, control, type FormFieldProps } from "@/components/patterns/form-field";
 import { useToast } from "@/components/patterns/toast";
 
 const FALLBACK = "The change was not saved.";
+/** The PendingButton variant names, in the blocked-action names (R8.5). A blocked action is neutral in each. */
+const BLOCKED_VARIANT = { default: "primary", outline: "secondary", return: "return" } as const;
 
 export function ActionForm({
   action,
@@ -85,9 +86,9 @@ export function ActionForm({
     >
       {children}
       {blockedReason !== undefined ? (
-        <ActionButton type="submit" size="sm" variant={variant} blockedReason={blockedReason} className="self-start">
+        <BlockedAction type="submit" size="small" variant={BLOCKED_VARIANT[variant]} reason={blockedReason} wrapperClassName="self-start">
           {submitLabel}
-        </ActionButton>
+        </BlockedAction>
       ) : (
         <PendingButton pending={pending} label={submitLabel} pendingLabel="Saving…" variant={variant} size="sm" className="self-start" />
       )}
@@ -111,19 +112,3 @@ export function ActionForm({
   );
 }
 
-/**
- * The old field part, kept until R8 (R3.10). It now renders the FormField pattern: the label above the control,
- * linked by id. `hint` and `error` follow the contract (UX-011).
- */
-export function Field({ label, children, hint, error }: { label: string; children: FormFieldProps["children"]; hint?: string; error?: string }) {
-  const id = useId();
-  return (
-    <FormField label={label} id={id} hint={hint} error={error} reserve={false}>
-      {children}
-    </FormField>
-  );
-}
-
-/** Old class names, kept until R8 (R3.10). They are the one control class set of `form-field`. */
-export const inputClass = control.input;
-export const areaClass = control.textarea;

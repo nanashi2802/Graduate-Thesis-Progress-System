@@ -19,7 +19,7 @@ import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table"
 import { ReturnComposer, ReturnResult } from "@/components/patterns/return-composer";
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { StatusPill, type Tone } from "@/components/patterns/status";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/patterns/button";
 import { copiesText, dayLabel, type DateRequestRow, type DefenseRow } from "./rows";
 
 export const C5_TEXT = {

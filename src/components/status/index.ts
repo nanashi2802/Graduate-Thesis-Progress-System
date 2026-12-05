@@ -1,6 +1,4 @@
-export { DocumentStamp } from "./document-stamp";
-export { OutsideChip } from "./outside-chip";
-export { MilestoneStatusPill, StatusPill } from "./status-pill";
+// The status data (labels and tones). The components are in src/components/patterns/status (R8.4).
 export {
   documentStateView,
   documentHistoryLabel,

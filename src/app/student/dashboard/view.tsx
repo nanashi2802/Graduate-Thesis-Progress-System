@@ -9,7 +9,7 @@ import { Flag } from "@/components/patterns/flag";
 import { IdentityLine } from "@/components/patterns/identity-line";
 import { Stepper } from "@/components/patterns/stepper";
 import { TaskList } from "@/components/patterns/task-list";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/patterns/button";
 import { cn } from "@/lib/utils";
 import type { MilestoneStatus } from "@/server/domain/milestone";
 import { TitleEditor, type TitleEditorProps } from "./title-editor";
