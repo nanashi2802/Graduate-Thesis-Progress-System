@@ -1,17 +1,17 @@
 # CI commit check (AGENTS.md §3). The same check as the local hook.
-# Make this check required on `main` in the repository settings.
+# Required on `dev` by the repository ruleset (AGENTS.md §3).
 name: commit-policy
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  commit-policy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

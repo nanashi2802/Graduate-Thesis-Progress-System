@@ -1,0 +1,193 @@
+/*
+ * Design tokens (DESIGN.md §7.1 layer 1, §12; Tasks R1.1 and R1.5 of docs/ui-ux-audit/IMPLEMENTATION_PLAN.md).
+ * Only this file holds raw colors and sizes. globals.css imports it.
+ *
+ * Source: docs/reference/brand/ThesIsko-Design-Principles-Brand-Guidelines.docx v1.0 (Brand Colors,
+ * Supporting Colors, Color Combinations, Shapes and Buttons), approved in preview round UX-P-01 (UX-D-11).
+ * Product refinements (not in the brand guide): the dark set, the `active`, `locked` and `neutral` tones,
+ * `pending` in orange, and an input edge of 3:1.
+ *
+ * Themes (UX-D-01): the primitive ramps do not change between themes. The semantic tokens (§12.2) and
+ * the status tokens (§12.3) have a light set (:root) and a dark set (.dark). A component never uses
+ * `dark:` classes for colors: it uses these tokens, and the tokens change.
+ * tests/unit/components/contrast.test.ts checks both sets.
+ */
+
+/* §12.1 Primitive tokens (Tailwind theme). Maroon and gold use the brand step names (500 = the brand color). */
+@theme {
+  --color-maroon-50: #F7F0F0;  --color-maroon-100: #EDDBDB; --color-maroon-200: #D9B3B3;
+  --color-maroon-300: #C28585; --color-maroon-400: #A64D4D; --color-maroon-500: #800000;
+  --color-maroon-600: #720406; --color-maroon-700: #5C0B0F; --color-maroon-800: #3C070A;
+  --color-maroon-900: #2A0507;
+
+  --color-gold-50: #FEFBF1;  --color-gold-100: #FDF5DF; --color-gold-200: #FCE9BA;
+  --color-gold-300: #FADB91; --color-gold-400: #F7CB5F; --color-gold-500: #F4B41A;
+  --color-gold-600: #CA9210; --color-gold-700: #8A5F00; --color-gold-800: #5A3E00;
+
+  /* Cool neutrals: Canvas, Line, Slate and Ink from the brand guide; the steps between follow the same family. */
+  --color-neutral-0: #FFFFFF;   --color-neutral-50: #F8FAFC;  --color-neutral-100: #F1F5F9;
+  --color-neutral-200: #E2E8F0; --color-neutral-300: #CBD5E1; --color-neutral-400: #94A3B8;
+  --color-neutral-500: #64748B; --color-neutral-600: #475569; --color-neutral-700: #334155;
+  --color-neutral-800: #1E293B; --color-neutral-900: #0F172A;
+
+  /* Shapes and Buttons: 6 px controls, 8 px cards, 12 px panels. */
+  --radius-stamp: 2px; --radius-control: 6px; --radius-card: 8px; --radius-panel: 12px;
+  --shadow-popover: 0 8px 24px rgb(15 23 42 / 0.12);
+}
+
+/* §12.3 Status tokens as Tailwind colors (text-tone-done-fg, bg-tone-done-bg …). They follow the theme. */
+@theme inline {
+  --color-tone-neutral-fg: var(--tone-neutral-fg);   --color-tone-neutral-bg: var(--tone-neutral-bg);   --color-tone-neutral-line: var(--tone-neutral-line);
+  --color-tone-active-fg: var(--tone-active-fg);     --color-tone-active-bg: var(--tone-active-bg);     --color-tone-active-line: var(--tone-active-line);
+  --color-tone-pending-fg: var(--tone-pending-fg);   --color-tone-pending-bg: var(--tone-pending-bg);   --color-tone-pending-line: var(--tone-pending-line);
+  --color-tone-done-fg: var(--tone-done-fg);         --color-tone-done-bg: var(--tone-done-bg);         --color-tone-done-line: var(--tone-done-line);
+  --color-tone-returned-fg: var(--tone-returned-fg); --color-tone-returned-bg: var(--tone-returned-bg); --color-tone-returned-line: var(--tone-returned-line);
+  --color-tone-locked-fg: var(--tone-locked-fg);     --color-tone-locked-bg: var(--tone-locked-bg);     --color-tone-locked-line: var(--tone-locked-line);
+  --color-tone-achieved-fg: var(--tone-achieved-fg); --color-tone-achieved-bg: var(--tone-achieved-bg); --color-tone-achieved-line: var(--tone-achieved-line);
+  --color-link: var(--link);
+  --color-text-secondary: var(--text-secondary);
+  --color-divider-strong: var(--divider-strong);
+  --color-progress: var(--progress);
+  --color-wordmark: var(--wordmark);
+  --color-footnote-ground: var(--footnote-ground); --color-footnote-mid: var(--footnote-mid); --color-footnote-fg: var(--footnote-fg);
+  --color-footnote-line: var(--footnote-line);     --color-footnote-node: var(--footnote-node);
+}
+
+/* Light theme: §12.2 semantic tokens, §12.3 status tokens, §12.4 pattern tokens.
+   `.light` forces the light set inside a dark page (the /lab side-by-side panels). */
+:root, .light {
+  --background: var(--color-neutral-50);
+  --foreground: var(--color-neutral-900);
+  --card: #FFFFFF;
+  --card-foreground: var(--color-neutral-900);
+  --popover: #FFFFFF;
+  --popover-foreground: var(--color-neutral-900);
+  --primary: var(--color-maroon-500);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--color-neutral-100);
+  --secondary-foreground: var(--color-neutral-900);
+  --muted: var(--color-neutral-100);
+  /* UX-P-07a feedback: the loading block color. It stands out from the page and the card in both themes. */
+  --skeleton: var(--color-neutral-300);
+  --muted-foreground: var(--color-neutral-600);
+  --accent: var(--color-maroon-50);
+  --accent-foreground: var(--color-maroon-700);
+  --destructive: #B91C1C;
+  --border: var(--color-neutral-200);
+  --divider-strong: var(--color-neutral-300);
+  --input: var(--color-neutral-500);
+  --ring: var(--color-maroon-500);
+  --link: var(--color-maroon-500);
+  --text-secondary: var(--color-neutral-700);
+  /* The current step of the stepper (brand guide: gold marks the current step, UX-D-11). */
+  --progress: var(--color-gold-500);
+  /* The text treatment of the brand mark (brand guide: maroon on light, white on dark). */
+  --wordmark: var(--color-maroon-500);
+  --radius: 6px;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: var(--color-neutral-900);
+  --sidebar-primary: var(--color-maroon-500);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--color-maroon-50);
+  --sidebar-accent-foreground: var(--color-maroon-700);
+  --sidebar-border: var(--color-neutral-200);
+  --sidebar-ring: var(--color-maroon-500);
+  --chart-1: var(--color-maroon-500);
+  --chart-2: #1E40AF;
+  --chart-3: #15803D;
+  --chart-4: #8F4A06;
+  --chart-5: var(--color-neutral-600);
+
+  --tone-neutral-fg: #475569;  --tone-neutral-bg: #F1F5F9;  --tone-neutral-line: #E2E8F0;
+  --tone-active-fg: #1E40AF;   --tone-active-bg: #EFF6FF;   --tone-active-line: #BFDBFE;
+  --tone-pending-fg: #8F4A06;  --tone-pending-bg: #FCEEDD;  --tone-pending-line: #F1CFA6;
+  --tone-done-fg: #15803D;     --tone-done-bg: #F0FDF4;     --tone-done-line: #BBF7D0;
+  --tone-returned-fg: #B91C1C; --tone-returned-bg: #FEF2F2; --tone-returned-line: #FECACA;
+  --tone-locked-fg: #334155;   --tone-locked-bg: #EEF2F6;   --tone-locked-line: #CBD5E1;
+  --tone-achieved-fg: #0F172A; --tone-achieved-bg: #F4B41A; --tone-achieved-line: #CA9210;
+
+  --row-h-comfortable: 56px;  --row-h-compact: 48px;
+  --cell-pad-x: 16px;
+  --row-action-w: 132px;      --row-action-h: 32px;
+  --kpi-num-size: 36px;       --kpi-glyph-size: 30px;
+  --glyph-stroke: 1.75;
+  --sidebar-w: 240px;         --topbar-h: 56px;
+  --target-tablet: 44px;      --target-defense: 48px;
+
+  /* Motion, D-10 option A (UX-P-02). The globals.css reduced-motion rule sets every duration to 0. */
+  --motion-state: 120ms;      /* a pill, a row, a hover */
+  --motion-overlay: 160ms;    /* a dialog, a menu, a tooltip */
+  --motion-drawer: 280ms;     /* the sidebar drawer and side sheets */
+  --motion-reveal: 200ms;     /* a form that a button opens (UX-P-07a feedback, `reveal`) */
+  --motion-toast: 160ms;
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-pulse: 1.6s;       /* loading blocks (UX-D-15) */
+
+  /* The backdrop of dialogs and side sheets (decision R3-g option A, proposed at UX-P-03). */
+  --scrim: rgb(15 23 42 / 0.45);
+  /* LOGIN footnote band (R7d, spec §5.1b): a maroon wash with the triangle lattice. */
+  --footnote-ground: var(--color-maroon-100);
+  --footnote-mid: var(--color-maroon-50);
+  --footnote-fg: var(--color-maroon-700);
+  --footnote-line: rgb(128 0 0 / 0.12);
+  --footnote-node: rgb(202 146 16 / 0.55);
+  /* LOGIN photo side (R7d, spec §5.1a): a soft shade behind white text on the clear photo. The same in both themes. */
+  --photo-shade: rgb(0 0 0 / 0.6);
+  --photo-text-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 12px rgb(0 0 0 / 0.35);
+}
+
+/* Dark theme (UX-D-01): built from the brand colors ("White on Ink", "Golden Yellow on Ink"). Approved in UX-P-01. */
+.dark {
+  --footnote-ground: var(--color-maroon-900);
+  --footnote-mid: rgb(60 7 10 / 0.55);
+  --footnote-fg: var(--color-maroon-200);
+  --footnote-line: rgb(217 179 179 / 0.16);
+  --footnote-node: rgb(244 180 26 / 0.45);
+  --background: #0F172A;
+  --foreground: #F8FAFC;
+  --card: #172033;
+  --card-foreground: #F8FAFC;
+  --popover: #1E293B;
+  --popover-foreground: #F8FAFC;
+  --primary: #A64D4D;
+  --primary-foreground: #FFFFFF;
+  --secondary: #0B1222;
+  --secondary-foreground: #F8FAFC;
+  --muted: #0B1222;
+  --skeleton: #334155;
+  --muted-foreground: #94A3B8;
+  --accent: #3C070A;
+  --accent-foreground: #EDDBDB;
+  --destructive: #FCA5A5;
+  --border: #334155;
+  --divider-strong: #475569;
+  --input: #7C8BA1;
+  --ring: #C28585;
+  --link: #D9B3B3;
+  --text-secondary: #CBD5E1;
+  --progress: #F4B41A;
+  --wordmark: #F8FAFC;
+  --sidebar: #0B1222;
+  --sidebar-foreground: #F8FAFC;
+  --sidebar-primary: #D9B3B3;
+  --sidebar-primary-foreground: #0F172A;
+  --sidebar-accent: #3C070A;
+  --sidebar-accent-foreground: #EDDBDB;
+  --sidebar-border: #334155;
+  --sidebar-ring: #C28585;
+  --chart-1: #D9B3B3;
+  --chart-2: #93C5FD;
+  --chart-3: #86EFAC;
+  --chart-4: #F2B877;
+  --chart-5: #94A3B8;
+
+  --tone-neutral-fg: #CBD5E1;  --tone-neutral-bg: #1E293B;  --tone-neutral-line: #334155;
+  --tone-active-fg: #93C5FD;   --tone-active-bg: #172554;   --tone-active-line: #1E3A8A;
+  --tone-pending-fg: #F2B877;  --tone-pending-bg: #33210D;  --tone-pending-line: #5C3D17;
+  --tone-done-fg: #86EFAC;     --tone-done-bg: #052E16;     --tone-done-line: #166534;
+  --tone-returned-fg: #FCA5A5; --tone-returned-bg: #450A0A; --tone-returned-line: #7F1D1D;
+  --tone-locked-fg: #CBD5E1;   --tone-locked-bg: #1E293B;   --tone-locked-line: #475569;
+  --tone-achieved-fg: #0F172A; --tone-achieved-bg: #F4B41A; --tone-achieved-line: #CA9210;
+
+  --scrim: rgb(2 6 23 / 0.6);
+}
