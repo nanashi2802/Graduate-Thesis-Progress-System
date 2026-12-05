@@ -97,23 +97,26 @@ export async function canReadManuscript(ctx: DataContext, thesisId: string): Pro
   if (relation !== "panel_member") return { ok: true };
 
   const { db, actor } = ctx;
-  const accessEnded = await manuscriptAccessEnded(ctx, thesisId);
   const form = alias(documentRecord, "form");
   const nda = alias(documentRecord, "nda");
-  const seats = await db
-    .select({ formState: form.state, ndaState: nda.state })
-    .from(committeeMember)
-    .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
-    .leftJoin(form, eq(form.id, committee.appointmentDocumentId))
-    .leftJoin(nda, eq(nda.id, committeeMember.ndaDocumentId))
-    .where(seatOn(thesisId, actor.userId));
-  const subs = await db
-    .select({ ndaState: nda.state })
-    .from(defenseSubstitute)
-    .innerJoin(defenseAttempt, eq(defenseAttempt.id, defenseSubstitute.defenseAttemptId))
-    .innerJoin(milestoneInstance, eq(milestoneInstance.id, defenseAttempt.milestoneInstanceId))
-    .leftJoin(nda, eq(nda.id, defenseSubstitute.ndaDocumentId))
-    .where(substituteOn(thesisId, actor.userId));
+  // Issue #97: the three reads run together. `relation` above is the access check (NFR-01).
+  const [accessEnded, seats, subs] = await Promise.all([
+    manuscriptAccessEnded(ctx, thesisId),
+    db
+      .select({ formState: form.state, ndaState: nda.state })
+      .from(committeeMember)
+      .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
+      .leftJoin(form, eq(form.id, committee.appointmentDocumentId))
+      .leftJoin(nda, eq(nda.id, committeeMember.ndaDocumentId))
+      .where(seatOn(thesisId, actor.userId)),
+    db
+      .select({ ndaState: nda.state })
+      .from(defenseSubstitute)
+      .innerJoin(defenseAttempt, eq(defenseAttempt.id, defenseSubstitute.defenseAttemptId))
+      .innerJoin(milestoneInstance, eq(milestoneInstance.id, defenseAttempt.milestoneInstanceId))
+      .leftJoin(nda, eq(nda.id, defenseSubstitute.ndaDocumentId))
+      .where(substituteOn(thesisId, actor.userId)),
+  ]);
 
   const decisions = [
     ...seats.map((r) =>
@@ -136,7 +139,8 @@ export async function canReadManuscript(ctx: DataContext, thesisId: string): Pro
   return decisions.find((d) => d.ok) ?? decisions[0] ?? { ok: false, code: "no_access", reason: "You have no access to this thesis." };
 }
 
-// Call before every manuscript read and every signed read link (INV-24).
+// Call before every manuscript read and every signed read link (INV-24). It includes the check of
+// `requireThesisRead`, so a manuscript read calls only this one (issue #97).
 export async function requireManuscriptRead(ctx: DataContext, thesisId: string): Promise<void> {
   requireActive(ctx.actor);
   const res = await canReadManuscript(ctx, thesisId);

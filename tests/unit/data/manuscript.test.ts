@@ -14,6 +14,7 @@ import {
   requestCommitUpload,
   resolveThread,
   submissionFor,
+  threadCounts,
   workspaceFor,
 } from "@/server/data/manuscript";
 import * as s from "@/server/data/schema";
@@ -24,9 +25,10 @@ let db: Db;
 let close: () => Promise<void>;
 let stored = true;
 let keyNo = 0;
+let queries = 0;
 
 beforeAll(async () => {
-  ({ db, close } = await makeTestDb());
+  ({ db, close } = await makeTestDb(() => queries++));
 });
 afterAll(() => close());
 
@@ -334,5 +336,43 @@ describe("workspaceFor identity (R5.9)", () => {
     const other = await setup();
     await expect(workspaceFor(as(t.member), t.pr.id)).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(workspaceFor(as(other.adviser), t.pr.id)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("S1 comment count and read cost (issue #97)", () => {
+  it("counts the open threads and all threads, with the same visibility as listThreads (BR-20, FR-REV-12)", async () => {
+    const t = await setup();
+    const base = { commitId: t.commit.id, authorUserId: t.adviser.id, authorRole: "adviser" as const, body: "x" };
+    await db.insert(s.critiqueThread).values([
+      { ...base, context: "iteration" },
+      { ...base, context: "iteration", state: "RESOLVED", resolvedAt: new Date() },
+      { ...base, context: "defense_day" },
+    ]);
+    // The Student does not see a Defense Day thread before the defense closes.
+    expect(await threadCounts(as(t.student), t.milestone.id)).toEqual({ open: 1, total: 2 });
+    await setStatus(t.milestone.id, "CLOSED");
+    expect(await threadCounts(as(t.student), t.milestone.id)).toEqual({ open: 2, total: 3 });
+  });
+
+  it("refuses another Student, and a Panel Member with no NDA (NFR-01, BR-08, INV-24)", async () => {
+    const t = await setup();
+    const other = await makeUser(db, "student");
+    await expect(threadCounts(as(other), t.milestone.id)).rejects.toThrow(AccessDeniedError);
+    await expect(threadCounts(as(t.member), t.milestone.id)).rejects.toThrow(AccessDeniedError);
+  });
+
+  it("checks the thesis access once in each manuscript read (NFR-04)", async () => {
+    const t = await setup();
+    const count = async (read: () => Promise<unknown>) => {
+      queries = 0;
+      await read();
+      return queries;
+    };
+    // The milestone, the access check, the PR and the commits.
+    expect(await count(() => submissionFor(as(t.student), t.milestone.id))).toBe(4);
+    // The milestone, the access check and one count.
+    expect(await count(() => threadCounts(as(t.student), t.milestone.id))).toBe(3);
+    // The commit and the access check.
+    expect(await count(() => commitReadLink(as(t.student), t.commit.id, { createReadLink: async () => "u" }))).toBe(2);
   });
 });
