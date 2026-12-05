@@ -1,5 +1,5 @@
 // /lab/screens/C5 (Task R7d.14, design/screens/C5.md): the real schedule view with mock actions.
-// Query: ?state=first-day|working|blocked|late|return|copies. The live page keeps its old markup until gate 2 (R7d.21).
+// Query: ?state=first-day|working|blocked|late|return|copies. The live page uses the same view.
 import { Suspense } from "react";
 import type { DateRequestRow, DefenseRow } from "@/app/coordinator/schedule/rows";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

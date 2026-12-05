@@ -1,6 +1,5 @@
 // /lab/screens/C7 (Task R7d.16, design/screens/C7.md): the real clearance view with mock actions and fake scans.
-// Query: ?state=first-day|list|items|return|ready|cleared, plus the view's own ?item=. The live page keeps its old
-// markup until gate 2 (R7d.21).
+// Query: ?state=first-day|list|items|return|ready|cleared, plus the view's own ?item=. The live page uses the same view.
 import { Suspense } from "react";
 import type { ClearanceDetail, EvidenceRow, StudentLine } from "@/app/coordinator/clearance/rows";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

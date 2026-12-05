@@ -1,5 +1,5 @@
 // /lab/screens/SV (Task R7d.19, design/screens/SV.md): the real shared submission view for each role, with a fake PDF.
-// Query: ?state=student|adviser|panel|coordinator|closed. The 4 live routes keep the old markup until gate 2 (R7d.21).
+// Query: ?state=student|adviser|panel|coordinator|closed. The 4 live routes use the same view.
 import { Suspense } from "react";
 import { SubmissionClosed, type SubmissionRecordProps, type SvRole } from "@/app/_components/submission/view";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

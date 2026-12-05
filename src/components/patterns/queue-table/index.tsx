@@ -28,6 +28,8 @@ export type QueueColumn<Row> = {
   sortable?: boolean;
   /** A thesis title or another long text: one line, full text on hover and focus (R3-c). */
   long?: boolean;
+  /** A name or another short text that must show in full: it goes to a second line, and the row grows. */
+  wrap?: boolean;
   align?: "start" | "end";
   /** Mono text with tabular figures: ages, dates, counts. */
   mono?: boolean;
@@ -375,7 +377,7 @@ export function QueueTable<Row>({
                       className={cn(
                         rowH,
                         "overflow-hidden border-b border-border px-(--cell-pad-x) align-middle text-foreground transition-colors duration-(--motion-state) group-last/row:border-b-0 group-hover/row:bg-muted motion-reduce:transition-none",
-                        c.long ? "max-w-0" : "whitespace-nowrap text-ellipsis",
+                        c.long ? "max-w-0" : c.wrap ? "whitespace-normal break-words" : "whitespace-nowrap text-ellipsis",
                         c.mono && "font-mono text-[0.8rem] tabular-nums",
                         c.align === "end" && "text-right",
                         ST.td,

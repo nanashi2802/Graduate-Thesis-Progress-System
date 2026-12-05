@@ -1,6 +1,5 @@
 // /lab/screens/C4 (Task R7d.13, design/screens/C4.md): the real documents view with mock actions and fake scans.
 // Query: ?state=first-day|checking|image|broken|return|returned|verified|outside|all, plus the view's own ?scan=.
-// The live page keeps its old markup until gate 2 (R7d.21).
 import { Suspense } from "react";
 import type { C4Scan, OutsideRow, StudentHistory } from "@/app/coordinator/documents/inbox";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

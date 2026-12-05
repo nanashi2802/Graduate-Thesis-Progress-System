@@ -26,6 +26,7 @@ const sheet = (over: Partial<Sheet> = {}): Sheet => ({
   match: "pending",
   verifyBlocked: null,
   uploadBlocked: null,
+  comments: [],
   ...over,
 });
 const base: Props = {
@@ -117,6 +118,14 @@ describe("C6 view (R7d.15)", () => {
     const issued = html({ minutes: { body: "The panel asked for 2 changes.", issuedAt: new Date("2027-01-21T01:00:00Z") } });
     expect(text(issued)).toContain("The panel asked for 2 changes.");
     expect(button(issued, "Issue the Minutes")).toBeUndefined();
+  });
+
+  it("starts the Minutes box with the draft from the sheets (owner, 5 Dec 2026)", () => {
+    const out = html({ sheets: [sheet({ comments: [{ section: "general_observations", body: "A fake remark." }] })] });
+    const box = out.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1] ?? "";
+    expect(box).toContain("Verdict: Approved");
+    expect(box).toContain("- General observations: A fake remark.");
+    expect(text(out)).toContain("Draft from 1 of 1 sheets. Check it and edit it before you issue it.");
   });
 
   it("after the close: a done pill, the unlocked manuscript, then Certification (BR-07, FR-WFL-06)", () => {

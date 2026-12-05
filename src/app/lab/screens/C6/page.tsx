@@ -1,6 +1,5 @@
 // /lab/screens/C6 (Task R7d.15, design/screens/C6.md): the real defense view with mock actions and fake sheet scans.
-// Query: ?state=not-ready|return|ready|closed, plus the view's own ?sheet=. The live page keeps its old markup until
-// gate 2 (R7d.21).
+// Query: ?state=not-ready|return|ready|closed, plus the view's own ?sheet=. The live page uses the same view.
 import { Suspense } from "react";
 import type { SheetRow } from "@/app/coordinator/defense/[defenseId]/view";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
@@ -19,13 +18,14 @@ const sheet = (id: string, name: string, over: Partial<SheetRow> = {}): SheetRow
   match: "pending",
   verifyBlocked: null,
   uploadBlocked: null,
+  comments: [{ section: "general_observations", body: "State the sampling method in Chapter 3 (mock)." }],
   ...over,
 });
 const VERIFIED = { match: "matched", verifyBlocked: "This sheet is verified. It cannot change.", uploadBlocked: "This sheet is verified. It cannot change." } as const;
 const WAITING = [
   sheet("e1", "Prof. Ana Cruz"),
   sheet("e2", "Engr. Rey Lim", { actionTaken: "approved_with_revisions", total: 79, ...VERIFIED }),
-  sheet("e3", "Dr. Lea Ramos", { entryId: null, actionTaken: null, total: null, hasScan: false, verifyBlocked: "The member has not saved the sheet yet.", uploadBlocked: "The member has not saved the sheet yet." }),
+  sheet("e3", "Dr. Lea Ramos", { comments: [], entryId: null, actionTaken: null, total: null, hasScan: false, verifyBlocked: "The member has not saved the sheet yet.", uploadBlocked: "The member has not saved the sheet yet." }),
 ];
 const ALL = [sheet("e1", "Prof. Ana Cruz", VERIFIED), sheet("e2", "Engr. Rey Lim", { total: 91, ...VERIFIED }), sheet("e3", "Dr. Lea Ramos", { total: 85, ...VERIFIED })];
 

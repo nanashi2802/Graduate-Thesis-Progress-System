@@ -180,3 +180,18 @@ describe("C4 data mapping (R7d.13)", () => {
     expect(outsideCells("final", none, none)).toMatchObject({ ipmo: { current: true }, rpo: { current: true }, copyright: { current: true } });
   });
 });
+
+// The C1 queue opens C4 with `?thesis=`: the record starts on the scan of that Student (R7d.21).
+describe("C4 first record (R7d.21)", () => {
+  const two = [scan(), scan({ id: "d2", fileId: "f2", student: "Ella Reyes (fake)", ageDays: 1, late: false })];
+  const record = (out: string) => out.slice(out.indexOf('data-region="record"'));
+
+  it("opens the first scan of the asked Student, and the oldest scan when none is asked", () => {
+    expect(record(html({ scans: two, first: "d2" }))).toContain("Ella Reyes (fake)");
+    expect(record(html({ scans: two }))).toContain("Dino Aquino (fake)");
+  });
+
+  it("lets a chosen scan win over the asked Student", () => {
+    expect(record(html({ scans: two, first: "d2", selected: "d1" }))).toContain("Dino Aquino (fake)");
+  });
+});

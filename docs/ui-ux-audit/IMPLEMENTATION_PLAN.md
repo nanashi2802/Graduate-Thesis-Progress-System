@@ -83,7 +83,7 @@ Each round has the same 4 steps: **Build preview → Gate → Integrate → Vali
 | R4 | Student path: task list, step-by-step, Thesis process | 7 | R4-a B, R4-b A, R4-c B, R4-d A (UX-P-04) | **Approved 26 Nov 2026** (UX-P-04): "R4 approved, go with B, A, B, A". Preview committed (`8a24508`). **R4.6 integrated and committed 26 Nov 2026** (`f4f9ded`, `ui/r4-student`, §10.3). |
 | R5 | Manuscript workspace | 8 | R5-a A, R5-b A adapted (no sticky), R5-c A, R5-d B, R5-e A (UX-P-05, feedback pass 1) | **Preview built 26 Nov 2026** (R5.1 to R5.8) on `ui/r5-workspace`, not committed. Revised after feedback pass 1. **Approved 26 Nov 2026** (UX-P-05: "accept R5"). Preview committed (`eff07da`). **R5.9 integrated 26 Nov 2026** (§10.5) and committed (`8b020e8`). |
 | R6 | Forms and Defense Day | 9 | R6-a A, R6-b A, R6-c A with a Refresh button, R6-d A (owner, 27 Nov 2026, before the build) | **Brief written 27 Nov 2026** (R6.0). **Preview built 27 Nov 2026** (R6.1 to R6.7) on `ui/r6-forms`, not committed (§10.6). **Approved 27 Nov 2026** (UX-P-06: "Accept R6"), after the stepper focus fix. **R6.9 integrated 27 to 28 Nov 2026** (§10.7) and committed on `ui/r6-forms`. |
-| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21). **Gate 1 and R7d.12 merged into `dev` 5 Dec 2026** (PR #101). Next: the gate 2 plan (§11.22), session 1; D-18 A approved 5 Dec 2026. **Session 1 built 5 Dec 2026** on `ui/r7d-gate2` (§11.23: carry-overs, D-18, R7d.13 C4), committed with session 2. **Session 2 built 5 Dec 2026** (§11.24: R7d.14 C5, R7d.15 C6, R7d.16 C7), committed 5 Dec 2026. **Session 3 built 5 Dec 2026** (§11.25: R7d.17 C3, R7d.18 C8, R7d.19 SV), committed 5 Dec 2026. Next: session 4 (R7d.20 to R7d.22: validate, show gate 2, integrate after approval). |
+| R7a to R7d | Screens: Student, Adviser, Panel Member, Coordinator, with SV and LOGIN | 10 | R7a-a to R7a-f (UX-P-07a); R7b-a to R7b-e A, R7b-d B (owner, 30 Nov 2026, before the build) | **UX-P-07a approved 28 Nov 2026** (all points closed, §11.2). **R7a brief written 28 Nov 2026** (§11, R7.0) on `ui/r7-student`, made from `ui/r6-forms` (`d50f1f2`). D-1 and D-2 approved (owner, 28 Nov 2026). **R7a preview built 28 Nov 2026** (R7a.1 to R7a.9, §11.1) and committed 30 Nov 2026 (`4b17a7d`). **R7a.10 integrated and committed 30 Nov 2026** (§11.3, `428f7a6`). **R7a.11 navigation quick fix built, approved and committed 30 Nov 2026** (§11.4, §11.6; `8f4877d`, `47d7db0`). **R7b brief written and approved 30 Nov 2026** (§11, R7b.0; owner: "yes"): R7b-a to R7b-e with the recommended options; data gaps D-4b, D-7, D-8 approved 30 Nov 2026 (`DESIGN_DECISIONS.md` UX-P-07b). **R7b preview built 30 Nov 2026** (R7b.1 to R7b.6, §11.7) and committed (`ac83e9b`, pushed). **UX-P-07b approved 30 Nov 2026** (owner: "push the branch and approve"). The A3 picker stays as built (owner, 1 Dec 2026). **R7b.7 integrated 1 Dec 2026** on `ui/r7b-integrate` (§11.9) and committed. **R7c brief written and approved 1 Dec 2026** (§11, R7c.0; owner: "yes, approve with the recommended option"): R7c-a to R7c-e A; D-9 B, D-10 A, D-11 A. **R7c preview built 1 Dec 2026** (R7c.1 to R7c.5, §11.10) on `ui/r7c-panel` and committed (`da3b5be`). **UX-P-07c approved 1 Dec 2026** (owner: "Approve the adviser and panel screen"). **R7c.6 integrated 2 Dec 2026** on `ui/r7c-panel` (§11.11, §11.12) and committed (`c6d76b0`). The A5 identity fix followed on 3 Dec 2026 (§11.12). PR #100 (R7b.7 and R7c) merged into `dev` 3 Dec 2026. **R7d brief written and approved 3 Dec 2026** (§11, R7d.0; owner: "proceed with recommended and approve.") on `ui/r7d-coordinator`: R7d-a to R7d-g A, D-12 to D-15 A. It includes R7d.2 (session refresh) and R7d.3 to R7d.5 (the PR #100 review notes). **R7d.2 to R7d.5 built 3 Dec 2026** with issue #93 (§11.13) and committed (`3c90ad4`). **R7d.6 (LOGIN) and R7d.7 (C1) built 3 Dec 2026, R7d.8 (C2, with D-15), R7d.9 (C9) and R7d.1 (C10, `listAudit`) built 4 Dec 2026** (§11.14 to §11.18), not committed. **R7d.10 validated 4 Dec 2026** (§11.19). **UX-P-07d1 approved and R7d.11 integrated 4 Dec 2026** (§11.20), not committed. **R7d.12 (inbox pattern) done 4 Dec 2026** (§11.21). **Gate 1 and R7d.12 merged into `dev` 5 Dec 2026** (PR #101). Next: the gate 2 plan (§11.22), session 1; D-18 A approved 5 Dec 2026. **Session 1 built 5 Dec 2026** on `ui/r7d-gate2` (§11.23: carry-overs, D-18, R7d.13 C4), committed with session 2. **Session 2 built 5 Dec 2026** (§11.24: R7d.14 C5, R7d.15 C6, R7d.16 C7), committed 5 Dec 2026. **Session 3 built 5 Dec 2026** (§11.25: R7d.17 C3, R7d.18 C8, R7d.19 SV), committed 5 Dec 2026. Session 4: gate 2 validated and shown 5 Dec 2026 (§11.26, R7d.20). Owner changes built 5 Dec 2026 (§11.27). **Gate 2 approved and R7d.21 integrated 5 Dec 2026** (§11.28). R7d.22 is paused (owner, 5 Dec 2026). |
 | R8 | Layer rule, clean-up, full validation | 11 | — | Not started |
 
 R3 to R6 build only patterns. Their previews show the patterns in `/lab` with mock data. R7 moves the real screens onto the patterns.
@@ -2087,6 +2087,68 @@ IDs: UX-P-07c, R7c-d A, R7c-e A, UX-D-15, FR-WFL-07, FR-DEF-07, NFR-01.
 
 **Not checked:** C3, C8 and SV with real data (the new loaders are not routed yet), the SV viewer with a real signed link, the focus position after a seat answer with real data, and the full keyboard walk (R7d.20). The review was by the author, not a second reader.
 
+### 11.26 Gate 2, session 4: validation (R7d.20, 5 Dec 2026)
+
+**Status:** validated on `ui/r7d-gate2` (on `f1df675`). The fixes are not committed. R7d.21 and R7d.22 wait for the owner's approval.
+
+**Fixed in validation (test first):**
+
+| Fault | Fix |
+| :---- | :---- |
+| Student names (C4 Outside offices, C5, C7) and template names (C8) were cut at 768 px. | New `queue-table` column option `wrap`. |
+| C4 All documents cut a long stamp on a phone. | The stamp wraps below 640 px. |
+| 3 clearance item labels were cut in the C7 list at 768 px (session 2 deferred minor). | The inbox row title wraps. |
+
+**Checks:**
+
+| Check | Result |
+| :---- | :---- |
+| `typecheck`, `lint` | Pass. Lint: 0 errors, the same 1 warning. |
+| `pnpm test` (full, with the contrast test) | Pass: 151 files, 1628 tests. |
+| `test:e2e` (production build, port 3100) | Pass: 60. |
+| Lab shots (`ui-shots/r7d-gate2/`) | Pass: 429 images, all HTTP 200, no image wider than its viewport. Desktop, laptop, small laptop, tablet and phone; light and dark. Console errors only in the 11 `C4-broken` images (that state loads a broken link on purpose). |
+| Text check of 39 gate 2 states | No requirement ID, broken value, raw code or old term. |
+| Keyboard | Verify dialog: focus on Cancel, Escape returns to Verify. Return composer: focus in the field, Escape returns to Return, "Send return" moves the focus to the result. Side sheets (C3, C5, C8): focus stays inside and returns. Tab through 15 states: each stop has a focus mark. The calendar button of the C5 date and time field shows the browser mark, not the app outline. The walk ran before the last change (a text wrap class in the inbox list). |
+| Reduced motion | Pass: 39 images with reduced motion. |
+| axe | Not run (package not approved). |
+
+**Left as it is:**
+
+- The scan bar cuts a long file name. The record beside it shows the form and the Student.
+- Compact queue tables scroll inside their frame below their minimum width (G1-3 A): at 768 px in the lab, C3 112 px, C4 Outside offices 236 px, C5 368 px, C7 68 px; at 1024 px, C5 112 px. On C7 at 768 px, a part of the "Check items" button shows only after a scroll.
+
+**Not checked:** C3 to C8 and SV with real data, a real sheet upload from C6, the SV viewer with a real signed link, focus after a seat answer with real data, and the keyboard selection of another inbox record (the lab pages do not change the record). The review was by the author, not a second reader.
+
+### 11.27 Gate 2 owner changes (built 5 Dec 2026)
+
+**Status:** built on `ui/r7d-gate2`, not committed. Approval: `DESIGN_DECISIONS.md` §3, UX-P-07d2. R7d.21 waits until the owner sees C6 and C8.
+
+| Item | Result |
+| :---- | :---- |
+| Minutes draft (C6) | `defense/[defenseId]/draft.ts`. `defenseDetail` gives the comments of each saved sheet, after the same Coordinator check. No score or total goes into the draft (BR-15). The box follows the draft until the Coordinator types. No new table. |
+| Rubrics tab (C8) | TDW 08 and TDW 13: code, name, weight, add and remove. The data layer now refuses an empty code or name and a weight that is not a whole number from 1 to 100. The template sheet sends the saved lines back. `rubricFromForm` still reads the field names of the live page until R7d.21. |
+| Help lines (C8) | One line under each part. "No flag uses this value yet." on the wait threshold. |
+| C7 list (G2-4 A) | Columns 104, 88 and 164 px. At 768 px the table needs no scroll and cuts no text. |
+| Checks | `typecheck` pass; `lint` 0 errors, 1 old warning; full `pnpm test` 152 files, 1640 tests; `test:e2e` 60 pass; 165 lab shots of C6 to C8 (`ui-shots/r7d-gate2c/`), all HTTP 200. Browser: add and remove a line, focus, total, blocked save, the sent fields, the draft, no page overflow at 4 widths. |
+| Console errors in 4 shots | Rubrics states. Cause: the screenshot tool adds `caret-color` to inputs before React is ready (12 loads without a screenshot: 0 errors; with an early one: 3). Not an app fault. |
+| Not checked | C6 and C8 with real data. A real save of a changed rubric to a database through the screen. The shots of C3, C4, C5 and SV were not taken again. |
+
+**Follow-ups, no issue opened yet:** record a substitute (FR-CMT-06, G2-1 A); a flag that uses the reviewer wait threshold (G2-2 B); a Forms tab to replace the blank TDW forms (item 4). The Forms tab needs file storage, a table and a new requirement line: no FR asks for it now.
+
+### 11.28 R7d.21 integrate gate 2 (5 Dec 2026)
+
+**Status:** integrated on `ui/r7d-gate2`. UX-P-07d2 approved ("approve"). R7d.22 is paused by the owner.
+
+| Item | Result |
+| :---- | :---- |
+| Live routes | C3 to C8 use the R7d loaders (renamed `page.r7d.tsx`). The 4 submission routes use the new `submission-view.tsx`. |
+| Removed | The 6 old form files, `_lib/form-parts`, `_lib/page-header`, `_components/clearance-list` and `_components/outside-setters` (no file imported them, R7d-e A). `components/banners` has no importer now; it stays for R8. The old-field fallback of `rubricFromForm`. |
+| Page changes to note (§4.4) | The owner-approved changes of §11.23 to §11.27. SV shows the locked manuscript on the page (replaces AD-B-025). |
+| Call site fix | The C1 "Check scan" link (`?thesis=`) starts the C4 inbox on the oldest scan of that Student (new prop `first`; tests failed first). |
+| Tab fix | A sidebar click from `?tab=all` kept the old tab. The C4 tabs now follow the tab in the address (the browser test failed first). |
+| Tests moved | `form-contract.test.ts` checks the new views. 2 browser tests of `shell.spec.ts` use the C4 inbox. The loader test covers the live routes and C4. |
+| Not done | The live check on the production build and the full live audit (R7d.22): the owner skipped them. The partial files in `ui-shots/r7d-audit/` are not evidence. `ui-shots/r2-live/` is not in this worktree. |
+
 ### 11.22 Gate 2 build plan (written 5 Dec 2026, after PR #101)
 
 **Status:** written, not built. D-18 A approved 5 Dec 2026 (owner: "yes, approve D-18, then commit the plan"). The R7d.13 to R7d.22 task table stays the spec of each task. This plan adds the order, the reuse and what we leave out.
@@ -2350,6 +2412,9 @@ Fill one row for each validation run. Never write "pass" for a check you did not
 | 5 Dec 2026 | Gate 2 session 1 (§11.23) | Uncommitted (`ui/r7d-gate2`, on `4aa6828`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 141 files, 1549 tests).** | Pass (60, `E2E_PORT=3100`, production build). A first run had 5 failures: a leftover dev server held port 3100. | Pass (inside `test:e2e`) | `/lab/screens/C4`: 81 shots at 4 widths, then 10 retakes after the fixes. All 200. Console errors only on the broken-scan state (the expected 404). | Not run (no color token changed) | Browser walk of the Verify dialog, the Return composer and the focus after each. No full walk. | In the shot run | Not run | |
 | 5 Dec 2026 | Gate 2 session 2 (§11.24) | Uncommitted (`ui/r7d-gate2`, on `4aa6828`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 147 files, 1595 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `/lab/screens/C5`, `C6`, `C7`: 80 shots at 2 widths, all pass. Browser walk: focus after each action, page overflow 0 at 5 widths on C5 (after the fix), C6, C7, 0 console errors. | Not run (no color token changed) | Focus walk of the main actions only; the full walk is R7d.20 | Not run | Not run | |
 | 5 Dec 2026 | Gate 2 session 3 (§11.25) | Uncommitted (`ui/r7d-gate2`, on `ee20bbd`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 151 files, 1621 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | `/lab/screens/C3`, `C8`, `SV`: 70 shots at 2 widths, all pass. Browser walk: side-sheet focus stays inside and returns, no page overflow and no cut text at 5 widths, no console error. | Not run | Part (side sheets and main buttons; full walk is R7d.20) | Not run | Not run | Preview only; nothing routed. |
+| 5 Dec 2026 | Gate 2 validation, R7d.20 (§11.26) | Fixes uncommitted (`ui/r7d-gate2`, on `f1df675`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 151 files, 1628 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | Pass: 429 (5 viewports, light and dark) | Pass (inside `test`) | Pass for the walk of §11.26. Inbox record selection not checked. | Pass: 39 images with reduced motion | Not run | Gate 2 shown. Nothing routed. |
+| 5 Dec 2026 | Gate 2 owner changes (§11.27) | Uncommitted (`ui/r7d-gate2`, on `f1df675`) | Pass (0 errors, the same 1 warning) | Pass | **Pass (full run: 152 files, 1640 tests).** | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | C6 to C8: 165, all 200. 4 console errors from the screenshot tool | Pass (inside `test`) | Part: add and remove a rubric line | Part: inside the 165 shots | Not run | Preview only; nothing routed. |
+| 5 Dec 2026 | Gate 2 integration, R7d.21 (§11.28) | `ui/r7d-gate2` | Not run on the final code (owner: skip). Last run before the C4 tab fix: pass, 1 old warning | Pass | Related tests only on the final code (owner: skip the full run). Last full run, before the C4 tab fix: 153 files, 1643 tests pass | Pass (60, `E2E_PORT=3100`, production build) | Pass (inside `test:e2e`) | No live shots: the owner skipped them; R7d.22 paused | Not run on the final code | Not run | Not run | Not run | C3 to C8 and SV are live |
 
 ---
 

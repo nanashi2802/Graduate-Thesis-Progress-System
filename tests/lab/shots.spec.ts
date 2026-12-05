@@ -84,7 +84,7 @@ const LAB_ROUNDS: Record<string, LabPage[]> = {
     ...["not-ready", "return", "ready", "closed"].map((s) => ({ id: `C6-${s}`, path: `/lab/screens/C6?state=${s}` })),
     ...["first-day", "list", "items", "return", "ready", "cleared"].map((s) => ({ id: `C7-${s}`, path: `/lab/screens/C7?state=${s}` })),
     ...["first-day", "board", "sheet", "ready", "appointed"].map((s) => ({ id: `C3-${s}`, path: `/lab/screens/C3?state=${s}` })),
-    ...["list", "sheet", "bad-weights", "parameters"].map((s) => ({ id: `C8-${s}`, path: `/lab/screens/C8?state=${s}` })),
+    ...["list", "sheet", "rubrics", "bad-weights", "parameters"].map((s) => ({ id: `C8-${s}`, path: `/lab/screens/C8?state=${s}` })),
     ...["student", "adviser", "panel", "coordinator", "closed"].map((s) => ({ id: `SV-${s}`, path: `/lab/screens/SV?state=${s}` })),
   ],
 };

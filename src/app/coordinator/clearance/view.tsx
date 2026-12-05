@@ -68,12 +68,12 @@ const LINK = "rounded-stamp text-sm font-medium text-link underline-offset-4 out
 
 function Students({ base, students }: Pick<ClearanceViewProps, "base" | "students">) {
   const columns: QueueColumn<StudentLine>[] = [
-    { key: "student", label: "Student", text: (s) => s.name, render: (s) => <span className="font-medium">{s.name}</span> },
-    { key: "items", label: "Items done", width: "140px", mono: true, text: (s) => `${s.done} of ${s.total}` },
+    { key: "student", label: "Student", wrap: true, text: (s) => s.name, render: (s) => <span className="font-medium">{s.name}</span> },
+    { key: "items", label: "Items done", width: "104px", mono: true, text: (s) => `${s.done} of ${s.total}` },
     {
       key: "age",
       label: "Waiting",
-      width: "120px",
+      width: "88px",
       mono: true,
       render: (s) =>
         s.ageDays === undefined ? (
@@ -84,7 +84,7 @@ function Students({ base, students }: Pick<ClearanceViewProps, "base" | "student
           </span>
         ),
     },
-    { key: "status", label: "Status", width: "176px", render: (s) => (s.cleared ? <StatusPill tone="achieved" label="Cleared" /> : <StatusPill tone="active" label="In clearance" />) },
+    { key: "status", label: "Status", width: "164px", render: (s) => (s.cleared ? <StatusPill tone="achieved" label="Cleared" /> : <StatusPill tone="active" label="In clearance" />) },
   ];
   return (
     <QueueTable

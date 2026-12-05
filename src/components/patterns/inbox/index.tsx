@@ -70,7 +70,7 @@ export function InboxList({ label, items, selectedId, empty }: { label: string; 
                 on && "bg-accent shadow-[inset_3px_0_0_var(--primary)] hover:bg-accent",
               )}
             >
-              <span className="truncate text-sm font-medium text-foreground">{i.student}</span>
+              <span className="min-w-0 break-words text-sm font-medium text-foreground">{i.student}</span>
               {i.ageDays === undefined ? (
                 <span />
               ) : (

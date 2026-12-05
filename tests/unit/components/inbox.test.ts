@@ -30,6 +30,14 @@ describe("inbox (R3.3)", () => {
     expect(html).toContain("Final");
   });
 
+  it("shows a long row title in full: it wraps, never cut (R7d.20: clearance items at 768 px)", () => {
+    const long = "Journal publication copy or acceptance letter";
+    const html = renderToStaticMarkup(createElement(InboxList, { label: "Evidence", items: [{ ...ITEMS[0]!, student: long }], empty: "none" }));
+    const title = html.match(new RegExp('<span class="([^"]*)">' + long + "</span>"))?.[1] ?? "";
+    expect(title).toContain("break-words");
+    expect(title).not.toContain("truncate");
+  });
+
   it("shows the first-day text when no scan waits", () => {
     const html = renderToStaticMarkup(
       createElement(InboxList, { label: "Scans to check", items: [], empty: "No scans are waiting. New scans appear here when a Student uploads one." }),

@@ -1,11 +1,11 @@
 // /lab/screens/C8 (Task R7d.18, design/screens/C8.md): the real templates view with mock actions.
-// Query: ?state=list|sheet|bad-weights|parameters. The live page keeps its old markup until gate 2 (R7d.21).
+// Query: ?state=list|sheet|rubrics|bad-weights|parameters. The live page uses the same view.
 import { Suspense } from "react";
 import type { TemplateRow } from "@/app/coordinator/templates/rows";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
 import { C8Demo } from "../../_mock/r7d-demos";
 
-const STATES = ["list", "sheet", "bad-weights", "parameters"] as const;
+const STATES = ["list", "sheet", "rubrics", "bad-weights", "parameters"] as const;
 type State = (typeof STATES)[number];
 
 // The default templates, version 1 (db/migrations/0003 and 0006, FR-TPL-02). The Students and dates are mock data.
@@ -77,12 +77,13 @@ export default function Page(props: PageProps<"/lab/screens/C8">) {
 async function Variant({ searchParams }: PageProps<"/lab/screens/C8">) {
   const p = flat(await searchParams);
   const state: State = STATES.includes(p.state as State) ? (p.state as State) : "list";
-  const sheet = state === "sheet" || state === "bad-weights" ? "proposal" : undefined;
+  const sheet = state === "sheet" ? "proposal" : undefined;
+  const tab = state === "parameters" ? "parameters" : state === "rubrics" || state === "bad-weights" ? "rubrics" : "templates";
   const templates = [template("proposal", "Proposal Defense", 3, state === "bad-weights" ? 5 : 0), template("pre_final", "Pre-Final Defense", 1), template("final", "Final Defense and Clearance", 0)];
-  const view = <C8Demo key={state} templates={templates} sheet={sheet} tab={state === "parameters" ? "parameters" : "templates"} />;
+  const view = <C8Demo key={state} templates={templates} sheet={sheet} tab={tab} />;
   return (
     <>
-      <LabHeader title="C8 · Templates (R7d.18)" round="R7d · gate 2 · UX-P-07d2" states={["the list", "the template sheet", "weights that do not total 100%", "parameters"]} />
+      <LabHeader title="C8 · Templates (R7d.18)" round="R7d · gate 2 · UX-P-07d2" states={["the list", "the template sheet", "the rubrics", "weights that do not total 100%", "parameters"]} />
       <OptionGroups base="/lab/screens/C8" groups={[{ label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) }]} />
       {/* An open sheet covers the page, so it renders once. */}
       {sheet ? view : <ThemeStack>{view}</ThemeStack>}

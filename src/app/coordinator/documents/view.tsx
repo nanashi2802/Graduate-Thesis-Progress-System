@@ -52,6 +52,8 @@ export type DocumentsViewProps = {
   scans: C4Scan[];
   /** `?scan=`: the document in the record. Null: the oldest scan. */
   selected: string | null;
+  /** The scan to start on while nothing is selected: the Student of the C1 queue link. */
+  first?: string | null;
   outside: OutsideRow[];
   students: { thesisId: string; name: string }[];
   /** `?thesis=` on All documents. */
@@ -102,7 +104,7 @@ function VerifiedResult({ at }: { at: Date }) {
   );
 }
 
-function Scans({ base, scans, selected, onReview, onScanUrl, initialDone, initialReturn }: DocumentsViewProps) {
+function Scans({ base, scans, selected, first, onReview, onScanUrl, initialDone, initialReturn }: DocumentsViewProps) {
   const router = useRouter();
   const [done, setDone] = useState<Done | null>(initialDone ?? null);
   const [returning, setReturning] = useState<boolean | string>(initialReturn ?? false);
@@ -115,7 +117,7 @@ function Scans({ base, scans, selected, onReview, onScanUrl, initialDone, initia
   }, [done, initialDone]);
   // A result stays until the Coordinator opens another scan.
   const shownDone = done && (selected === null || selected === done.scan.id) ? done : null;
-  const shown = shownDone?.scan ?? scans.find((s) => s.id === selected) ?? scans[0] ?? null;
+  const shown = shownDone?.scan ?? scans.find((s) => s.id === selected) ?? scans.find((s) => s.id === first) ?? scans[0] ?? null;
   if (!shown) {
     return (
       <div className="rounded-card border border-border bg-card px-(--cell-pad-x)">
@@ -239,7 +241,7 @@ function Outside({ outside, onSetOutside }: Pick<DocumentsViewProps, "outside" |
       return Object.keys(next).length ? { ...all, [row.milestoneId]: next } : without(all, row.milestoneId);
     });
   const columns: QueueColumn<OutsideRow>[] = [
-    { key: "student", label: "Student", text: (r) => r.student, render: (r) => <span className="font-medium">{r.student}</span> },
+    { key: "student", label: "Student", wrap: true, text: (r) => r.student, render: (r) => <span className="font-medium">{r.student}</span> },
     { key: "milestone", label: "Milestone", width: "96px", text: (r) => r.milestone },
     ...OFFICES.map((kind): QueueColumn<OutsideRow> => {
       const { kindLabel } = outsideStatusView(kind, VALUES[kind][0]!);
@@ -327,9 +329,10 @@ function AllDocuments({ base, students, history }: Pick<DocumentsViewProps, "bas
       key: "document",
       label: "Document",
       render: (r) => (
-        <span className="flex flex-col gap-1 py-2 whitespace-normal">
+        <span className="flex min-w-0 flex-col gap-1 py-2 whitespace-normal">
           <span className="font-medium">{r.name}</span>
-          <DocumentStamp form={r.form} state={r.state as DocumentState} />
+          {/* A phone card is narrower than a long stamp: the stamp goes to a second line there. */}
+          <DocumentStamp form={r.form} state={r.state as DocumentState} className="max-sm:flex-wrap max-sm:gap-x-2 max-sm:whitespace-normal" />
         </span>
       ),
     },
@@ -367,7 +370,9 @@ export function DocumentsView(props: DocumentsViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold text-foreground">Documents</h1>
+      {/* The key: the sidebar item and the queue links change the tab in the address while the page stays mounted. */}
       <Tabs
+        key={props.tab}
         label="Documents"
         defaultTab={props.tab}
         tabs={[

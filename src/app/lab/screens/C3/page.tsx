@@ -1,5 +1,5 @@
 // /lab/screens/C3 (Task R7d.17, design/screens/C3.md): the real committees view with mock actions.
-// Query: ?state=first-day|board|sheet|ready|appointed. The live page keeps its old markup until gate 2 (R7d.21).
+// Query: ?state=first-day|board|sheet|ready|appointed. The live page uses the same view.
 import { Suspense } from "react";
 import type { CommitteeRow, PoolMember, SeatRow } from "@/app/coordinator/committees/rows";
 import { LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";

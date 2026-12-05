@@ -78,6 +78,18 @@ describe("rubricProblem (FR-TPL-03)", () => {
   });
 });
 
+describe("rubric lines the Coordinator types (FR-TPL-01, owner 5 Dec 2026)", () => {
+  const line = (over: object) => [{ code: "A1", label: "Method", weightPct: 100, ...over }];
+  it("needs a code and a name on each line", () => {
+    for (const bad of [line({ code: "  " }), line({ label: "" })]) expect(rubricProblem("proposal", bad)).toBe("Each rubric line needs a code and a name.");
+  });
+  it("needs a whole weight from 1 to 100", () => {
+    for (const bad of [line({ weightPct: 0 }), line({ weightPct: 101 }), line({ weightPct: Number.NaN }), [...line({ weightPct: 99.5 }), { code: "A2", label: "x", weightPct: 0.5 }]]) {
+      expect(rubricProblem("final", bad)).toBe("Each weight must be a whole number from 1 to 100.");
+    }
+  });
+});
+
 describe("saveTemplateVersion (FR-TPL-04)", () => {
   it("makes version 2 with an audit record, and the old milestone keeps its version", async () => {
     const res = await saveTemplateVersion({ db, actor: coordinator }, "proposal", input());

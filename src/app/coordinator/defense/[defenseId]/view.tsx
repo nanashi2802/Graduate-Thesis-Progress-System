@@ -25,6 +25,7 @@ import { StatusPill, type DocumentState } from "@/components/patterns/status";
 import { Verdict, VERDICT_LABEL, type VerdictValue } from "@/components/patterns/verdict";
 import { Button } from "@/components/ui/button";
 import type { ScanTarget } from "@/server/data/documents";
+import { draftNote, minutesDraft } from "./draft";
 import { SheetUpload, type ConfirmScan, type RequestScan } from "./sheet-upload";
 
 export const C6_TEXT = {
@@ -49,6 +50,8 @@ export type SheetRow = {
   /** Why "Verify" is not possible now (BR-18), or null. */
   verifyBlocked: string | null;
   uploadBlocked: string | null;
+  /** The comments of the saved sheet, for the Minutes draft. */
+  comments: { section: string; body: string }[];
 };
 
 type Result = { ok?: string; error?: string };
@@ -295,10 +298,12 @@ function Permanent({ label, blocked, copy, variant, run }: { label: string; bloc
   );
 }
 
-function Minutes({ minutes, minutesBlocked, attemptId, identity, onMinutes }: DefenseViewProps) {
+function Minutes({ minutes, minutesBlocked, attemptId, identity, onMinutes, verdict, sheets }: DefenseViewProps) {
   const id = useId();
   const router = useRouter();
-  const [body, setBody] = useState("");
+  // The box follows the draft until the Coordinator types. A sheet saved later then still shows.
+  const [typed, setBody] = useState<string | null>(null);
+  const body = typed ?? minutesDraft(verdict, sheets);
   const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
   const [open, setOpen] = useState(false);
   if (minutes) {
@@ -314,8 +319,9 @@ function Minutes({ minutes, minutesBlocked, attemptId, identity, onMinutes }: De
   const copy = confirmCopy({ kind: "issueMinutes", student: identity.student });
   return (
     <div className="flex max-w-[720px] flex-col gap-2">
+      <p className="text-sm text-muted-foreground">{draftNote(sheets)}</p>
       <FormField label="Minutes of the defense" id={`${id}-body`} reserve={false}>
-        <textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} className={control.textarea} />
+        <textarea rows={12} value={body} onChange={(e) => setBody(e.target.value)} className={control.textarea} />
       </FormField>
       <FormFeedback state={state} id={id} lines={2} />
       {minutesBlocked ? (

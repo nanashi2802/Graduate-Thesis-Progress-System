@@ -319,6 +319,7 @@ function Defenses({ defenses, defenseBase, onRecordCopies, onCheckCopies, initia
     {
       key: "student",
       label: "Student",
+      wrap: true,
       text: (d) => d.student,
       render: (d) => (
         <Link href={`${defenseBase}/${d.attemptId}` as never} className="rounded-stamp font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring">
