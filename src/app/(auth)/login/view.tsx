@@ -122,6 +122,11 @@ function FootnoteBand() {
       <div className="relative mx-auto max-w-[400px] text-footnote-fg">
         <p className="text-[13px] leading-5 font-medium">{LOGIN_TEXT.note}</p>
         <p className="mt-1 text-xs leading-5">
+          <Link className={footLink} href="/privacy">
+            Privacy notice
+          </Link>
+        </p>
+        <p className="mt-1 text-xs leading-5">
           Photo:{" "}
           <a className={footLink} href="https://commons.wikimedia.org/wiki/File:PUP_Mabini_Campus,_NLEX_Connector,_Teresa_drone_(Santa_Mesa,_Manila;_01-05-2026).jpg">
             PUP Mabini Campus
