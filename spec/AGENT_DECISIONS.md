@@ -88,6 +88,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** Only `http://localhost:3000`, `https://thesisko-tau.vercel.app` and `https://thesisko-*-yushinbjornmatsuda-9110s-projects.vercel.app` (AD-B-001). Methods GET, HEAD and PUT. No DELETE, because the app never deletes (BR-19). The rule is in `scripts/set-storage-cors.mjs` (`pnpm storage:cors`). Test files use the new `FILE_KEY_PREFIX` (`agent-a` in this worktree, AGENTS.md §13.8).
 - **Risk:** low. The preview pattern lets any preview of this Vercel project use the bucket, which is intended. A new domain needs a new rule. CORS does not stop a holder of a valid signed link outside a browser; the short link life does.
 - **Undo:** edit the origin list and run `pnpm storage:cors` again.
+- **Update (6 Dec 2026, owner):** the production address is now `https://thesisko-pup.vercel.app`. The rule and the script add it and keep `https://thesisko-tau.vercel.app`, which Vercel still serves. Production `APP_URL` names the new address. Neon Auth trusted domains need the new address too (owner, Neon console).
 
 ### AD-A-009 — Spike screen `/coordinator/spike-files` and the PDF viewer
 - **Task:** P0-E04-T03

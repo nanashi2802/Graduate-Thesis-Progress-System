@@ -18,7 +18,8 @@ const s3 = new S3Client({
 // Origins from AD-B-001 (Vercel project `thesisko`). Change them when the domain changes.
 const origins = [
   "http://localhost:3000",
-  "https://thesisko-tau.vercel.app",
+  "https://thesisko-pup.vercel.app", // production address since 6 Dec 2026 (owner)
+  "https://thesisko-tau.vercel.app", // the first address, still served
   "https://thesisko-*-yushinbjornmatsuda-9110s-projects.vercel.app",
 ];
 
