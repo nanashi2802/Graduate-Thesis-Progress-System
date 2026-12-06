@@ -1,6 +1,6 @@
 // `/student/dashboard` (S1): the thesis tracker (FR-TRK-01, FR-TRK-05, NFR-04, BR-17, BR-18).
 // R7a.1: this page keeps the role check, the data calls and the action, and passes them to `view.tsx` (IMPLEMENTATION_PLAN.md §2).
-// New reads (existing functions with their own access checks): `listThreads` for the open comment count and
+// New reads (existing functions with their own access checks): `threadCounts` for the open comment count and
 // `listBookings` for the next consultation (S1 region 5). The portal layout checks the role too.
 // D-5 (UX-P-07a): the Docket form link comes from `process/steps.ts`, with no new data.
 import { loadStudentTracker, loadSubmission } from "@/app/_lib/dashboards";
@@ -9,7 +9,7 @@ import { getRoleState } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { listBookings } from "@/server/data/consultations";
 import { getDb } from "@/server/data/db";
-import { listThreads } from "@/server/data/manuscript";
+import { threadCounts } from "@/server/data/manuscript";
 import type { MilestoneCode } from "@/server/domain/milestone";
 import { docketFormLink, processPosition } from "../process/steps";
 import { updateTitleAction } from "./actions";
@@ -40,8 +40,8 @@ export default async function Page() {
   // access check. The manuscript space is made on first use (FR-REV-01), and a second maker changes nothing.
   const [submission, threads, bookings] = await Promise.all([
     next.action === "Open the manuscript" ? loadSubmission(ctx.db, ctx.actor, current.milestoneId) : null,
-    listThreads(ctx, current.milestoneId).catch((e) => {
-      if (e instanceof AccessDeniedError) return [];
+    threadCounts(ctx, current.milestoneId).catch((e) => {
+      if (e instanceof AccessDeniedError) return { open: 0, total: 0 };
       throw e;
     }),
     listBookings(ctx),
@@ -93,8 +93,8 @@ export default async function Page() {
       checklist={{ label: `This milestone · ${MILESTONE_LABEL[current.code]}`, items: t.checklist }}
       adviser={{
         name: t.identity.adviserName,
-        openComments: threads.filter((x) => x.thread.state === "OPEN").length,
-        anyComments: threads.length > 0,
+        openComments: threads.open,
+        anyComments: threads.total > 0,
         nextConsultation: nextBooking ? formatPht(nextBooking.slot.startsAt) : null,
       }}
       defenseHref={t.defense ? `/student/defense/${t.defense.attemptId}` : null}

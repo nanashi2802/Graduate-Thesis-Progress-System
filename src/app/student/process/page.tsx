@@ -24,18 +24,22 @@ export default async function Page() {
   const t = await loadStudentTracker(ctx.db, ctx.actor);
   if (!t) return <ProcessEmptyView />;
 
-  const thesisId = (await readableMilestones(ctx))[0]?.thesisId;
-  const counts = thesisId ? await processCounts(ctx, thesisId) : undefined;
+  const cleared = t.current.code === "final" && (t.current.status === "FINAL_APPROVED" || t.current.status === "CLEARED");
+  // Issue #97: after the tracker, these reads do not depend on each other. Each one keeps its own access check (NFR-01).
+  const [counts, copies, clearance] = await Promise.all([
+    readableMilestones(ctx).then(([first]) => (first ? processCounts(ctx, first.thesisId) : undefined)),
+    t.defense ? printedCopyStatus(ctx, t.defense.attemptId) : null,
+    cleared ? clearanceView(ctx, t.current.milestoneId) : null,
+  ]);
 
   const records: ProcessRecords = {};
   if (t.current.code !== "proposal") records.ipmo = t.outside.ipmo === "PASSED";
-  if (t.defense) records.printedCopies = (await printedCopyStatus(ctx, t.defense.attemptId)).receipt !== null;
+  if (copies) records.printedCopies = copies.receipt !== null;
   if (t.current.code === "final") {
     records.rpo = t.outside.rpo === "DONE";
     records.copyright = t.outside.copyright === "REGISTERED";
-    if (t.current.status === "FINAL_APPROVED" || t.current.status === "CLEARED") {
-      const rows = (await clearanceView(ctx, t.current.milestoneId)).rows;
-      const done = (kind: string) => rows.find((r) => r.kind === kind)?.done ?? false;
+    if (clearance) {
+      const done = (kind: string) => clearance.rows.find((r) => r.kind === kind)?.done ?? false;
       records.finalCopy = done("final_copy");
       records.conference = done("conference_cert");
       records.journal = done("journal_pub");
