@@ -13,7 +13,8 @@ async function sha256Hex(file: File): Promise<string> {
 }
 
 // One target: a template item of the milestone, or an optional advising-form copy (FR-DOC-12, D-25).
-type Target = { milestoneId: string; requiredItemId: string; advisingForm?: undefined } | { advisingForm: AdvisingForm; milestoneId?: undefined; requiredItemId?: undefined };
+// `subjectUserId`: the member of an NDA (TDW 05), which the Coordinator uploads on C3 (FR-CMT-04).
+type Target = { milestoneId: string; requiredItemId: string; subjectUserId?: string; advisingForm?: undefined } | { advisingForm: AdvisingForm; milestoneId?: undefined; requiredItemId?: undefined; subjectUserId?: undefined };
 
 export function ScanUploader({ label, ...target }: Target & { label: string }) {
   const router = useRouter();
@@ -27,7 +28,7 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
     const meta = { sha256: await sha256Hex(file), size: file.size, contentType: file.type };
     const req = target.advisingForm
       ? await requestAdvisingCopy({ ...meta, formCode: target.advisingForm })
-      : await requestScan({ ...meta, milestoneId: target.milestoneId, requiredItemId: target.requiredItemId });
+      : await requestScan({ ...meta, milestoneId: target.milestoneId, requiredItemId: target.requiredItemId, subjectUserId: target.subjectUserId });
     if (!req.link || !req.documentId) return fail(req.error ?? "No upload link.");
     const put = await fetch(req.link.url, { method: "PUT", headers: req.link.headers, body: file }).catch(() => null);
     if (!put || !put.ok) return fail("Storage refused the upload. Try again.");
@@ -42,7 +43,7 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
     router.refresh();
   }
 
-  const inputId = `scan-${target.requiredItemId ?? target.advisingForm}`;
+  const inputId = `scan-${target.requiredItemId ?? target.advisingForm}${target.subjectUserId ? `-${target.subjectUserId}` : ""}`;
   // R7a.10 (UX-011, UX-D-16): the button opens the file picker through the form, so the upload uses the one
   // form-feedback contract: a pending button that keeps its width, and one fixed-height slot for the result.
   return (

@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/app/student/documents/actions", () => ({ requestScan: vi.fn(), requestAdvisingCopy: vi.fn(), confirmScan: vi.fn() }));
 // A server render does not render the sheet portal: show the sheet in place when it is open or deep linked.
 vi.mock("@/components/patterns/side-sheet", () => ({
   SideSheet: (p: { title: string; children: ReactNode; footer?: ReactNode }) => createElement("aside", null, createElement("h2", null, p.title), p.children, p.footer),
@@ -14,7 +15,7 @@ type Props = Parameters<typeof CommitteesView>[0];
 type Row = Props["rows"][number];
 
 const ok = async () => ({});
-const seat = (over: Partial<Row["seats"][number]> = {}): Row["seats"][number] => ({ id: "s1", name: "Ana Cruz (fake)", designation: "lead_panel_member", status: "proposed", ndaLinked: false, ndaOptions: [], ...over });
+const seat = (over: Partial<Row["seats"][number]> = {}): Row["seats"][number] => ({ id: "s1", memberUserId: "u1", name: "Ana Cruz (fake)", designation: "lead_panel_member", status: "proposed", ndaLinked: false, ndaOptions: [], ...over });
 const row = (over: Partial<Row> = {}): Row => ({
   id: "m1",
   thesisId: "t1",
@@ -26,6 +27,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   seats: [seat()],
   formLinked: false,
   formOptions: [],
+  uploadItems: null,
   appointed: false,
   advanced: false,
   appointBlocked: "The number of seats does not match the size for the degree level.",
@@ -121,6 +123,20 @@ describe("C3 appoint sheet (R7d.17)", () => {
     expect(button(some, "Link TDW 06 form")).toBeDefined();
     expect(button(some, "Link NDA")).not.toContain('aria-disabled="true"');
     expect(text(open({ milestone: "final" }))).toContain("TDW 11");
+  });
+
+  it("with no scan yet, the Coordinator uploads the form and each NDA (FR-CMT-04, issue #132)", () => {
+    const out = open({ uploadItems: { form: "i6", nda: "i5" } });
+    expect(button(out, "Upload TDW 06 scan")).toBeDefined();
+    expect(button(out, "Upload NDA of Ana Cruz (fake)")).toBeDefined();
+    // One file input for each NDA: the member is part of the id.
+    expect(out).toContain('id="scan-i5-u1"');
+    expect(text(out)).toContain(C3_TEXT.afterUpload);
+    expect(text(out)).not.toContain("Upload it first.");
+    // A scan that exists is linked, not uploaded again.
+    const some = open({ uploadItems: { form: "i6", nda: "i5" }, formOptions: [{ id: "d1", label: "TDW 06 · Locked" }] });
+    expect(button(some, "Upload TDW 06 scan")).toBeUndefined();
+    expect(button(some, "Link TDW 06 form")).toBeDefined();
   });
 
   it("shows the advisee flag only when it exists, and no rule ID (BR-17, UX-017)", () => {

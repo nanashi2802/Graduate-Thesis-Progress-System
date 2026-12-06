@@ -4,6 +4,8 @@ export type Designation = "none" | "lead_panel_member" | "panel_chair";
 
 export type SeatRow = {
   id: string;
+  /** The member: the subject of the NDA upload (FR-CMT-04). */
+  memberUserId: string;
   name: string;
   designation: Designation;
   status: "proposed" | "accepted" | "declined";
@@ -29,6 +31,8 @@ export type CommitteeRow = {
   seats: SeatRow[];
   formLinked: boolean;
   formOptions: RecordOption[];
+  /** The template items of the appointment form and the NDA, for the Coordinator's upload. Null when the row is history. */
+  uploadItems: { form: string; nda: string } | null;
   appointed: boolean;
   /** The milestone moved past the appointment: the row is history. */
   advanced: boolean;

@@ -5,7 +5,8 @@
 // Regions: the appointment board (queue table), the appointed committees, and the Appoint side sheet (seats, the
 // appointment form, the NDA scans, "Mark appointed").
 // "Substitute" (FR-CMT-06) is not here: no data function records a substitute yet (data gap, owner).
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ScanUploader } from "@/app/student/documents/scan-uploader";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { Flag } from "@/components/patterns/flag";
@@ -24,6 +25,8 @@ export const C3_TEXT = {
   replace: "Needs a replacement",
   noForm: (form: string) => `No scan of the ${form} form exists yet. Upload it first.`,
   noNda: "No scan of the NDA exists yet. Upload it first.",
+  /** Under the uploader: the scan appears in the Link list, then it needs a Verify on C4 (FR-DOC-06). */
+  afterUpload: "After the upload, link the scan here and verify it in Documents.",
 } as const;
 
 const MILESTONE = { proposal: "Proposal", final: "Final" } as const;
@@ -52,12 +55,20 @@ export type CommitteesViewProps = {
 
 const noSubscribe = () => () => {};
 
-/** One select and one button that link a scanned record. */
-function LinkRecord({ label, fieldName, fieldValue, options, none, action }: { label: string; fieldName: "committeeId" | "seatId"; fieldValue: string; options: RecordOption[]; none: string; action: Action }) {
+/** One select and one button that link a scanned record. With no scan yet, the upload of one (FR-CMT-04, issue #132). */
+function LinkRecord({ label, fieldName, fieldValue, options, none, action, upload }: { label: string; fieldName: "committeeId" | "seatId"; fieldValue: string; options: RecordOption[]; none: string; action: Action; upload: ReactNode }) {
   const id = useId();
   const toast = useToast();
   const { pending, state, submit } = useSubmit((m) => toast.show({ label: m, tone: "done" }));
   if (options.length === 0) {
+    if (upload) {
+      return (
+        <div className="flex flex-col gap-1">
+          {upload}
+          <p className="text-sm text-muted-foreground">{C3_TEXT.afterUpload}</p>
+        </div>
+      );
+    }
     return (
       <BlockedAction variant="secondary" reason={none}>
         Link {label}
@@ -123,7 +134,15 @@ function Seat({ row, seat, onAnswer, onLinkNda }: { row: CommitteeRow; seat: Sea
       {seat.status === "declined" ? null : seat.ndaLinked ? (
         <p className="text-sm text-muted-foreground">NDA linked.</p>
       ) : (
-        <LinkRecord label="NDA" fieldName="seatId" fieldValue={seat.id} options={seat.ndaOptions} none={C3_TEXT.noNda} action={onLinkNda} />
+        <LinkRecord
+          label="NDA"
+          fieldName="seatId"
+          fieldValue={seat.id}
+          options={seat.ndaOptions}
+          none={C3_TEXT.noNda}
+          action={onLinkNda}
+          upload={row.uploadItems ? <ScanUploader milestoneId={row.id} requiredItemId={row.uploadItems.nda} subjectUserId={seat.memberUserId} label={`NDA of ${seat.name}`} /> : null}
+        />
       )}
     </li>
   );
@@ -213,7 +232,15 @@ function SheetBody({ row, pool, onPropose, onAnswer, onLinkAppointment, onLinkNd
         {row.formLinked ? (
           <p className="text-sm text-muted-foreground">Linked.</p>
         ) : row.committeeId ? (
-          <LinkRecord label={`${form} form`} fieldName="committeeId" fieldValue={row.committeeId} options={row.formOptions} none={C3_TEXT.noForm(form)} action={onLinkAppointment} />
+          <LinkRecord
+            label={`${form} form`}
+            fieldName="committeeId"
+            fieldValue={row.committeeId}
+            options={row.formOptions}
+            none={C3_TEXT.noForm(form)}
+            action={onLinkAppointment}
+            upload={row.uploadItems ? <ScanUploader milestoneId={row.id} requiredItemId={row.uploadItems.form} label={`${form} scan`} /> : null}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">Propose a seat first.</p>
         )}

@@ -18,9 +18,10 @@ async function context() {
 
 type Meta = { sha256: string; size: number; contentType: string };
 
-export async function requestScan(input: Meta & { milestoneId: string; requiredItemId: string }): Promise<{ documentId?: string; link?: UploadLink; error?: string }> {
+// Also the Adviser (TDW 03) and the Coordinator (TDW 05, 06, 11 on C3): the data layer checks the role (NFR-01).
+export async function requestScan(input: Meta & { milestoneId: string; requiredItemId: string; subjectUserId?: string }): Promise<{ documentId?: string; link?: UploadLink; error?: string }> {
   try {
-    const res = await requestScanUpload(await context(), { ...input, subjectUserId: null }, files);
+    const res = await requestScanUpload(await context(), { ...input, subjectUserId: input.subjectUserId ?? null }, files);
     return res.ok ? { documentId: res.value.documentId, link: res.value.link } : { error: res.reason };
   } catch (e) {
     return { error: e instanceof AccessDeniedError ? "You cannot upload this document." : "The system could not start the upload. Try again." };

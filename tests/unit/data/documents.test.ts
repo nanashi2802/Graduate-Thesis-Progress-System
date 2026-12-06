@@ -181,6 +181,19 @@ describe("scan upload (FR-DOC-03, BR-19, NFR-02)", () => {
     await uploadAs(coord(), await itemId("TDW_05"), seed.panel[0]!.id);
   });
 
+  it("refuses the Student for the committee forms, and lets the Coordinator upload TDW 06 (FR-CMT-04, issue #132)", async () => {
+    await seatPanelMember(seed.panel[0]!.id);
+    for (const [form, subject] of [["TDW_05", seed.panel[0]!.id], ["TDW_06", null]] as const) {
+      const req = await requestScanUpload(student(), { milestoneId: seed.milestone.id, requiredItemId: await itemId(form), subjectUserId: subject, ...upload }, files);
+      expect(req).toMatchObject({ ok: false, code: "wrong_actor" });
+    }
+    expect(await uploadAs(coord(), await itemId("TDW_06"))).toBeTruthy();
+    // An NDA names its member.
+    expect(
+      await requestScanUpload(coord(), { milestoneId: seed.milestone.id, requiredItemId: await itemId("TDW_05"), subjectUserId: null, ...upload }, files),
+    ).toMatchObject({ ok: false, code: "subject_required" });
+  });
+
   it("refuses a TDW 05 for a person with no seat, or a declined seat (FR-CMT-03)", async () => {
     const req = async (subjectUserId: string) =>
       requestScanUpload(coord(), { milestoneId: seed.milestone.id, requiredItemId: await itemId("TDW_05"), subjectUserId, ...upload }, files);

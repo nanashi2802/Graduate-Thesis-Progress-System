@@ -29,7 +29,11 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
       const advanced = c ? c.milestoneAdvanced : m.status !== "ADVISER_ENDORSED";
       // A milestone that moved on with no committee on record has nothing to show.
       if (!c && advanced) return null;
-      const records = advanced ? [] : (await deliverables(ctx, m.id)).flatMap((d) => d.records.map((r) => ({ ...r, formCode: d.formCode })));
+      const items = advanced ? [] : await deliverables(ctx, m.id);
+      const records = items.flatMap((d) => d.records.map((r) => ({ ...r, formCode: d.formCode })));
+      const itemOf = (formCode: string) => items.find((d) => d.formCode === formCode)?.requiredItemId;
+      const formItem = itemOf(code === "proposal" ? "TDW_06" : "TDW_11");
+      const ndaItem = itemOf("TDW_05");
       const options = (formCode: "TDW_05" | "TDW_06" | "TDW_11", subject?: string): RecordOption[] =>
         records
           .filter((r) => r.formCode === formCode && r.state !== "not_started" && r.state !== "prepared" && (subject === undefined || r.subjectUserId === subject))
@@ -45,6 +49,7 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
         required: counts[code].panelSize + (code === "final" ? 1 : 0),
         seats: (c?.seats ?? []).map((seat) => ({
           id: seat.id,
+          memberUserId: seat.memberUserId,
           name: seat.fullName,
           designation: seat.designation,
           status: seat.status,
@@ -53,6 +58,7 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
         })),
         formLinked: c?.appointmentFormLinked ?? false,
         formOptions: options(code === "proposal" ? "TDW_06" : "TDW_11"),
+        uploadItems: formItem && ndaItem ? { form: formItem, nda: ndaItem } : null,
         appointed: c?.appointed ?? false,
         advanced,
         appointBlocked: c ? c.appointBlockedReason : "Propose the seats first.",
