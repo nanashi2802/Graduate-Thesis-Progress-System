@@ -63,9 +63,9 @@ function LinkRecord({ label, fieldName, fieldValue, options, none, action, uploa
   if (options.length === 0) {
     if (upload) {
       return (
-        <div className="flex flex-col gap-1">
-          {upload}
+        <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">{C3_TEXT.afterUpload}</p>
+          {upload}
         </div>
       );
     }
