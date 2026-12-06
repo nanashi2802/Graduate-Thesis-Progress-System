@@ -68,7 +68,7 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
           if (file) void onFile(file);
         }}
       />
-      <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" />
+      <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" className="h-(--row-action-h)" />
       <FormFeedback state={state} id={inputId} lines={2} />
     </form>
   );

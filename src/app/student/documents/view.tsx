@@ -68,7 +68,7 @@ function Download({ row }: { row: Pick<DocRow, "formCode" | "downloadHref"> }) {
   if (!row.downloadHref) return null;
   return (
     // cn() merges the classes, so the outline border wins over the base `border-transparent`.
-    <a href={row.downloadHref} download className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+    <a href={row.downloadHref} download className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-(--row-action-h)")}>
       Download form<span className="sr-only">, {formLabel(row.formCode)}, Word file</span>
     </a>
   );
