@@ -38,7 +38,8 @@ export async function requestAdvisingCopy(input: Meta & { formCode: AdvisingForm
   }
 }
 
-export async function confirmScan(input: Meta & { documentId: string; key: string }): Promise<{ ok?: true; error?: string }> {
+// `matchesPaper`: the Coordinator's confirmation for TDW 05, 06 and 11, whose upload is the Verify (issue #132).
+export async function confirmScan(input: Meta & { documentId: string; key: string; matchesPaper?: boolean }): Promise<{ ok?: true; error?: string }> {
   try {
     const res = await confirmScanUpload(await context(), input, files);
     if (!res.ok) return { error: res.reason };

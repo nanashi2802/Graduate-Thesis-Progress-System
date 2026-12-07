@@ -60,7 +60,8 @@ async function seatPanelMember(userId: string, status: s.MemberStatus = "propose
 async function uploadAs(ctx: ReturnType<typeof student>, requiredItemId: string, subjectUserId: string | null = null) {
   const req = await requestScanUpload(ctx, { milestoneId: seed.milestone.id, requiredItemId, subjectUserId, ...upload }, files);
   if (!req.ok) throw new Error(req.reason);
-  const done = await confirmScanUpload(ctx, { documentId: req.value.documentId, key: req.value.link.key, ...upload }, files);
+  // `matchesPaper`: the Coordinator's confirmation for TDW 05, 06 and 11. Other forms ignore it.
+  const done = await confirmScanUpload(ctx, { documentId: req.value.documentId, key: req.value.link.key, ...upload, matchesPaper: true }, files);
   if (!done.ok) throw new Error(done.reason);
   return req.value.documentId;
 }
@@ -192,6 +193,43 @@ describe("scan upload (FR-DOC-03, BR-19, NFR-02)", () => {
     expect(
       await requestScanUpload(coord(), { milestoneId: seed.milestone.id, requiredItemId: await itemId("TDW_05"), subjectUserId: null, ...upload }, files),
     ).toMatchObject({ ok: false, code: "subject_required" });
+  });
+
+  it("verifies a Coordinator upload of TDW 05 and 06 and records it on the seat and the committee (owner 7 Dec 2026, issue #132)", async () => {
+    await seatPanelMember(seed.panel[0]!.id);
+    const nda = await uploadAs(coord(), await itemId("TDW_05"), seed.panel[0]!.id);
+    const form = await uploadAs(coord(), await itemId("TDW_06"));
+    const state = async (id: string) => (await db.select().from(s.documentRecord).where(eq(s.documentRecord.id, id)))[0]!.state;
+    expect(await state(nda)).toBe("verified");
+    expect(await state(form)).toBe("verified");
+    const [seat] = await db.select().from(s.committeeMember).where(eq(s.committeeMember.memberUserId, seed.panel[0]!.id));
+    expect(seat!.ndaDocumentId).toBe(nda);
+    const [com] = await db.select().from(s.committee).where(eq(s.committee.id, seat!.committeeId));
+    expect(com!.appointmentDocumentId).toBe(form);
+    const events = await db.select().from(s.documentEvent).where(eq(s.documentEvent.documentRecordId, nda));
+    expect(events.map((e) => e.toState)).toEqual(["prepared", "scan_uploaded", "locked_as_submitted", "verified"]);
+    const actions = async (id: string) => (await db.select().from(s.auditRecord).where(eq(s.auditRecord.targetId, id))).map((a) => a.action);
+    expect(await actions(nda)).toEqual(expect.arrayContaining(["document.upload_scan", "document.verified"]));
+    expect(await actions(seat!.id)).toContain("committee_member.link_nda");
+    // A Student scan still waits for the Coordinator's check.
+    expect(await state(await uploadAs(student(), await itemId("TDW_07")))).toBe("locked_as_submitted");
+  });
+
+  it("needs the paper confirmation for a committee form (FR-DOC-06, BR-19)", async () => {
+    await seatPanelMember(seed.panel[0]!.id);
+    const req = await requestScanUpload(coord(), { milestoneId: seed.milestone.id, requiredItemId: await itemId("TDW_06"), subjectUserId: null, ...upload }, files);
+    if (!req.ok) throw new Error(req.reason);
+    expect(await confirmScanUpload(coord(), { documentId: req.value.documentId, key: req.value.link.key, ...upload }, files)).toMatchObject({ ok: false, code: "confirm_required" });
+  });
+
+  it("writes nothing when the scan cannot be recorded, so the Coordinator can upload again (BR-19)", async () => {
+    const req = await requestScanUpload(coord(), { milestoneId: seed.milestone.id, requiredItemId: await itemId("TDW_06"), subjectUserId: null, ...upload }, files);
+    if (!req.ok) throw new Error(req.reason);
+    const res = await confirmScanUpload(coord(), { documentId: req.value.documentId, key: req.value.link.key, ...upload, matchesPaper: true }, files);
+    expect(res).toMatchObject({ ok: false, code: "no_committee" });
+    const [doc] = await db.select().from(s.documentRecord).where(eq(s.documentRecord.id, req.value.documentId));
+    expect(doc!.state).toBe("prepared");
+    expect(await db.select().from(s.documentFile).where(eq(s.documentFile.documentRecordId, doc!.id))).toHaveLength(0);
   });
 
   it("refuses a TDW 05 for a person with no seat, or a declined seat (FR-CMT-03)", async () => {

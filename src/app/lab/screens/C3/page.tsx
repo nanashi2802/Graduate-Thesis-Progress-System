@@ -8,8 +8,7 @@ import { C3Demo } from "../../_mock/r7d-demos";
 const STATES = ["first-day", "board", "sheet", "upload", "ready", "appointed"] as const;
 type State = (typeof STATES)[number];
 
-const record = (form: string) => [{ id: `r-${form}`, label: `${form} · Scan uploaded` }];
-const seat = (id: string, name: string, status: SeatRow["status"], designation: SeatRow["designation"] = "none"): SeatRow => ({ id, memberUserId: `u-${id}`, name, status, designation, ndaLinked: false, ndaOptions: record("TDW 05") });
+const seat = (id: string, name: string, status: SeatRow["status"], designation: SeatRow["designation"] = "none"): SeatRow => ({ id, memberUserId: `u-${id}`, name, status, designation, ndaLinked: false });
 const POOL: PoolMember[] = [
   { id: "p1", name: "Lea Ramos (mock)", seats: 3, freeSlots: 2 },
   { id: "p2", name: "Noel Garcia (mock)", seats: 1, freeSlots: 5 },
@@ -24,7 +23,6 @@ const BASE: CommitteeRow = {
   required: 2,
   seats: [seat("s1", "Ana Cruz (mock)", "accepted", "lead_panel_member"), seat("s2", "Carlo Diaz (mock)", "declined")],
   formLinked: false,
-  formOptions: [],
   uploadItems: { form: "i-tdw06", nda: "i-tdw05" },
   appointed: false,
   advanced: false,
@@ -38,19 +36,19 @@ const READY: CommitteeRow = {
   ...BASE,
   seats: [
     { ...seat("s1", "Ana Cruz (mock)", "accepted", "lead_panel_member"), ndaLinked: true },
-    seat("s3", "Noel Garcia (mock)", "accepted"),
+    { ...seat("s3", "Noel Garcia (mock)", "accepted"), ndaLinked: true },
     seat("s2", "Carlo Diaz (mock)", "declined"),
   ],
-  formOptions: record("TDW 06"),
+  formLinked: true,
   appointBlocked: null,
   adviserFlag: null,
 };
-// Both seats accepted, and no scan of the NDAs or the TDW 06 exists yet: each shows the upload.
+// One NDA is verified. The other NDA and the TDW 06 show the upload, which verifies and records the scan (issue #132).
 const UPLOAD: CommitteeRow = {
   ...BASE,
   seats: [
-    { ...seat("s1", "Ana Cruz (mock)", "accepted", "lead_panel_member"), ndaOptions: [] },
-    { ...seat("s3", "Noel Garcia (mock)", "accepted"), ndaOptions: [] },
+    { ...seat("s1", "Ana Cruz (mock)", "accepted", "lead_panel_member"), ndaLinked: true },
+    seat("s3", "Noel Garcia (mock)", "accepted"),
   ],
   appointBlocked: "Upload the appointment form first.",
   adviserFlag: null,

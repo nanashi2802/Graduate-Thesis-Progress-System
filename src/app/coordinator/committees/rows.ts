@@ -9,12 +9,10 @@ export type SeatRow = {
   name: string;
   designation: Designation;
   status: "proposed" | "accepted" | "declined";
+  /** The NDA is uploaded, verified and recorded on the seat (issue #132). */
   ndaLinked: boolean;
-  /** The scanned TDW 05 records of this member that can be linked. */
-  ndaOptions: RecordOption[];
 };
 
-export type RecordOption = { id: string; label: string };
 export type PoolMember = { id: string; name: string; seats: number; freeSlots: number };
 
 export type CommitteeRow = {
@@ -29,8 +27,8 @@ export type CommitteeRow = {
   /** The seats at the size for the degree level (FR-CMT-01). */
   required: number;
   seats: SeatRow[];
+  /** The TDW 06 or TDW 11 is uploaded, verified and recorded on the committee (issue #132). */
   formLinked: boolean;
-  formOptions: RecordOption[];
   /** The template items of the appointment form and the NDA, for the Coordinator's upload. Null when the row is history. */
   uploadItems: { form: string; nda: string } | null;
   appointed: boolean;
@@ -51,7 +49,7 @@ export const needsReplacement = (r: CommitteeRow) => r.seats.some((s) => s.statu
 
 export function paperText(r: CommitteeRow): string {
   if (r.appointed) return "Appointed";
-  if (!r.formLinked) return "Form not linked";
+  if (!r.formLinked) return "Form not uploaded";
   const active = r.seats.filter((s) => s.status !== "declined");
-  return `Form linked · NDA ${active.filter((s) => s.ndaLinked).length} of ${active.length}`;
+  return `Form verified · NDA ${active.filter((s) => s.ndaLinked).length} of ${active.length}`;
 }

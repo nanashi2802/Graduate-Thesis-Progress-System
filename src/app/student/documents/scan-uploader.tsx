@@ -14,7 +14,8 @@ async function sha256Hex(file: File): Promise<string> {
 
 // One target: a template item of the milestone, or an optional advising-form copy (FR-DOC-12, D-25).
 // `subjectUserId`: the member of an NDA (TDW 05), which the Coordinator uploads on C3 (FR-CMT-04).
-type Target = { milestoneId: string; requiredItemId: string; subjectUserId?: string; advisingForm?: undefined } | { advisingForm: AdvisingForm; milestoneId?: undefined; requiredItemId?: undefined; subjectUserId?: undefined };
+// `confirmPaper`: TDW 05, 06 and 11. The upload is the Verify, so it needs a confirmation (FR-DOC-06, issue #132).
+type Target = { milestoneId: string; requiredItemId: string; subjectUserId?: string; confirmPaper?: boolean; advisingForm?: undefined } | { advisingForm: AdvisingForm; milestoneId?: undefined; requiredItemId?: undefined; subjectUserId?: undefined; confirmPaper?: undefined };
 
 export function ScanUploader({ label, ...target }: Target & { label: string }) {
   const router = useRouter();
@@ -32,14 +33,14 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
     if (!req.link || !req.documentId) return fail(req.error ?? "No upload link.");
     const put = await fetch(req.link.url, { method: "PUT", headers: req.link.headers, body: file }).catch(() => null);
     if (!put || !put.ok) return fail("Storage refused the upload. Try again.");
-    const done = await confirmScan({ ...meta, documentId: req.documentId, key: req.link.key });
+    const done = await confirmScan({ ...meta, documentId: req.documentId, key: req.link.key, matchesPaper: target.confirmPaper });
     if (!done.ok) return fail(done.error ?? "The file check failed.");
     // R3.10 (UX-D-04): an advising-form copy is a small confirmation with no workflow step, so a toast confirms it.
     // A required scan starts the Coordinator's check: its result stays on the screen.
     if (target.advisingForm) {
       setState({ status: "idle" });
       toast.show({ label: "File uploaded.", tone: "done", glyph: "received" });
-    } else setState({ status: "done", message: "Scan saved. It is now locked as submitted." });
+    } else setState({ status: "done", message: target.confirmPaper ? "Scan saved and verified." : "Scan saved. It is now locked as submitted." });
     router.refresh();
   }
 
@@ -68,6 +69,13 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
           if (file) void onFile(file);
         }}
       />
+      {target.confirmPaper ? (
+        // The browser checks `required` before the submit, so the file picker opens only after the confirmation.
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" required disabled={busy} className="size-4 accent-primary" />
+          The scan matches the signed paper.
+        </label>
+      ) : null}
       <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" className="h-(--row-action-h)" />
       <FormFeedback state={state} id={inputId} lines={2} />
     </form>

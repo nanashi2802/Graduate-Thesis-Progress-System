@@ -23,6 +23,7 @@ describe("S3 ScanUploader on the form-feedback contract (R7a.10)", () => {
     expect(src).not.toMatch(/role="status" aria-live="polite"/);
     expect(src).not.toContain("text-destructive");
     expect(src).toMatch(/import \{ confirmScan, requestAdvisingCopy, requestScan \} from "\.\/actions"/);
-    expect(src).toContain('{ status: "done", message: "Scan saved. It is now locked as submitted." }');
+    // A committee form (TDW 05, 06, 11) is verified on upload (issue #132). Every other scan waits, locked.
+    expect(src).toContain('{ status: "done", message: target.confirmPaper ? "Scan saved and verified." : "Scan saved. It is now locked as submitted." }');
   });
 });
