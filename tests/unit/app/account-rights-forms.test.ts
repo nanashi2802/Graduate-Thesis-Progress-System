@@ -16,7 +16,7 @@ const LINE = "The last email to this user did not send (Tue 12 Jan 2027, 09:00 P
 const ok = async () => ({});
 const user = (over: Partial<User> = {}): User => ({ id: "u1", fullName: "Fake Adviser", email: "adviser@example.test", role: "adviser", isActive: true, hasSignIn: true, ...over });
 const users = (p: Partial<Parameters<typeof UsersView>[0]> = {}) =>
-  renderToStaticMarkup(createElement(UsersView, { users: [user()], selfId: "me", filter: "all", base: "/coordinator/users", onAdd: ok, onUpdate: ok, onSetActive: ok, ...p }));
+  renderToStaticMarkup(createElement(UsersView, { users: [user()], selfId: "me", filter: "all", base: "/coordinator/users", onAdd: ok, onUpdate: ok, onSetActive: ok, onResetPassword: ok, ...p }));
 const students = (p: { blockedReason?: string; advisers?: { id: string; fullName: string }[] }) =>
   renderToStaticMarkup(
     createElement(StudentsView, { students: [], advisers: [{ id: "a", fullName: "Fake Adviser" }], filter: "all", base: "/coordinator/students", onCreate: ok, ...p }),

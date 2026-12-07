@@ -6,7 +6,7 @@ import { accountRights } from "@/server/data/accounts";
 import { listEmailProblems } from "@/server/data/notifications";
 import { listUsers } from "@/server/data/users";
 import { pageContext } from "../_lib/action";
-import { addUserAction, setActiveAction, updateUserAction } from "./actions";
+import { addUserAction, resetPasswordAction, setActiveAction, updateUserAction } from "./actions";
 import { emailProblemLine } from "./copy";
 import { roleFilter } from "./filters";
 import { UsersView } from "./view";
@@ -37,6 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/use
       onAdd={addUserAction}
       onUpdate={updateUserAction}
       onSetActive={setActiveAction}
+      onResetPassword={resetPasswordAction}
     />
   );
 }

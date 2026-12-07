@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-const { C9_TEXT, UsersView, RoleField, editLimits } = await import("@/app/coordinator/users/view");
+const { C9_TEXT, UsersView, RoleField, editLimits, resetReason } = await import("@/app/coordinator/users/view");
 type Props = Parameters<typeof UsersView>[0];
 type User = Props["users"][number];
 
@@ -13,7 +13,7 @@ const ok = async () => ({});
 const user = (over: Partial<User> = {}): User => ({ id: "u1", fullName: "Dr. Rosa Villanueva (fake)", email: "rosa@example.test", role: "adviser", isActive: true, hasSignIn: true, ...over });
 const ME = user({ id: "me", fullName: "Coordinator (fake)", email: "coord@example.test", role: "coordinator" });
 const html = (p: Partial<Props>) =>
-  renderToStaticMarkup(createElement(UsersView, { users: [ME], selfId: "me", filter: "all", base: "/coordinator/users", onAdd: ok, onUpdate: ok, onSetActive: ok, ...p }));
+  renderToStaticMarkup(createElement(UsersView, { users: [ME], selfId: "me", filter: "all", base: "/coordinator/users", onAdd: ok, onUpdate: ok, onSetActive: ok, onResetPassword: ok, ...p }));
 const maroon = (out: string) => out.match(/<(a|button)[^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*>[\s\S]*?<\/(a|button)>/g) ?? [];
 
 describe("C9 view (R7d.9)", () => {
@@ -60,5 +60,14 @@ describe("C9 view (R7d.9)", () => {
     expect(editLimits(ME, "me")).toEqual({ roles: ["coordinator"], roleReason: C9_TEXT.ownRole, activeReason: C9_TEXT.ownDeactivate });
     expect(editLimits(user(), "me")).toEqual({ roles: ["adviser", "panel_member", "coordinator"], roleReason: null, activeReason: null });
     expect(editLimits(user({ role: "student" }), "me")).toMatchObject({ roles: ["student"], roleReason: C9_TEXT.studentRole });
+  });
+});
+
+describe("C9 reset password (D-32, BR-18)", () => {
+  it("blocks the reset with its reason for your own account and for an account with no sign-in", () => {
+    expect(resetReason(ME, "me")).toMatch(/Account settings/);
+    expect(resetReason(user({ hasSignIn: false }), "me")).toMatch(/no sign-in/);
+    expect(resetReason(user(), "me", "Only the first Coordinator can do this.")).toBe("Only the first Coordinator can do this.");
+    expect(resetReason(user(), "me")).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 // A Coordinator-made account gets a verified email in Neon Auth, so a Google sign-in with the
 // same address links to it (D-23, FR-ACC-01, FR-ACC-05, Google linking finding of 30 Nov 2026).
 // Better Auth refuses to link when the local email is not verified (`requireLocalEmailVerified`).
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InputProblem } from "@/server/data/coordinator";
 
 const createUser = vi.fn();
@@ -10,7 +10,7 @@ const setUserPassword = vi.fn();
 const revokeUserSessions = vi.fn();
 const requestPasswordReset = vi.fn();
 vi.mock("@/server/auth/neon-auth", () => ({ getAuth: () => ({ admin: { createUser, updateUser, setUserPassword, revokeUserSessions }, requestPasswordReset }) }));
-const { neonCreateAuthUser, neonMoveAuthEmail } = await import("@/server/auth/admin");
+const { neonCreateAuthUser, neonMoveAuthEmail, neonResetPassword } = await import("@/server/auth/admin");
 
 describe("neonCreateAuthUser", () => {
   beforeEach(() => createUser.mockReset());
@@ -142,5 +142,74 @@ describe("neonMoveAuthEmail after a half-finished change (issue #91, BR-18)", ()
     await expect(neonMoveAuthEmail(input)).rejects.toThrow(
       "The sign-in address is now new@example.test, but the save did not finish. Save new@example.test again.",
     );
+  });
+});
+
+describe("neonResetPassword (D-32, FR-ACC-05)", () => {
+  const ok = { data: {}, error: null };
+  beforeEach(() => {
+    for (const f of [setUserPassword, revokeUserSessions]) f.mockReset().mockResolvedValue(ok);
+    vi.stubEnv("RESET_DEFAULT_PASSWORD", "fake-default-pass-123");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("sets the default password, then ends the sessions", async () => {
+    const onPasswordSet = vi.fn(async () => {});
+    await neonResetPassword({ authUserId: "auth-1", onPasswordSet });
+    expect(setUserPassword).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1", newPassword: "fake-default-pass-123" });
+    expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1" });
+    // Order: password, then the audit callback, then the sessions.
+    expect(setUserPassword.mock.invocationCallOrder[0]).toBeLessThan(onPasswordSet.mock.invocationCallOrder[0]!);
+    expect(onPasswordSet.mock.invocationCallOrder[0]).toBeLessThan(revokeUserSessions.mock.invocationCallOrder[0]!);
+  });
+
+  it("still ends the sessions when the audit callback fails", async () => {
+    const onPasswordSet = vi.fn(async () => {
+      throw new Error("audit down");
+    });
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet }).catch((x) => x);
+    expect(e).toBeInstanceOf(InputProblem);
+    expect(String(e.message)).toMatch(/audit record was not saved/);
+    expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1" });
+  });
+
+  it("names the audit failure when ending the sessions fails too", async () => {
+    revokeUserSessions.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    const onPasswordSet = vi.fn(async () => {
+      throw new Error("audit down");
+    });
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet }).catch((x) => x);
+    expect(String(e.message)).toMatch(/audit record was not saved/);
+    expect(String(e.message)).not.toMatch(/end the sessions/);
+  });
+
+  it("names the session step when only ending the sessions fails", async () => {
+    revokeUserSessions.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} })).rejects.toThrow(/end the sessions/);
+  });
+
+  it("does not run the audit callback when the password step fails", async () => {
+    setUserPassword.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    const onPasswordSet = vi.fn(async () => {});
+    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet })).rejects.toThrow();
+    expect(onPasswordSet).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the secret is missing or too short, and never names it in the message", async () => {
+    for (const bad of ["", "short"]) {
+      vi.stubEnv("RESET_DEFAULT_PASSWORD", bad);
+      const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} }).catch((x) => x);
+      expect(e).toBeInstanceOf(InputProblem);
+      if (bad) expect(String(e.message)).not.toContain(bad);
+    }
+    expect(setUserPassword).not.toHaveBeenCalled();
+    expect(revokeUserSessions).not.toHaveBeenCalled();
+  });
+
+  it("does not put the secret in the error when Neon Auth refuses", async () => {
+    setUserPassword.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} }).catch((x) => x);
+    expect(String(e.message)).not.toContain("fake-default-pass-123");
+    expect(revokeUserSessions).not.toHaveBeenCalled();
   });
 });
