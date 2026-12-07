@@ -10,6 +10,7 @@ import {
   markAppointed,
   proposeSeat,
   recordSeatAnswer,
+  removeSeat,
 } from "@/server/data/committees";
 import type { Db } from "@/server/data/db";
 import * as s from "@/server/data/schema";
@@ -115,6 +116,75 @@ describe("proposeSeat (FR-CMT-01, FR-CMT-03)", () => {
   });
 });
 
+describe("a full committee (owner, 7 Dec 2026)", () => {
+  it("refuses a seat past the size, with a reason, and writes nothing", async () => {
+    const { committeeId } = await fullCommittee(); // the size is 2 (Master's, Proposal)
+    const extra = await makeUser(db, "panel_member");
+    const res = await propose(extra.id);
+    expect(res).toMatchObject({ ok: false, code: "seats_full" });
+    expect(res.ok === false && res.reason).toMatch(/Remove a seat/);
+    expect(await db.select().from(s.committeeMember).where(eq(s.committeeMember.committeeId, committeeId))).toHaveLength(2);
+  });
+
+  it("takes a new seat after a seat is removed", async () => {
+    const { lead } = await fullCommittee();
+    const extra = await makeUser(db, "panel_member");
+    expect(await removeSeat(ctx(), { seatId: lead.id })).toMatchObject({ ok: true });
+    expect((await propose(extra.id, "lead_panel_member")).ok).toBe(true);
+  });
+});
+
+describe("removeSeat (owner, 7 Dec 2026, FR-CMT-03)", () => {
+  it("removes an accepted seat, keeps its row as declined and writes a withdraw record, not a declined one", async () => {
+    const { lead } = await fullCommittee();
+    expect(await removeSeat(ctx(), { seatId: lead.id })).toMatchObject({ ok: true });
+    const [row] = await db.select().from(s.committeeMember).where(eq(s.committeeMember.id, lead.id));
+    expect(row!.status).toBe("declined");
+    const audit = await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "committee_member.withdraw"));
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ targetId: lead.id, actorUserId: seed.coordinator.id });
+    expect(audit[0]!.detail).toMatchObject({ previousStatus: "accepted" });
+    expect(await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "committee_member.declined"))).toHaveLength(0);
+  });
+
+  it("removes a proposed seat", async () => {
+    const res = await propose(seed.panel[0]!.id);
+    if (!res.ok) throw new Error("setup");
+    expect(await removeSeat(ctx(), { seatId: res.value.id })).toMatchObject({ ok: true });
+  });
+
+  it("sends no email to the Student", async () => {
+    const { lead } = await fullCommittee();
+    const before = await db.select().from(s.notification);
+    await removeSeat(ctx(), { seatId: lead.id });
+    expect(await db.select().from(s.notification)).toHaveLength(before.length);
+  });
+
+  it("refuses a seat already declined or removed, and a second click", async () => {
+    const { lead } = await fullCommittee();
+    await removeSeat(ctx(), { seatId: lead.id });
+    expect(await removeSeat(ctx(), { seatId: lead.id })).toMatchObject({ ok: false, code: "seat_gone" });
+    expect(await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "committee_member.withdraw"))).toHaveLength(1);
+  });
+
+  it("refuses a seat of an appointed committee, and an unknown seat", async () => {
+    const { lead, chair, committeeId } = await fullCommittee();
+    await db.update(s.committee).set({ appointedAt: new Date() }).where(eq(s.committee.id, committeeId));
+    expect(await removeSeat(ctx(), { seatId: lead.id })).toMatchObject({ ok: false, code: "seat_locked" });
+    expect((await db.select().from(s.committeeMember).where(eq(s.committeeMember.id, chair.id)))[0]!.status).toBe("accepted");
+    expect(await removeSeat(ctx(), { seatId: "00000000-0000-4000-8000-000000000000" })).toMatchObject({ ok: false, code: "not_found" });
+  });
+
+  it("lets only the Coordinator remove a seat (NFR-01)", async () => {
+    const { lead } = await fullCommittee();
+    for (const u of [seed.adviser, seed.student, seed.panel[0]!]) {
+      await expect(removeSeat({ db, actor: actorOf(u) }, { seatId: lead.id })).rejects.toThrow(AccessDeniedError);
+    }
+    await expect(removeSeat({ db, actor: { ...coord, isActive: false } }, { seatId: lead.id })).rejects.toThrow(AccessDeniedError);
+    expect((await db.select().from(s.committeeMember).where(eq(s.committeeMember.id, lead.id)))[0]!.status).toBe("accepted");
+  });
+});
+
 describe("recordSeatAnswer (FR-CMT-03, AD-B-011)", () => {
   it("records Accepted or Declined once", async () => {
     const res = await propose(seed.panel[0]!.id);
@@ -170,9 +240,15 @@ describe("paper and markAppointed (FR-CMT-04)", () => {
     await linkNda(ctx(), { seatId: lead.id, documentId: (await doc("TDW_05", lead.memberUserId)).id });
     expect(await markAppointed(ctx(), { committeeId })).toMatchObject({ ok: false, code: "nda_not_linked" });
     await linkNda(ctx(), { seatId: chair.id, documentId: (await doc("TDW_05", chair.memberUserId)).id });
-    const extra = await propose(seed.panel[2]!.id);
-    if (!extra.ok) throw new Error("setup");
+    // A third seat on a committee of two. proposeSeat refuses it now, so write the row as old data had it.
+    const [extra] = await db
+      .insert(s.committeeMember)
+      .values({ committeeId, memberUserId: seed.panel[2]!.id, designation: "none", status: "accepted" })
+      .returning();
     expect(await markAppointed(ctx(), { committeeId })).toMatchObject({ ok: false, code: "wrong_size" });
+    // The lock is gone: the Coordinator removes the extra seat, and the committee can be appointed.
+    expect(await removeSeat(ctx(), { seatId: extra!.id })).toMatchObject({ ok: true });
+    expect(await markAppointed(ctx(), { committeeId })).toMatchObject({ ok: true });
   });
 });
 

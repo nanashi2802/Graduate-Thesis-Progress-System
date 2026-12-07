@@ -632,7 +632,7 @@ Each change writes one `gate_action` or `audit_record` row.
 | `document_record.state` | `not_started` → `prepared` → `scan_uploaded` → `locked_as_submitted` → `verified`. `scan_uploaded` or `locked_as_submitted` → `returned` (with a reason) → `scan_uploaded` (corrected scan). `verified` is final (BR-19). An `optional` record goes only to `scan_uploaded`. | FR-DOC-02, FR-DOC-12, BR-12 |
 | `critique_thread.state` | `OPEN` → `RESOLVED` by the author only | BR-05 |
 | `slot.status` | `available` → `pending` (request) → `confirmed`, or → `available` (declined) | FR-SCH-02 |
-| `committee_member.status` | `proposed` → `accepted` or `declined`. A declined seat needs a new row. | FR-CMT-03 |
+| `committee_member.status` | `proposed` → `accepted` or `declined`. A declined seat needs a new row. Before the committee is appointed the Coordinator may also move a `proposed` or `accepted` seat to `declined` (a removal, audit action `committee_member.withdraw`, D-33). | FR-CMT-03 |
 | `defense_attempt.status` | `proposed` → `scheduled` → `held` → `closed`. A Disapproved attempt stays `held`. | FR-DEF, FR-WFL-09 |
 
 ## 8. Access scope (row level)

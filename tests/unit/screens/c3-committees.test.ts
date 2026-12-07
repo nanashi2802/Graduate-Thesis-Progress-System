@@ -9,6 +9,7 @@ vi.mock("@/app/student/documents/actions", () => ({ requestScan: vi.fn(), reques
 vi.mock("@/components/patterns/side-sheet", () => ({
   SideSheet: (p: { title: string; children: ReactNode; footer?: ReactNode }) => createElement("aside", null, createElement("h2", null, p.title), p.children, p.footer),
   SheetClose: () => null,
+  SCRIM: "",
 }));
 const { CommitteesView, C3_TEXT } = await import("@/app/coordinator/committees/view");
 type Props = Parameters<typeof CommitteesView>[0];
@@ -43,6 +44,7 @@ const html = (p: Partial<Props> = {}) =>
       selected: null,
       onPropose: ok,
       onAnswer: ok,
+      onRemove: ok,
       onAppoint: ok,
       onAdvance: ok,
       ...p,
@@ -103,6 +105,28 @@ describe("C3 appoint sheet (R7d.17)", () => {
     expect(button(out, "Accepted")).toBeDefined();
     expect(button(out, "Declined")).toBeDefined();
     expect(text(out)).toContain("Lea Ramos (fake) · 3 seats · 2 free defense slots");
+  });
+
+  it("offers Remove seat on a proposed and an accepted seat, not on a declined seat (owner, 7 Dec 2026)", () => {
+    const out = open({ seats: [seat(), seat({ id: "s2", name: "Ben Dela Cruz (fake)", status: "accepted" }), seat({ id: "s3", name: "Cy Reyes (fake)", status: "declined" })] });
+    // One button for each seat that can leave: the proposed one and the accepted one.
+    const removes = (out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).map((x) => text(x).trim()).filter((x) => x.startsWith(C3_TEXT.remove));
+    expect(removes).toHaveLength(2);
+    expect(removes.join("|")).toMatch(/Ana Cruz[\s\S]*Ben Dela Cruz/);
+    expect(removes.join("|")).not.toContain("Cy Reyes");
+    expect(text(out)).toContain("Declined or removed");
+  });
+
+  it("offers no Remove seat after the appointment", () => {
+    expect(button(open({ appointed: true, seats: [seat({ status: "accepted" })] }), C3_TEXT.remove)).toBeUndefined();
+  });
+
+  it("blocks Propose a seat on a full committee and shows the reason (BR-18)", () => {
+    const reason = "All seats are filled. Remove a seat to propose another member.";
+    const full = open({ proposeBlocked: reason, seats: [seat({ status: "accepted" }), seat({ id: "s2", status: "accepted" })] });
+    expect(button(full, "Propose a seat")).toContain('aria-disabled="true"');
+    expect(text(full)).toContain(reason);
+    expect(button(open(), "Propose a seat")).not.toContain('aria-disabled="true"');
   });
 
   it("blocks Mark appointed with the data layer's reason (BR-18)", () => {

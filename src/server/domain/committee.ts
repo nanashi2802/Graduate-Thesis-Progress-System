@@ -31,6 +31,9 @@ export type CommitteeBlockCode =
   | "wrong_actor"
   | "not_allowed"
   | "wrong_size"
+  | "seats_full"
+  | "seat_locked"
+  | "seat_gone"
   | "seat_not_accepted"
   | "lead_count"
   | "chair_count"
@@ -43,11 +46,17 @@ export type CommitteeBlockCode =
 
 export type CommitteeDecision = { ok: true } | { ok: false; code: CommitteeBlockCode; reason: string };
 
+/** The reason of a full committee. C3 shows the same text on the blocked "Propose a seat" button (BR-18). */
+export const SEATS_FULL_REASON = "All seats are filled. Remove a seat to propose another member.";
+
 const MESSAGES: Record<CommitteeBlockCode, string> = {
   no_appointment_in_milestone: "Milestone 2 has no new appointment. The Evaluation Committee continues.",
   wrong_actor: "Only the Coordinator can make this change.",
   not_allowed: "This status change is not allowed.",
   wrong_size: "The number of seats does not match the size for the degree level.",
+  seats_full: SEATS_FULL_REASON,
+  seat_locked: "The committee is appointed. A seat cannot be removed now.",
+  seat_gone: "This seat is already declined or removed.",
   seat_not_accepted: "A seat is not accepted yet. Replace each declined seat.",
   lead_count: "Name exactly one Lead Panel Member.",
   chair_count: "Name exactly one Panel Chair.",
@@ -92,12 +101,27 @@ export function checkProposeSeat(input: {
   candidateUserId: string;
   adviserUserId: string;
   seats: readonly Seat[];
+  /** The seats of the committee for the degree level (`seatCount`). More active seats are not allowed. */
+  size: number;
 }): CommitteeDecision {
   if (input.actorRole !== "coordinator") return block("wrong_actor");
   if (committeeKindFor(input.milestone) === null) return block("no_appointment_in_milestone");
   if (input.candidateUserId === input.adviserUserId) return block("adviser_on_committee");
   if (input.candidateRole !== "panel_member") return block("not_a_panel_member");
   if (activeSeats(input.seats).some((s) => s.memberUserId === input.candidateUserId)) return block("duplicate_member");
+  if (activeSeats(input.seats).length >= input.size) return block("seats_full");
+  return ok;
+}
+
+/**
+ * Remove a seat before the committee is appointed (owner, 7 Dec 2026). A proposed or accepted seat leaves the count
+ * and is kept as history with the status `declined`: a declined seat needs a new row (ERD §7.2). The Coordinator can
+ * then correct an overfilled committee, or replace a member who withdrew after the paper.
+ */
+export function checkSeatRemoval(input: { actorRole: string; status: MemberStatus; committeeAppointed: boolean }): CommitteeDecision {
+  if (input.actorRole !== "coordinator") return block("wrong_actor");
+  if (input.committeeAppointed) return block("seat_locked");
+  if (input.status === "declined") return block("seat_gone");
   return ok;
 }
 
