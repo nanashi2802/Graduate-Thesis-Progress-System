@@ -2,7 +2,7 @@
 // the Final Panel, TDW 11 to TDW 13, Defense Day threads, Gate 2, the signed final manuscript and clearance to CLEARED.
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { advanceMilestone, linkAppointmentForm, linkNda, markAppointed, proposeSeat, recordSeatAnswer } from "@/server/data/committees";
+import { advanceMilestone, markAppointed, proposeSeat, recordSeatAnswer } from "@/server/data/committees";
 import { clearanceView, EVIDENCE_FORM, verifyClearanceItem } from "@/server/data/clearance";
 import type { Db } from "@/server/data/db";
 import {
@@ -44,9 +44,10 @@ describe("Milestone 3: Final Defense and clearance with every role", () => {
       const meta = { sha256: SHA, size: 100, contentType: "application/pdf" };
       const req = await requestScanUpload(as(uploader), { milestoneId: mid, requiredItemId: item.requiredItemId, subjectUserId: subject, ...meta }, files);
       if (!req.ok) throw new Error(`${formCode}: ${req.reason}`);
-      const done = await confirmScanUpload(as(uploader), { documentId: req.value.documentId, key: req.value.link.key, ...meta }, files);
+      const done = await confirmScanUpload(as(uploader), { documentId: req.value.documentId, key: req.value.link.key, ...meta, matchesPaper: true }, files);
       if (!done.ok) throw new Error(`${formCode}: ${done.reason}`);
-      if (verify) {
+      // TDW 05 and 11: the Coordinator's upload is the Verify (issue #132).
+      if (verify && item.uploaderRole !== "coordinator") {
         for (const to of ["verified"] as const) {
           const r = await reviewDocument(as(coordinator), { documentId: req.value.documentId, to });
           if (!r.ok) throw new Error(`${formCode} ${to}: ${r.reason}`);
@@ -65,19 +66,16 @@ describe("Milestone 3: Final Defense and clearance with every role", () => {
     const extra = [await makeUser(db, "panel_member"), await makeUser(db, "panel_member")];
     const members = [lead, chair, ...extra];
     const designations = ["lead_panel_member", "panel_chair", "none", "none"] as const;
-    const seats: (typeof s.committeeMember.$inferSelect)[] = [];
     for (const [i, u] of members.entries()) {
       const r = await proposeSeat(as(coordinator), { thesisId: f.thesisId, milestone: "final", memberUserId: u.id, designation: designations[i]! });
       if (!r.ok) throw new Error(`seat: ${r.code}`);
       expect((await recordSeatAnswer(as(coordinator), { seatId: r.value.id, status: "accepted" })).ok).toBe(true);
-      seats.push(r.value);
     }
     const finalPanel = (await db.select().from(s.committee).where(eq(s.committee.thesisInstanceId, f.thesisId))).find((c) => c.kind === "final_panel")!;
     expect((await markAppointed(as(coordinator), { committeeId: finalPanel.id })).ok).toBe(false); // no TDW 11 yet
-    expect((await linkAppointmentForm(as(coordinator), { committeeId: finalPanel.id, documentId: await scan("TDW_11") })).ok).toBe(true);
-    for (const [i, u] of members.entries()) {
-      expect((await linkNda(as(coordinator), { seatId: seats[i]!.id, documentId: await scan("TDW_05", u.id) })).ok).toBe(true);
-    }
+    // Each upload verifies the scan and records it on the Final Panel or the seat (issue #132).
+    await scan("TDW_11");
+    for (const u of members) await scan("TDW_05", u.id);
     expect((await markAppointed(as(coordinator), { committeeId: finalPanel.id })).ok).toBe(true);
     expect((await advanceMilestone(as(coordinator), { committeeId: finalPanel.id })).ok).toBe(true);
     expect(await status()).toBe("COMMITTEE_APPOINTED");

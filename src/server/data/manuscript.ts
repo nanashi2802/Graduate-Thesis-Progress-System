@@ -191,6 +191,8 @@ export async function markCommitReady(ctx: DataContext, milestoneId: string, com
     .from(manuscriptCommit)
     .where(and(eq(manuscriptCommit.id, commitId), eq(manuscriptCommit.submissionPrId, pr.id)));
   if (!commit) throw new InputProblem("This commit is not on your manuscript.");
+  // Issue #134: the commit is already the Ready commit. Write no audit row and send no second C1.
+  if (pr.readyCommitId === commitId) return;
   await ctx.db.transaction(async (tx) => {
     await tx.update(submissionPr).set({ readyCommitId: commitId }).where(eq(submissionPr.id, pr.id));
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "manuscript.ready", targetTable: "manuscript_commit", targetId: commitId });

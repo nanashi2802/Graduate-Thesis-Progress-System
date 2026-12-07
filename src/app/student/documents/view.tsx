@@ -13,7 +13,7 @@ import { Tabs } from "@/components/patterns/tabs";
 import { TaskList, type TaskGroup, type TaskItem } from "@/components/patterns/task-list";
 import { buttonVariants } from "@/components/patterns/button";
 import { documentGuide } from "@/lib/document-guide";
-import { docAnchor } from "@/lib/forms";
+import { blankFormHref, docAnchor } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 
 export const S3_TEXT = {
@@ -23,7 +23,14 @@ export const S3_TEXT = {
   advisingHint: "Nobody reviews a copy, and a copy never blocks a step. You cannot replace a copy after the upload.",
   empty: { title: "No documents are due yet.", body: "The forms of your milestone appear here." },
   noHistory: { title: "No history yet.", body: "Each upload, Verify and Return of a document appears here." },
+  // Issue #132: who acts next on a form the Student does not upload (BR-18).
+  appointment: "The Coordinator uploads this form after each member accepts. Your defense date waits for it.",
+  sheets: "The Coordinator uploads one signed sheet for each member after the defense.",
 } as const;
+
+// The committee forms (FR-CMT-04) and the evaluation sheets, which C6 keeps on each member's sheet (FR-DEF-08).
+const APPOINTMENT_FORMS = ["TDW_05", "TDW_06", "TDW_11"];
+const SHEET_FORMS = ["TDW_08", "TDW_10", "TDW_13"];
 
 export type DocRow = {
   id: string;
@@ -57,11 +64,11 @@ export type DocumentsViewProps = {
 
 const OPEN: readonly DocumentState[] = ["not_started", "prepared", "returned"];
 
-function Download({ row }: { row: DocRow }) {
+function Download({ row }: { row: Pick<DocRow, "formCode" | "downloadHref"> }) {
   if (!row.downloadHref) return null;
   return (
     // cn() merges the classes, so the outline border wins over the base `border-transparent`.
-    <a href={row.downloadHref} download className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+    <a href={row.downloadHref} download className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-(--row-action-h)")}>
       Download form<span className="sr-only">, {formLabel(row.formCode)}, Word file</span>
     </a>
   );
@@ -99,7 +106,11 @@ const withInfo = (formCode: string, label: string, text: ReactNode = label) => (
 
 function reasonOf(row: DocRow): TaskItem["reason"] {
   if (row.state === "returned" && row.returnReason) return { text: row.returnReason, kind: "returned" };
-  if (row.upload.kind === "other") return { text: `The ${row.upload.who} uploads this form.`, kind: "note" };
+  if (row.upload.kind === "other") {
+    if (APPOINTMENT_FORMS.includes(row.formCode)) return { text: S3_TEXT.appointment, kind: "note" };
+    if (SHEET_FORMS.includes(row.formCode)) return { text: S3_TEXT.sheets, kind: "note" };
+    return { text: `The ${row.upload.who} uploads this form.`, kind: "note" };
+  }
   if (row.paperSigners) return { text: `On paper: ${row.paperSigners}`, kind: "note" };
   return undefined;
 }
@@ -109,7 +120,8 @@ function currentItem(row: DocRow, renderUpload: DocumentsViewProps["renderUpload
   const open = OPEN.includes(row.state);
   return {
     id: row.id,
-    stamp: { kind: "document", form: row.formCode, state: row.state },
+    // The sheet scans live on C6, not on this record, so its state would stay "Not started" (issue #132).
+    stamp: row.upload.kind === "other" && SHEET_FORMS.includes(row.formCode) ? undefined : { kind: "document", form: row.formCode, state: row.state },
     // The anchor lets S6 "Upload evidence" open this page at this row (UX-P-07a owner question).
     label: withInfo(
       row.formCode,
@@ -159,14 +171,18 @@ export function DocumentsView(props: DocumentsViewProps) {
         id: c.formCode,
         stamp: { kind: "document", form: c.formCode, state: c.state },
         label: withInfo(c.formCode, c.label),
-        actions:
-          c.state === "not_started" || OPEN.includes(c.state) ? (
-            props.renderUpload(c, "copy")
-          ) : (
-            <BlockedAction type="button" variant="secondary" size="compact" reason={S3_TEXT.copySaved}>
-              Upload copy
-            </BlockedAction>
-          ),
+        actions: (
+          <>
+            <Download row={{ formCode: c.formCode, downloadHref: blankFormHref(c.formCode) }} />
+            {c.state === "not_started" || OPEN.includes(c.state) ? (
+              props.renderUpload(c, "copy")
+            ) : (
+              <BlockedAction type="button" variant="secondary" size="compact" reason={S3_TEXT.copySaved}>
+                Upload copy
+              </BlockedAction>
+            )}
+          </>
+        ),
       })),
     });
   }

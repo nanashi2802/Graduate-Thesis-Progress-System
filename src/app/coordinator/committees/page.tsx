@@ -8,10 +8,9 @@ import { deliverables } from "@/server/data/documents";
 import { listStudents, type StudentRow } from "@/server/data/students";
 import { processCounts } from "@/server/data/templates";
 import { committeeKindFor } from "@/server/domain/committee";
-import { documentStateView } from "@/components/status";
 import { pageContext } from "../_lib/action";
-import { advanceMilestoneAction, linkAppointmentAction, linkNdaAction, markAppointedAction, proposeSeatAction, seatAnswerAction } from "./actions";
-import type { CommitteeRow, PoolMember, RecordOption } from "./rows";
+import { advanceMilestoneAction, markAppointedAction, proposeSeatAction, seatAnswerAction } from "./actions";
+import type { CommitteeRow, PoolMember } from "./rows";
 import { CommitteesView } from "./view";
 
 const NOT_YET = new Set(["DRAFT", "READY"]);
@@ -29,11 +28,10 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
       const advanced = c ? c.milestoneAdvanced : m.status !== "ADVISER_ENDORSED";
       // A milestone that moved on with no committee on record has nothing to show.
       if (!c && advanced) return null;
-      const records = advanced ? [] : (await deliverables(ctx, m.id)).flatMap((d) => d.records.map((r) => ({ ...r, formCode: d.formCode })));
-      const options = (formCode: "TDW_05" | "TDW_06" | "TDW_11", subject?: string): RecordOption[] =>
-        records
-          .filter((r) => r.formCode === formCode && r.state !== "not_started" && r.state !== "prepared" && (subject === undefined || r.subjectUserId === subject))
-          .map((r) => ({ id: r.id, label: `${formCode.replace("_", " ")} · ${documentStateView(r.state).label}` }));
+      const items = advanced ? [] : await deliverables(ctx, m.id);
+      const itemOf = (formCode: string) => items.find((d) => d.formCode === formCode)?.requiredItemId;
+      const formItem = itemOf(code === "proposal" ? "TDW_06" : "TDW_11");
+      const ndaItem = itemOf("TDW_05");
       return {
         id: m.id,
         thesisId: s.thesisId,
@@ -45,14 +43,14 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
         required: counts[code].panelSize + (code === "final" ? 1 : 0),
         seats: (c?.seats ?? []).map((seat) => ({
           id: seat.id,
+          memberUserId: seat.memberUserId,
           name: seat.fullName,
           designation: seat.designation,
           status: seat.status,
           ndaLinked: seat.ndaLinked,
-          ndaOptions: options("TDW_05", seat.memberUserId),
         })),
         formLinked: c?.appointmentFormLinked ?? false,
-        formOptions: options(code === "proposal" ? "TDW_06" : "TDW_11"),
+        uploadItems: formItem && ndaItem ? { form: formItem, nda: ndaItem } : null,
         appointed: c?.appointed ?? false,
         advanced,
         appointBlocked: c ? c.appointBlockedReason : "Propose the seats first.",
@@ -78,8 +76,6 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/com
       selected={(Array.isArray(sp.thesis) ? sp.thesis[0] : sp.thesis) ?? null}
       onPropose={proposeSeatAction}
       onAnswer={seatAnswerAction}
-      onLinkAppointment={linkAppointmentAction}
-      onLinkNda={linkNdaAction}
       onAppoint={markAppointedAction}
       onAdvance={advanceMilestoneAction}
     />
