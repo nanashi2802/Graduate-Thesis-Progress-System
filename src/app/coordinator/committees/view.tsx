@@ -17,6 +17,7 @@ import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { DocumentStamp, StatusPill, type Tone } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/patterns/button";
+import { ConfirmDialog } from "@/components/patterns/dialog";
 import { formData, useSubmit, type Action } from "../_lib/use-submit";
 import { activeSeats, needsReplacement, paperText, type CommitteeRow, type PoolMember, type SeatRow } from "./rows";
 
@@ -24,6 +25,7 @@ export const C3_TEXT = {
   empty: { title: "No committees to appoint.", body: "Students appear here after Gate 1a." },
   replace: "Needs a replacement",
   noNda: "No NDA is needed for a declined seat.",
+  remove: "Remove seat",
 } as const;
 
 const MILESTONE = { proposal: "Proposal", final: "Final" } as const;
@@ -33,7 +35,7 @@ const DESIGNATION = { none: "Member", lead_panel_member: "Lead Panel Member", pa
 const STATUS: Record<SeatRow["status"], { tone: Tone; label: string }> = {
   proposed: { tone: "pending", label: "Proposed" },
   accepted: { tone: "done", label: "Accepted" },
-  declined: { tone: "returned", label: "Declined" },
+  declined: { tone: "returned", label: "Declined or removed" },
 };
 
 export type CommitteesViewProps = {
@@ -44,6 +46,8 @@ export type CommitteesViewProps = {
   selected: string | null;
   onPropose: Action;
   onAnswer: Action;
+  /** Remove a seat before the appointment (owner, 7 Dec 2026). */
+  onRemove: Action;
   onAppoint: Action;
   onAdvance: Action;
 };
@@ -64,9 +68,19 @@ function Paper({ form, recorded, upload }: { form: "TDW_05" | "TDW_06" | "TDW_11
   );
 }
 
-function Seat({ row, seat, onAnswer }: { row: CommitteeRow; seat: SeatRow; onAnswer: Action }) {
+/** What the removal does and does not do (owner, 7 Dec 2026): the seat is freed, and nobody is told the member declined. */
+function removeSeatCopy(name: string) {
+  return {
+    title: `Remove ${name} from the committee?`,
+    body: "The seat is freed and you can propose another member. The Student gets no email.",
+    confirmLabel: C3_TEXT.remove,
+  };
+}
+
+function Seat({ row, seat, onAnswer, onRemove }: { row: CommitteeRow; seat: SeatRow; onAnswer: Action; onRemove: Action }) {
   const id = useId();
   const toast = useToast();
+  const [removeOpen, setRemoveOpen] = useState(false);
   const { pending, state, submit } = useSubmit((m) => toast.show({ label: m, tone: "done" }));
   const status = STATUS[seat.status];
   return (
@@ -93,6 +107,25 @@ function Seat({ row, seat, onAnswer }: { row: CommitteeRow; seat: SeatRow; onAns
             <FormFeedback state={state} id={id} lines={2} />
           </div>
         </div>
+      ) : null}
+      {seat.status !== "declined" && !row.appointed ? (
+        <>
+          <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setRemoveOpen(true)}>
+            {C3_TEXT.remove}
+            <span className="sr-only">: {seat.name}</span>
+          </Button>
+          <ConfirmDialog
+            {...removeSeatCopy(seat.name)}
+            open={removeOpen}
+            onOpenChange={setRemoveOpen}
+            onConfirm={async () => {
+              const res = await onRemove({}, formData({ seatId: seat.id }));
+              if (res.error) return { error: res.error };
+              setRemoveOpen(false);
+              toast.show({ label: res.ok ?? "Seat removed.", tone: "done" });
+            }}
+          />
+        </>
       ) : null}
       {seat.status === "declined" ? (
         <p className="text-sm text-muted-foreground">{C3_TEXT.noNda}</p>
@@ -159,7 +192,7 @@ function ProposeSeat({ row, pool, onPropose }: { row: CommitteeRow; pool: PoolMe
   );
 }
 
-function SheetBody({ row, pool, onPropose, onAnswer }: Pick<CommitteesViewProps, "pool" | "onPropose" | "onAnswer"> & { row: CommitteeRow }) {
+function SheetBody({ row, pool, onPropose, onAnswer, onRemove }: Pick<CommitteesViewProps, "pool" | "onPropose" | "onAnswer" | "onRemove"> & { row: CommitteeRow }) {
   const form = FORM[row.milestone];
   return (
     <div className="flex flex-col gap-6">
@@ -176,7 +209,7 @@ function SheetBody({ row, pool, onPropose, onAnswer }: Pick<CommitteesViewProps,
         ) : (
           <ul className="divide-y divide-border">
             {row.seats.map((seat) => (
-              <Seat key={seat.id} row={row} seat={seat} onAnswer={onAnswer} />
+              <Seat key={seat.id} row={row} seat={seat} onAnswer={onAnswer} onRemove={onRemove} />
             ))}
           </ul>
         )}

@@ -8,7 +8,7 @@
 | Item | Value |
 | :---- | :---- |
 | Product | PUP CpE Thesis Progress Monitoring System |
-| Version | 2.5 draft |
+| Version | 2.6 draft |
 | Date | 7 Dec 2026 |
 | Owner | Nanashi |
 | Program | PUP Graduate Computer Engineering (Master's and Doctoral) |
@@ -337,6 +337,7 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | D-30 | A new account and a C9 email change mark the typed address as verified, so Google sign-in can link it (D-23). Accepted risk: a wrong but valid address also gets the set-password link, so the confirm step is the guard. | Owner, 5 Dec 2026 (PR #102, agent-r note 1). FR-ACC-05, FR-ACC-08. `src/server/auth/admin.ts`. |
 | D-31 | When the app cannot read the Neon Auth role, `accountRights` lets the account action go on. Neon Auth refuses a non-admin with 403, so it is the control. The app check only gives the clear reason. | Owner, 5 Dec 2026 (PR #102, agent-r note 4). FR-ACC-05, NFR-01. `src/server/data/accounts.ts`. |
 | D-32 | The Coordinator may reset the password of a user who cannot reach their email, on C9. The password becomes a default password from the server secret `RESET_DEFAULT_PASSWORD`, which the Coordinator does not see. The sessions end. The user signs in with it and changes it in Account settings or with Forgot password. There is no forced change. Accepted risk: anyone who knows the default and the user's email can sign in until the user changes it, so the owner shares the default only with the user. A user who learns the default once knows it for every later reset, so that user can sign in to any other reset account that has not changed its password, if they know its email. A Coordinator may reset the password of another Coordinator. The data layer refuses only the own account. FR-ACC-08 text moves to Functional Requirements v1.4 `[CONFIRM]`. | Owner, 7 Dec 2026. FR-ACC-05, FR-ACC-08, BR-01. `src/server/auth/admin.ts`, `src/server/data/users.ts`. |
+| D-33 | A committee takes no more active seats than its size. The Coordinator may remove a Proposed or Accepted seat until the committee is appointed. The seat stays as history with the status `declined`, so a new row can take its place (ERD §7.2). The audit action is `committee_member.withdraw`, not a decline, and the Student gets no email. An appointed committee keeps its seats. Fixes a lock: an overfilled committee with an Accepted extra seat could not be appointed and no seat could leave. FR-CMT-03 text moves to Functional Requirements v1.4 `[CONFIRM]`. | Owner, 7 Dec 2026. FR-CMT-01, FR-CMT-03, BR-19. `src/server/domain/committee.ts`, `src/server/data/committees.ts`. |
 
 ## 14. Open items
 
@@ -383,3 +384,4 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | 2.3 draft | 24 Nov 2026 | Design-session decisions D-24 to D-28. Governing sources move to Unified Thesis Process v1.2 and Functional Requirements v1.2. |
 | 2.4 draft | 5 Dec 2026 | D-29: the Coordinator may also correct a thesis title. Functional Requirements move to v1.3. D-30 and D-31: two accepted account risks from PR #102. |
 | 2.5 draft | 7 Dec 2026 | D-32: the Coordinator may reset a password to the default password (C9). |
+| 2.6 draft | 7 Dec 2026 | D-33: a committee takes no more seats than its size, and the Coordinator may remove a seat before the appointment (C3). |

@@ -3,6 +3,7 @@ import {
   activeSeats,
   checkAppointment,
   checkProposeSeat,
+  checkSeatRemoval,
   checkSeatStatus,
   committeeKindFor,
   memberAccess,
@@ -41,6 +42,23 @@ describe("committee kind and size (FR-CMT-01)", () => {
   });
 });
 
+describe("checkSeatRemoval (owner, 7 Dec 2026)", () => {
+  const base = { actorRole: "coordinator", status: "accepted" as const, committeeAppointed: false };
+  it("lets the Coordinator remove a proposed or an accepted seat before the appointment", () => {
+    expect(checkSeatRemoval(base)).toEqual({ ok: true });
+    expect(checkSeatRemoval({ ...base, status: "proposed" })).toEqual({ ok: true });
+  });
+  it.each([
+    [{ actorRole: "adviser" }, "wrong_actor"],
+    [{ committeeAppointed: true }, "seat_locked"],
+    [{ status: "declined" as const }, "seat_gone"],
+  ])("refuses %o with %s and a reason (BR-18)", (patch, code) => {
+    const d = checkSeatRemoval({ ...base, ...patch });
+    expect(d).toMatchObject({ ok: false, code });
+    if (!d.ok) expect(d.reason.length).toBeGreaterThan(0);
+  });
+});
+
 describe("checkProposeSeat (BR-03, INV-03)", () => {
   const base = {
     actorRole: "coordinator",
@@ -49,6 +67,7 @@ describe("checkProposeSeat (BR-03, INV-03)", () => {
     candidateUserId: "p3",
     adviserUserId: ADVISER,
     seats: mastersM1,
+    size: 3,
   };
 
   it("lets the Coordinator propose a Panel Member", () => {
@@ -65,6 +84,18 @@ describe("checkProposeSeat (BR-03, INV-03)", () => {
     const d = checkProposeSeat({ ...base, ...patch });
     expect(d).toMatchObject({ ok: false, code });
     if (!d.ok) expect(d.reason.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a seat when the active seats already fill the size (owner, 7 Dec 2026)", () => {
+    const full = checkProposeSeat({ ...base, size: 2 });
+    expect(full).toMatchObject({ ok: false, code: "seats_full" });
+    if (!full.ok) expect(full.reason).toMatch(/Remove a seat/);
+    expect(checkProposeSeat({ ...base, size: 3 })).toEqual({ ok: true });
+  });
+
+  it("does not count a declined seat as filled", () => {
+    const seats = [...mastersM1, seat("p9", "none", "declined")];
+    expect(checkProposeSeat({ ...base, seats, size: 3 })).toEqual({ ok: true });
   });
 
   it("allows a declined member's user again only as a new row", () => {
