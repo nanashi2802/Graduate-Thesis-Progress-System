@@ -1,5 +1,6 @@
 // Task R1.4 (DESIGN.md §5.2, §5.3, §8): the base patterns, with the Stage 1 fixes
 // UX-008 (blocked primary), UX-015 (stamp width), UX-016 (labels), UX-021 (dates), UX-030 (identity line).
+import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -66,6 +67,15 @@ describe("Flag (BR-17)", () => {
     const out = html(h(Flag, { compact: true, children: "1 sheet is not saved yet." }));
     expect(out).toMatch(/class="sr-only"[^>]*>1 sheet is not saved yet\./);
     expect(out).toContain('tabindex="0"');
+  });
+});
+
+describe("Flag tooltip in a table cell (owner, 5 Dec 2026)", () => {
+  // A table cell has overflow-hidden, so a tooltip inside it is clipped to the row. A portal is not.
+  const src = readFileSync("src/components/patterns/flag/index.tsx", "utf8");
+  it("shows the compact tooltip in a portal, not inside the cell", () => {
+    expect(src).toContain("Tooltip.Portal");
+    expect(src).not.toMatch(/absolute[^"]*top-full/);
   });
 });
 
