@@ -274,6 +274,15 @@ describe("threads (FR-REV-04 to 06, BR-05, BR-06, INV-07)", () => {
 describe("events of the manuscript (C1, C2, C3, C4)", () => {
   const who = async (code: string, targetId: string) =>
     (await db.select().from(s.notification)).filter((n) => n.eventCode === code && n.targetId === targetId).map((n) => n.recipientUserId).sort();
+  it("writes no audit row and sends no second C1 when the commit is already Ready (issue #134)", async () => {
+    const t = await setup();
+    await markCommitReady(as(t.student), t.milestone.id, t.commit.id);
+    await markCommitReady(as(t.student), t.milestone.id, t.commit.id);
+    expect(await who("C1", t.commit.id)).toEqual([t.adviser.id, t.member.id].sort());
+    const audits = (await db.select().from(s.auditRecord)).filter((a) => a.action === "manuscript.ready" && a.targetId === t.commit.id);
+    expect(audits).toHaveLength(1);
+  });
+
   it("tells the right people after each commit, never the actor", async () => {
     const t = await setup();
     await markCommitReady(as(t.student), t.milestone.id, t.commit.id);

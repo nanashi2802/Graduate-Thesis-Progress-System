@@ -55,6 +55,12 @@ describe("S2 workspace view (R7a.3)", () => {
     expect(out).not.toContain(">Mark Ready<");
   });
 
+  it("says the committee reads only after the appointment (issue #134, BR-08)", () => {
+    const at = (status: Props["status"]) => html({ ...firstDay, status, commits: [commit], selectedId: "c1", viewer: createElement("p", null, "pdf") });
+    expect(at("ADVISER_ENDORSED")).toContain("Your committee reads it after the Coordinator appoints it.");
+    expect(at("COMMITTEE_APPOINTED")).toContain("Mark v1 Ready when you want your committee to read it.");
+  });
+
   it("shows the Return reason word for word in the merge box", () => {
     const out = html({ ...firstDay, commits: [commit], selectedId: "c1", returnReason: "Chapter 3 needs the sample size.", viewer: createElement("p", null, "pdf") });
     expect(out).toContain("Chapter 3 needs the sample size.");
