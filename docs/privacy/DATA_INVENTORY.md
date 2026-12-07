@@ -70,6 +70,13 @@ A **cleared thesis** is a Student whose Milestone 3 is `CLEARED`. An **unfinishe
 | 14 | Sign-in counters | Already removed after 15 minutes | Same | |
 | New | The request log (FR-PRV-06) | Keep | Keep | Proof that we answered the request. It holds counts and ids, never the deleted values. |
 
+**How the code applies these rules (7 Dec 2026, issue #130).** The rules are data in `src/server/domain/privacy-rules.ts`. A test fails when a table has no rule. Decisions that need PUP `[CONFIRM]`:
+
+- A **staff account** that is the subject is made anonymous like any account. Its typed text on other Students' theses stays, because that text is part of those Students' records. The row points to the anonymous account.
+- The **Return reason** of a milestone cannot be empty while the status is Returned (INV-18). The run writes `[Deleted]` there.
+- The **room or link** of a defense is cleared for an unfinished thesis and kept for a cleared one.
+- The **account's Neon Auth id** stays on the row until the Neon Auth user is removed (issue #130, step 6). A second run needs it.
+
 ## 4. What we cannot delete
 
 The system deletes from itself only. These copies stay, and the privacy notice says so.

@@ -20,7 +20,8 @@ export async function requirePrivacyActor(ctx: DataContext, subjectUserId: strin
   }
   const [subject] = await ctx.db.select().from(appUser).where(eq(appUser.id, subjectUserId));
   if (!subject) throw new InputProblem("This user does not exist.");
-  if (subject.anonymizedAt) throw new InputProblem("This account is already deleted.");
+  // A second Delete finishes the steps that are still open (FR-PRV-05). Every other action refuses a deleted account.
+  if (subject.anonymizedAt && kind !== "delete") throw new InputProblem("This account is already deleted.");
   if (TAKES_OUT_OF_USE.has(kind) && subject.role === "coordinator") {
     const [others] = await ctx.db
       .select({ n: count() })
