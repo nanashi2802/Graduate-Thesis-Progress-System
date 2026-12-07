@@ -2,11 +2,11 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessDeniedError, type Actor } from "@/server/data/access";
-import { deleteGoogleLink, DuplicateEmailError, type MoveAuthEmail } from "@/server/data/accounts";
+import { deleteGoogleLink, DuplicateEmailError, type MoveAuthEmail, type ResetAuthPassword } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import type { Db } from "@/server/data/db";
 import * as s from "@/server/data/schema";
-import { listActiveUsers, listUsers, setUserActive, updateUser } from "@/server/data/users";
+import { listActiveUsers, listUsers, resetUserPassword, setUserActive, updateUser } from "@/server/data/users";
 import { makeThesisChain, makeUser } from "../../support/fixtures";
 import { makeTestDb } from "../../support/test-db";
 
@@ -188,5 +188,44 @@ describe("updateUser and the sign-in account (issue #91, FR-ACC-05, FR-NTF-08, D
   it("lets only the Coordinator delete a Google link", async () => {
     const actor: Actor = { userId: c.adviser.id, role: "adviser", isActive: true };
     await expect(deleteGoogleLink({ db, actor }, "auth-adviser")).rejects.toThrow(AccessDeniedError);
+  });
+});
+
+describe("resetUserPassword (D-32, FR-ACC-05, NFR-01)", () => {
+  let reset: ReturnType<typeof vi.fn<ResetAuthPassword>>;
+  beforeEach(async () => {
+    reset = vi.fn<ResetAuthPassword>(async () => {});
+    await db.update(s.appUser).set({ authUserId: "auth-adviser" }).where(eq(s.appUser.id, c.adviser.id));
+  });
+
+  it("resets the password of another user and writes an audit record with no password", async () => {
+    await resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset);
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ authUserId: "auth-adviser" });
+    const [audit] = await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "user.password_reset"));
+    expect(audit).toMatchObject({ targetTable: "app_user", targetId: c.adviser.id, actorUserId: c.coordinator.id });
+    expect(JSON.stringify(audit)).not.toMatch(/password"?\s*:/i);
+  });
+
+  it("refuses every role except the Coordinator, and makes no Neon Auth call", async () => {
+    for (const u of [c.adviser, c.student]) {
+      const actor: Actor = { userId: u.id, role: u.role, isActive: true };
+      await expect(resetUserPassword({ db, actor }, c.adviser.id, reset)).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+    await expect(resetUserPassword({ db, actor: { ...coordinator, isActive: false } }, c.adviser.id, reset)).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("refuses your own account, an unknown user and an account with no sign-in", async () => {
+    await expect(resetUserPassword({ db, actor: coordinator }, c.coordinator.id, reset)).rejects.toThrow(/Account settings/);
+    await expect(resetUserPassword({ db, actor: coordinator }, "00000000-0000-4000-8000-000000000000", reset)).rejects.toThrow(/does not exist/);
+    await db.update(s.appUser).set({ authUserId: null }).where(eq(s.appUser.id, c.adviser.id));
+    await expect(resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset)).rejects.toThrow(/no sign-in/);
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("writes no audit record when Neon Auth fails", async () => {
+    reset.mockRejectedValue(new Error("down"));
+    await expect(resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset)).rejects.toThrow("down");
+    expect(await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "user.password_reset"))).toHaveLength(0);
   });
 });

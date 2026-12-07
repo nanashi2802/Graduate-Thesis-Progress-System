@@ -3,7 +3,8 @@
 // (issue 7): `accountRights` (src/server/data/accounts.ts) refuses the others first. adminStep maps a 403 as a fallback.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail } from "@/server/data/accounts";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/account";
+import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail, type ResetAuthPassword } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import { appLink } from "@/server/notify/link";
 import { getAuth } from "./neon-auth";
@@ -49,6 +50,19 @@ async function adminStep(step: string, call: AdminResult): Promise<void> {
   if (error.status === 403) throw new InputProblem("Your sign-in cannot change sign-in accounts. Ask the first Coordinator.");
   throw new Error(`Neon Auth did not ${step}: HTTP ${error.status ?? "unknown"}`);
 }
+
+// C9 "Reset password" (FR-ACC-05, FR-ACC-08, D-32): the password becomes the default one from the server secret
+// `RESET_DEFAULT_PASSWORD`, then the open sessions end. The Coordinator never sees it. The user changes it later in
+// Account settings or with Forgot password. The secret stays out of the code, the logs and every message.
+export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId }) => {
+  const newPassword = process.env.RESET_DEFAULT_PASSWORD;
+  if (!newPassword || newPassword.length < PASSWORD_MIN || newPassword.length > PASSWORD_MAX) {
+    throw new InputProblem("The default password is not set on the server. Ask the owner to set it.");
+  }
+  const admin = getAuth().admin as unknown as AdminApi;
+  await adminStep("reset the password", admin.setUserPassword({ userId, newPassword }));
+  await adminStep("end the sessions", admin.revokeUserSessions({ userId }));
+};
 
 // A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a
 // new address, so a random one replaces it. Then the open sessions end. The user sets a new

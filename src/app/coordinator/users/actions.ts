@@ -1,11 +1,11 @@
 "use server";
 // C9 actions (FR-ACC-05, FR-ACC-06, BR-03, AD-A-016). The data layer checks the role (NFR-01).
 import { revalidatePath } from "next/cache";
-import { neonCreateAuthUser, neonMoveAuthEmail, neonSendSetLink } from "@/server/auth/admin";
+import { neonCreateAuthUser, neonMoveAuthEmail, neonResetPassword, neonSendSetLink } from "@/server/auth/admin";
 import { accountMailPort, createAccount, requireAccountRights } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
 import type { UserRole } from "@/server/data/schema";
-import { getUser, setUserActive, updateUser } from "@/server/data/users";
+import { getUser, resetUserPassword, setUserActive, updateUser } from "@/server/data/users";
 import { runAction, text, type FormState } from "../_lib/action";
 import { LINK_FAILED, requireLiveDomain, watchSetLink } from "../_lib/email-checks";
 
@@ -60,6 +60,17 @@ export async function updateUserAction(_prev: FormState, form: FormData): Promis
         return "Saved. The system could not send the password link. Tell the user to use Forgot password.";
       }
       return "Saved. A password link is on its way to the new address.";
+    }),
+  );
+}
+
+// D-32: the reason comes before any Neon Auth call (BR-18). The message holds no password.
+export async function resetPasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return done(
+    await runAction(async (ctx) => {
+      await requireAccountRights(ctx);
+      await resetUserPassword(ctx, text(form, "userId"), neonResetPassword);
+      return "Password reset. The user is signed out and signs in with the default password, then changes it.";
     }),
   );
 }

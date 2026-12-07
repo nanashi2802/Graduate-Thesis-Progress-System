@@ -75,7 +75,7 @@ export function C2Demo(props: Omit<ComponentProps<typeof StudentsView>, "onCreat
 }
 
 /** C9 with mock actions: an email with "taken" gets the duplicate error; every other change "saves". */
-export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "onUpdate" | "onSetActive">) {
+export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "onUpdate" | "onSetActive" | "onResetPassword">) {
   const save = async (_prev: { ok?: string; error?: string }, form: FormData) => {
     await wait();
     return String(form.get("email") ?? "").includes("taken") ? { error: "An account with this email address already exists." } : { ok: "Saved." };
@@ -85,6 +85,10 @@ export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "
       {...props}
       onAdd={save}
       onUpdate={save}
+      onResetPassword={async () => {
+        await wait();
+        return { ok: "Password reset. The user is signed out and signs in with the default password, then changes it." };
+      }}
       onSetActive={async (_prev, form) => {
         await wait();
         return { ok: form.get("active") === "true" ? "Account reactivated." : "Account deactivated. The user can no longer sign in to the portal." };

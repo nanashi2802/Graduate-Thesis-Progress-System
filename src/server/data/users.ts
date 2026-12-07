@@ -3,7 +3,7 @@
 import "server-only";
 import { and, asc, eq, ne, or } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail } from "./accounts";
+import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail, type ResetAuthPassword } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import { appUser, auditRecord, committeeMember, defenseSubstitute, thesisInstance, type AppUser, type UserRole } from "./schema";
@@ -132,6 +132,19 @@ export async function updateUser(ctx: DataContext, userId: string, edit: UserEdi
     });
     throw move.revokeAccess ? new InputProblem(passwordResetNotice(user.email)) : e;
   }
+}
+
+// FR-ACC-05, FR-ACC-08, D-32: the Coordinator resets the password of a user who cannot reach their email. The password
+// becomes the default one (a server secret that the Coordinator does not see), and the sessions end. The audit record
+// names the user and holds no password. A Coordinator keeps their own password: they use Account settings.
+export async function resetUserPassword(ctx: DataContext, userId: string, reset: ResetAuthPassword): Promise<void> {
+  requireCoordinator(ctx, "resets passwords");
+  if (userId === ctx.actor.userId) throw new InputProblem("You cannot reset your own password here. Use Account settings.");
+  const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
+  if (!user) throw new InputProblem("This user does not exist.");
+  if (!user.authUserId) throw new InputProblem("This account has no sign-in to reset.");
+  await reset({ authUserId: user.authUserId });
+  await recordAudit({ db: ctx.db, actor: ctx.actor }, { action: "user.password_reset", targetTable: "app_user", targetId: userId });
 }
 
 // FR-ACC-05, FR-ACC-06: deactivate or reactivate. A deactivated account can do nothing.

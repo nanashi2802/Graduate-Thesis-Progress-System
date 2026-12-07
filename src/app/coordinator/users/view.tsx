@@ -21,7 +21,7 @@ import { StatusPill } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/patterns/button";
 import { withQuery } from "../_lib/student-filters";
-import { emailChangeCopy } from "./copy";
+import { emailChangeCopy, resetPasswordCopy } from "./copy";
 import { ROLE_FILTERS, type RoleFilter } from "./filters";
 
 type Role = "student" | "adviser" | "panel_member" | "coordinator";
@@ -64,6 +64,8 @@ export type UsersViewProps = {
   onAdd: Action;
   onUpdate: Action;
   onSetActive: Action;
+  /** D-32: the Coordinator sets the default password for a user who cannot reach their email. */
+  onResetPassword: Action;
   /** Issue #91: why this Coordinator cannot add users or change sign-in addresses (`accountRights`, BR-18). */
   blockedReason?: string;
   /** Lab only: open a side sheet for a still shot. */
@@ -71,6 +73,13 @@ export type UsersViewProps = {
 };
 
 const STAFF: Role[] = ["adviser", "panel_member", "coordinator"];
+
+/** Why "Reset password" is blocked for one account, or null (BR-18). The data layer checks again. */
+export function resetReason(u: C9User, selfId: string, blockedReason?: string): string | null {
+  if (u.id === selfId) return "You cannot reset your own password here. Use Account settings.";
+  if (!u.hasSignIn) return "This account has no sign-in to reset.";
+  return blockedReason ?? null;
+}
 
 /** What the Edit sheet allows for one account, with the reason of each limit (BR-18). The data layer checks again. */
 export function editLimits(u: C9User, selfId: string): { roles: Role[]; roleReason: string | null; activeReason: string | null } {
@@ -173,12 +182,13 @@ function AddFaculty({ onAdd, defaultOpen }: { onAdd: Action; defaultOpen: boolea
 
 // The Edit sheet stays mounted and opens from closed, as "Add faculty" does. Mounted already open, the Base UI focus
 // loop let Tab leave the sheet after Cancel (keyboard walk R7d.10, 4 Dec 2026).
-type EditUserProps = { user: C9User | null; open: boolean; selfId: string; blockedReason?: string; onUpdate: Action; onSetActive: Action; onClose: () => void };
+type EditUserProps = { user: C9User | null; open: boolean; selfId: string; blockedReason?: string; onUpdate: Action; onSetActive: Action; onResetPassword: Action; onClose: () => void };
 
-function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, onClose }: EditUserProps) {
+function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, onResetPassword, onClose }: EditUserProps) {
   const id = useId();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   /** A save that waits for the answer to the email-change question. */
   const [held, setHeld] = useState<{ data: FormData; copy: ConfirmCopy } | null>(null);
   const { pending, state, setState, submit } = useSubmit((m) => {
@@ -227,6 +237,18 @@ function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, on
             <RoleField id={`${id}-role`} roles={limits.roles} defaultValue={user.role} reason={limits.roleReason} />
             <FormFeedback state={state} id={id} lines={2} />
           </form>
+          <section aria-label="Password" className="mt-6 flex flex-col items-start gap-2 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">For a user who cannot reach their email. The password becomes the default password, and the user is signed out.</p>
+            {resetReason(user, selfId, blockedReason) ? (
+              <BlockedAction variant="secondary" reason={resetReason(user, selfId, blockedReason)!}>
+                Reset password
+              </BlockedAction>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => setResetOpen(true)}>
+                Reset password
+              </Button>
+            )}
+          </section>
           <section aria-label="Account status" className="mt-6 flex flex-col items-start gap-2 border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">{user.isActive ? "A deactivated account cannot sign in." : "This account is deactivated."}</p>
             {limits.activeReason ? (
@@ -239,6 +261,20 @@ function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, on
               </Button>
             )}
           </section>
+          <ConfirmDialog
+            {...resetPasswordCopy(user.fullName)}
+            open={resetOpen}
+            onOpenChange={setResetOpen}
+            onConfirm={async () => {
+              const data = new FormData();
+              data.set("userId", user.id);
+              const res = await onResetPassword({}, data);
+              if (res.error) return { error: res.error };
+              setResetOpen(false);
+              onClose();
+              toast.show({ label: res.ok ?? C9_TEXT.saved, tone: "done" });
+            }}
+          />
           <ConfirmDialog
             open={confirm}
             onOpenChange={setConfirm}
@@ -276,7 +312,7 @@ function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, on
   );
 }
 
-export function UsersView({ users, selfId, filter, base, onAdd, onUpdate, onSetActive, blockedReason, sheet }: UsersViewProps) {
+export function UsersView({ users, selfId, filter, base, onAdd, onUpdate, onSetActive, onResetPassword, blockedReason, sheet }: UsersViewProps) {
   const router = useRouter();
   // `editing` keeps the last user while the sheet slides out; `open` drives the sheet.
   const [editing, setEditing] = useState<string | null>(typeof sheet === "object" ? sheet.edit : null);
@@ -342,6 +378,7 @@ export function UsersView({ users, selfId, filter, base, onAdd, onUpdate, onSetA
         blockedReason={blockedReason}
         onUpdate={onUpdate}
         onSetActive={onSetActive}
+        onResetPassword={onResetPassword}
         onClose={() => {
           setOpen(false);
           router.refresh();
