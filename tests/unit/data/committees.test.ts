@@ -126,6 +126,15 @@ describe("a full committee (owner, 7 Dec 2026)", () => {
     expect(await db.select().from(s.committeeMember).where(eq(s.committeeMember.committeeId, committeeId))).toHaveLength(2);
   });
 
+  it("says that an appointed committee is appointed, not that its seats are full (BR-18)", async () => {
+    const { committeeId } = await fullCommittee();
+    await db.update(s.committee).set({ appointedAt: new Date() }).where(eq(s.committee.id, committeeId));
+    const extra = await makeUser(db, "panel_member");
+    const res = await propose(extra.id);
+    expect(res).toMatchObject({ ok: false, code: "already_appointed" });
+    expect(res.ok === false && res.reason).not.toMatch(/Remove a seat/);
+  });
+
   it("takes a new seat after a seat is removed", async () => {
     const { lead } = await fullCommittee();
     const extra = await makeUser(db, "panel_member");

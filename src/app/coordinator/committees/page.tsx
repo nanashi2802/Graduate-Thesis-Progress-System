@@ -10,7 +10,7 @@ import { processCounts } from "@/server/data/templates";
 import { committeeKindFor, SEATS_FULL_REASON } from "@/server/domain/committee";
 import { pageContext } from "../_lib/action";
 import { advanceMilestoneAction, markAppointedAction, proposeSeatAction, removeSeatAction, seatAnswerAction } from "./actions";
-import type { CommitteeRow, PoolMember } from "./rows";
+import { activeSeats, type CommitteeRow, type PoolMember } from "./rows";
 import { CommitteesView } from "./view";
 
 const NOT_YET = new Set(["DRAFT", "READY"]);
@@ -32,7 +32,7 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
       const itemOf = (formCode: string) => items.find((d) => d.formCode === formCode)?.requiredItemId;
       const formItem = itemOf(code === "proposal" ? "TDW_06" : "TDW_11");
       const ndaItem = itemOf("TDW_05");
-      return {
+      const row: CommitteeRow = {
         id: m.id,
         thesisId: s.thesisId,
         student: s.studentName,
@@ -55,16 +55,19 @@ async function studentRows(ctx: DataContext, s: StudentRow): Promise<{ rows: Com
         advanced,
         appointBlocked: c ? c.appointBlockedReason : "Propose the seats first.",
         advanceBlocked: c?.advanceBlockedReason ?? null,
-        proposeBlocked:
-          m.status !== "ADVISER_ENDORSED"
-            ? BEFORE_GATE_1A
-            : c?.appointed
-              ? "The committee is already appointed."
-              : (c?.seats.filter((x) => x.status !== "declined").length ?? 0) >= counts[code].panelSize + (code === "final" ? 1 : 0)
-                ? SEATS_FULL_REASON
-                : null,
+        proposeBlocked: null,
         adviserFlag: board.adviser.adviseeLimitFlag ? `${board.adviser.fullName} advises ${board.adviser.activeAdvisees} active Students, over the advisee limit.` : null,
       };
+      // One size and one count for the screen and the check (the row holds both).
+      const proposeBlocked =
+        m.status !== "ADVISER_ENDORSED"
+          ? BEFORE_GATE_1A
+          : row.appointed
+            ? "The committee is already appointed."
+            : activeSeats(row) >= row.required
+              ? SEATS_FULL_REASON
+              : null;
+      return { ...row, proposeBlocked };
     }),
   );
   return { rows: rows.filter((r) => r !== null), pool: board.pool };

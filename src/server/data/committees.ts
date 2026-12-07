@@ -130,6 +130,8 @@ export async function proposeSeat(
           .where(and(eq(committee.thesisInstanceId, input.thesisId), eq(committee.kind, kind)))
       : [];
     const seats = existing ? await seatsOf(txCtx, existing.id) : [];
+    // An appointed committee is always full: say that it is appointed, not that the seats are full (BR-18).
+    if (existing?.appointedAt) return refuse("already_appointed");
     const rule = checkProposeSeat({
       actorRole: ctx.actor.role,
       milestone: input.milestone,
@@ -141,7 +143,6 @@ export async function proposeSeat(
     });
     if (!rule.ok) return refuse(rule.code, rule.reason);
     if (m.status !== "ADVISER_ENDORSED") return refuse("before_gate_1a");
-    if (existing?.appointedAt) return refuse("already_appointed");
 
     const c = existing ?? (await tx.insert(committee).values({ thesisInstanceId: input.thesisId, kind: kind! }).returning())[0]!;
     const [seat] = await tx
