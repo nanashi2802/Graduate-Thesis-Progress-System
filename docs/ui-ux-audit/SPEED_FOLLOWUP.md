@@ -6,23 +6,7 @@
 
 ## Step 1: Commit the issue #85 changes
 
-These changes are in the working tree of `chore/dependency-audit`. They do not belong to that branch.
-
-| File | Change |
-| :-- | :-- |
-| `src/components/patterns/loading/pending-mark.tsx` (new) | The loading mark of a link that changes only the query |
-| `commit-selector`, `thread-feed`, `inbox`, `queue-table` (`index.tsx`) | Use the mark |
-| `src/app/coordinator/documents/view.tsx` | Use the mark |
-| `src/app/coordinator/audit/view.tsx` | "Clear filters" is a `<Link>`. The form remounts when the filters change. |
-| `tests/unit/components/pending-mark.test.ts` (new) | Test of the mark |
-| `docs/ui-ux-audit/DESIGN_DECISIONS.md`, this file | Records |
-
-1. Make a branch from `dev` for these files.
-2. Do not add `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml`.
-3. Run `pnpm lint`, `pnpm typecheck`, the full `pnpm test` and `pnpm test:e2e`.
-4. Open a pull request into `dev`.
-
-The full `pnpm test` did not run after the last edit. Step 3 is required.
+Done in PR #133 (loading mark, C10 "Clear filters" as a `<Link>`, records).
 
 ## Step 2: Measure the deployment
 

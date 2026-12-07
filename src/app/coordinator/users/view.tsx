@@ -196,6 +196,7 @@ function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, on
     toast.show({ label: m, tone: "done" });
   });
   const limits = user ? editLimits(user, selfId) : null;
+  const why = user ? resetReason(user, selfId, blockedReason) : null;
   const flip = user?.isActive ? "Deactivate account" : "Reactivate account";
   return (
     <SideSheet
@@ -239,8 +240,8 @@ function EditUser({ user, open, selfId, blockedReason, onUpdate, onSetActive, on
           </form>
           <section aria-label="Password" className="mt-6 flex flex-col items-start gap-2 border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">For a user who cannot reach their email. The password becomes the default password, and the user is signed out.</p>
-            {resetReason(user, selfId, blockedReason) ? (
-              <BlockedAction variant="secondary" reason={resetReason(user, selfId, blockedReason)!}>
+            {why ? (
+              <BlockedAction variant="secondary" reason={why}>
                 Reset password
               </BlockedAction>
             ) : (
