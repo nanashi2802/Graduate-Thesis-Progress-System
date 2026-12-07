@@ -143,8 +143,10 @@ export async function resetUserPassword(ctx: DataContext, userId: string, reset:
   const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
   if (!user) throw new InputProblem("This user does not exist.");
   if (!user.authUserId) throw new InputProblem("This account has no sign-in to reset.");
-  await reset({ authUserId: user.authUserId });
-  await recordAudit({ db: ctx.db, actor: ctx.actor }, { action: "user.password_reset", targetTable: "app_user", targetId: userId });
+  // The record is written when the password changes, so a failed end of the sessions leaves a trace (BR-19).
+  const onPasswordSet = () =>
+    recordAudit({ db: ctx.db, actor: ctx.actor }, { action: "user.password_reset", targetTable: "app_user", targetId: userId });
+  await reset({ authUserId: user.authUserId, onPasswordSet });
 }
 
 // FR-ACC-05, FR-ACC-06: deactivate or reactivate. A deactivated account can do nothing.

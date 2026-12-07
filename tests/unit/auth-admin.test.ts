@@ -154,16 +154,34 @@ describe("neonResetPassword (D-32, FR-ACC-05)", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("sets the default password, then ends the sessions", async () => {
-    await neonResetPassword({ authUserId: "auth-1" });
+    const onPasswordSet = vi.fn(async () => {});
+    await neonResetPassword({ authUserId: "auth-1", onPasswordSet });
     expect(setUserPassword).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1", newPassword: "fake-default-pass-123" });
     expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1" });
-    expect(setUserPassword.mock.invocationCallOrder[0]).toBeLessThan(revokeUserSessions.mock.invocationCallOrder[0]!);
+    // Order: password, then the audit callback, then the sessions.
+    expect(setUserPassword.mock.invocationCallOrder[0]).toBeLessThan(onPasswordSet.mock.invocationCallOrder[0]!);
+    expect(onPasswordSet.mock.invocationCallOrder[0]).toBeLessThan(revokeUserSessions.mock.invocationCallOrder[0]!);
+  });
+
+  it("still ends the sessions when the audit callback fails", async () => {
+    const onPasswordSet = vi.fn(async () => {
+      throw new Error("audit down");
+    });
+    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet })).rejects.toThrow("audit down");
+    expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1" });
+  });
+
+  it("does not run the audit callback when the password step fails", async () => {
+    setUserPassword.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    const onPasswordSet = vi.fn(async () => {});
+    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet })).rejects.toThrow();
+    expect(onPasswordSet).not.toHaveBeenCalled();
   });
 
   it("changes nothing when the secret is missing or too short, and never names it in the message", async () => {
     for (const bad of ["", "short"]) {
       vi.stubEnv("RESET_DEFAULT_PASSWORD", bad);
-      const e = await neonResetPassword({ authUserId: "auth-1" }).catch((x) => x);
+      const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} }).catch((x) => x);
       expect(e).toBeInstanceOf(InputProblem);
       expect(String(e.message)).not.toContain(bad || "never-empty");
     }
@@ -173,7 +191,7 @@ describe("neonResetPassword (D-32, FR-ACC-05)", () => {
 
   it("does not put the secret in the error when Neon Auth refuses", async () => {
     setUserPassword.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
-    const e = await neonResetPassword({ authUserId: "auth-1" }).catch((x) => x);
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} }).catch((x) => x);
     expect(String(e.message)).not.toContain("fake-default-pass-123");
     expect(revokeUserSessions).not.toHaveBeenCalled();
   });

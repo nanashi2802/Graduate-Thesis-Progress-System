@@ -194,13 +194,14 @@ describe("updateUser and the sign-in account (issue #91, FR-ACC-05, FR-NTF-08, D
 describe("resetUserPassword (D-32, FR-ACC-05, NFR-01)", () => {
   let reset: ReturnType<typeof vi.fn<ResetAuthPassword>>;
   beforeEach(async () => {
-    reset = vi.fn<ResetAuthPassword>(async () => {});
+    // Like the real one: the password changes, then the audit callback runs.
+    reset = vi.fn<ResetAuthPassword>(async ({ onPasswordSet }) => onPasswordSet());
     await db.update(s.appUser).set({ authUserId: "auth-adviser" }).where(eq(s.appUser.id, c.adviser.id));
   });
 
   it("resets the password of another user and writes an audit record with no password", async () => {
     await resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset);
-    expect(reset).toHaveBeenCalledExactlyOnceWith({ authUserId: "auth-adviser" });
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ authUserId: "auth-adviser", onPasswordSet: expect.any(Function) });
     const [audit] = await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "user.password_reset"));
     expect(audit).toMatchObject({ targetTable: "app_user", targetId: c.adviser.id, actorUserId: c.coordinator.id });
     expect(JSON.stringify(audit)).not.toMatch(/password"?\s*:/i);
@@ -223,7 +224,18 @@ describe("resetUserPassword (D-32, FR-ACC-05, NFR-01)", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
-  it("writes no audit record when Neon Auth fails", async () => {
+  it("keeps the audit record when ending the sessions fails after the password changed (BR-19)", async () => {
+    reset.mockImplementation(async ({ onPasswordSet }) => {
+      await onPasswordSet();
+      throw new Error("could not end the sessions");
+    });
+    await expect(resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset)).rejects.toThrow("could not end the sessions");
+    const rows = await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "user.password_reset"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ targetId: c.adviser.id, actorUserId: c.coordinator.id });
+  });
+
+  it("writes no audit record when the password does not change", async () => {
     reset.mockRejectedValue(new Error("down"));
     await expect(resetUserPassword({ db, actor: coordinator }, c.adviser.id, reset)).rejects.toThrow("down");
     expect(await db.select().from(s.auditRecord).where(eq(s.auditRecord.action, "user.password_reset"))).toHaveLength(0);

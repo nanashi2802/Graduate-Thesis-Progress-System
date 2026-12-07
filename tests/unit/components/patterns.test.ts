@@ -72,10 +72,22 @@ describe("Flag (BR-17)", () => {
 
 describe("Flag tooltip in a table cell (owner, 5 Dec 2026)", () => {
   // A table cell has overflow-hidden, so a tooltip inside it is clipped to the row. A portal is not.
-  const src = readFileSync("src/components/patterns/flag/index.tsx", "utf8");
-  it("shows the compact tooltip in a portal, not inside the cell", () => {
-    expect(src).toContain("Tooltip.Portal");
-    expect(src).not.toMatch(/absolute[^"]*top-full/);
+  // No DOM library runs in this suite. The real clip was checked in the browser on C9. These two tests guard the cause.
+  const code = readFileSync("src/components/patterns/flag/index.tsx", "utf8")
+    .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
+  it("keeps the tooltip popup and its positioner inside the portal", () => {
+    const portal = /<Tooltip\.Portal>([\s\S]*?)<\/Tooltip\.Portal>/.exec(code)?.[1] ?? "";
+    expect(portal).toContain("<Tooltip.Positioner");
+    expect(portal).toContain("<Tooltip.Popup");
+    // Nothing is placed by hand against the cell.
+    expect(code).not.toMatch(/absolute[^"]*top-full/);
+  });
+
+  it("renders the text once in place (for a screen reader). The popup is not drawn inside the cell", () => {
+    const out = html(h(Flag, { compact: true, children: "This sheet is not saved yet." }));
+    expect(out.split("This sheet is not saved yet.")).toHaveLength(2);
+    expect(out).not.toContain("<script");
   });
 });
 

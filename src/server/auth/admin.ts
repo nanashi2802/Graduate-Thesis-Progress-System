@@ -54,14 +54,19 @@ async function adminStep(step: string, call: AdminResult): Promise<void> {
 // C9 "Reset password" (FR-ACC-05, FR-ACC-08, D-32): the password becomes the default one from the server secret
 // `RESET_DEFAULT_PASSWORD`, then the open sessions end. The Coordinator never sees it. The user changes it later in
 // Account settings or with Forgot password. The secret stays out of the code, the logs and every message.
-export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId }) => {
+export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId, onPasswordSet }) => {
   const newPassword = process.env.RESET_DEFAULT_PASSWORD;
   if (!newPassword || newPassword.length < PASSWORD_MIN || newPassword.length > PASSWORD_MAX) {
     throw new InputProblem("The default password is not set on the server. Ask the owner to set it.");
   }
   const admin = getAuth().admin as unknown as AdminApi;
   await adminStep("reset the password", admin.setUserPassword({ userId, newPassword }));
-  await adminStep("end the sessions", admin.revokeUserSessions({ userId }));
+  // The audit record comes first. If it fails, the sessions still end, so the old password cannot stay in use.
+  try {
+    await onPasswordSet();
+  } finally {
+    await adminStep("end the sessions", admin.revokeUserSessions({ userId }));
+  }
 };
 
 // A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a

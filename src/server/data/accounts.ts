@@ -123,8 +123,9 @@ export type MoveAuthEmail = (input: {
 }) => Promise<void>;
 
 // Sets the default password on one Neon Auth user and ends the open sessions (C9 "Reset password", D-32).
-// In the app this is `neonResetPassword`. Tests pass a fake.
-export type ResetAuthPassword = (input: { authUserId: string }) => Promise<void>;
+// `onPasswordSet` runs once the password has changed, before the sessions end. A later failure then still leaves
+// an audit record (BR-19). In the app this is `neonResetPassword`. Tests pass a fake.
+export type ResetAuthPassword = (input: { authUserId: string; onPasswordSet: () => Promise<void> }) => Promise<void>;
 
 // The Coordinator's messages for a half-finished email change (issue #91, BR-18).
 export const passwordResetNotice = (email: string) =>
