@@ -175,7 +175,7 @@ describe("the contract: a new read path must be classified", () => {
     "recipients.ts": { tested: ["resolveRecipients", "emitEvent"], exempt: { emitSafely: "wraps emitEvent", defaultMailPort: "no data" } },
     "notifications.ts": { tested: ["notifyEvent"], exempt: { listMyNotifications: "own rows", unreadCount: "own rows", markNotificationRead: "own rows", markAllNotificationsRead: "own rows", listEmailProblems: "ids and codes only" } },
     "daily.ts": { tested: ["sendReminders", "sendDigests", "runDailyNotifications"], exempt: {} },
-    "privacy.ts": { tested: ["readBlockedPerson"], exempt: { blockUser: "write", unblockUser: "write" } },
+    "privacy.ts": { tested: ["readBlockedPerson"], exempt: { blockUser: "write", unblockUser: "write", listPrivacyPeople: "Coordinator C11 list, with the mark and no thesis data", listPrivacyRequests: "Coordinator C11 log, ids and codes" } },
   };
   // Files that touch a person and are not above: each one reads a thesis only after the scope filter, or reads no other person.
   const SCOPED_OR_OTHER = new Set([

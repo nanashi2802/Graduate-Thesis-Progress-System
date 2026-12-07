@@ -117,6 +117,7 @@ export function navFor(role: NavRole, f: NavFacts, opts: NavOptions = {}): NavIt
         open("Clearance", "/coordinator/clearance", "clear"),
         open("Templates", "/coordinator/templates", "template"),
         open("Users", "/coordinator/users", "users"),
+        open("Privacy", "/coordinator/privacy", "lock"),
         open("Audit", "/coordinator/audit", "audit"),
         ...submissionFromRecord,
       ];

@@ -1,13 +1,14 @@
 // Block and unblock a person's data (FR-PRV-04, FR-PRV-06, BR-18, issue #129). Server only.
 // Each action runs the guard first. The change, the audit row and the request log row commit together.
 import "server-only";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import { requirePrivacyActor } from "./privacy-guard";
 import { recordPrivacyRequest } from "./privacy-log";
-import { appUser, thesisInstance, type AppUser, type IdentityCheck, type ThesisInstance } from "./schema";
+import { appUser, privacyRequest, thesisInstance, type AppUser, type IdentityCheck, type PrivacyKind, type PrivacyOutcome, type ThesisInstance } from "./schema";
 
 // The facts of the request that the Coordinator wrote down. Codes and a date only (INV-35).
 export type PrivacyRequestInput = { receivedOn: string; identityCheck: IdentityCheck; approvalRef: string };
@@ -68,4 +69,60 @@ export async function readBlockedPerson(
   if (!user.notInUseAt) throw new InputProblem("This account is not blocked.");
   const [thesis] = user.role === "student" ? await ctx.db.select().from(thesisInstance).where(eq(thesisInstance.studentUserId, userId)) : [];
   return { user, thesis: thesis ?? null };
+}
+
+// C11: every account with its privacy state. Coordinator only (FR-PRV-04). The row has no thesis data.
+export async function listPrivacyPeople(ctx: DataContext): Promise<
+  Pick<AppUser, "id" | "fullName" | "email" | "role" | "isActive" | "notInUseAt" | "notInUseReason" | "anonymizedAt">[]
+> {
+  requireCoordinator(ctx, "reads the privacy screen");
+  return ctx.db
+    .select({
+      id: appUser.id,
+      fullName: appUser.fullName,
+      email: appUser.email,
+      role: appUser.role,
+      isActive: appUser.isActive,
+      notInUseAt: appUser.notInUseAt,
+      notInUseReason: appUser.notInUseReason,
+      anonymizedAt: appUser.anonymizedAt,
+    })
+    .from(appUser)
+    .orderBy(appUser.fullName);
+}
+
+export type PrivacyLogRow = {
+  id: string;
+  kind: PrivacyKind;
+  subjectName: string;
+  actorName: string;
+  receivedOn: string;
+  identityCheck: IdentityCheck;
+  approvalRef: string;
+  outcome: PrivacyOutcome;
+  createdAt: Date;
+};
+
+// C11: the request log, newest first. Names come from the account rows, never from the log (INV-35).
+export async function listPrivacyRequests(ctx: DataContext, limit = 100): Promise<PrivacyLogRow[]> {
+  requireCoordinator(ctx, "reads the privacy log");
+  const subject = alias(appUser, "subject");
+  const actor = alias(appUser, "actor");
+  return ctx.db
+    .select({
+      id: privacyRequest.id,
+      kind: privacyRequest.kind,
+      subjectName: subject.fullName,
+      actorName: actor.fullName,
+      receivedOn: privacyRequest.receivedOn,
+      identityCheck: privacyRequest.identityCheck,
+      approvalRef: privacyRequest.approvalRef,
+      outcome: privacyRequest.outcome,
+      createdAt: privacyRequest.createdAt,
+    })
+    .from(privacyRequest)
+    .innerJoin(subject, eq(subject.id, privacyRequest.subjectUserId))
+    .innerJoin(actor, eq(actor.id, privacyRequest.actorUserId))
+    .orderBy(desc(privacyRequest.createdAt))
+    .limit(limit);
 }

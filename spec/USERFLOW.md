@@ -169,6 +169,7 @@ stateDiagram-v2
 | 8 | Upload sheet scans. Check each against its entry. Issue the Minutes. Close. | C6 | Status CLOSED |
 | 9 | Milestone 1: list revision items, receive the Certification, record CERTIFIED. | C6 | Status CERTIFIED |
 | 10 | Milestone 3: record Gate 2 paper, verify clearance items, close. | C7 | Status CLEARED |
+| 11 | After an approved privacy request, check the identity and write the request fields. Block the person. Unblock if the office decides so. | C11 | Request logged. A blocked person cannot sign in and has no data in any list (FR-PRV-04). |
 
 ## 6. Supporting flows
 
