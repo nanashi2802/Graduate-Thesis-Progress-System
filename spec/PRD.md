@@ -8,14 +8,14 @@
 | Item | Value |
 | :---- | :---- |
 | Product | PUP CpE Thesis Progress Monitoring System |
-| Version | 2.4 draft |
-| Date | 5 Dec 2026 |
+| Version | 2.5 draft |
+| Date | 6 Dec 2026 |
 | Owner | Nanashi |
 | Program | PUP Graduate Computer Engineering (Master's and Doctoral) |
 | Status | Draft for owner review |
 | Replaces | `PUP_CpE_Thesis_Progress_System_PRD_v1.3.md` (now in `docs/stale/`). No product rule changed. |
 | Companion files | `USERFLOW.md` (flows), `SITEMAP.md` (routes and screens), `DFD.md` (data flows), `ERD.md` (data model). All in `spec/`. |
-| Governing sources | Unified Thesis Process v1.2 (process rules), Functional Requirements v1.3 (system behavior), Operational Flow, DFD and Sitemap v3.1 (DFD) |
+| Governing sources | Unified Thesis Process v1.2 (process rules), Functional Requirements v1.4 (system behavior), Operational Flow, DFD and Sitemap v3.1 (DFD) |
 
 **Rule for this file:** The PRD states goals, scope, constraints and decisions. The Functional Requirements hold the detail (FR, BR, NFR and AS IDs). If this file and the Functional Requirements disagree on system behavior, the Functional Requirements win. If they disagree on a process rule, the Unified Thesis Process wins.
 
@@ -336,6 +336,7 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | D-29 | The Coordinator may also correct a thesis title on C2. The lock of D-24 applies to the Coordinator too (BR-07). | Owner, 4 Dec 2026 (issue #83). Extends D-24. FR-ACC-09. |
 | D-30 | A new account and a C9 email change mark the typed address as verified, so Google sign-in can link it (D-23). Accepted risk: a wrong but valid address also gets the set-password link, so the confirm step is the guard. | Owner, 5 Dec 2026 (PR #102, agent-r note 1). FR-ACC-05, FR-ACC-08. `src/server/auth/admin.ts`. |
 | D-31 | When the app cannot read the Neon Auth role, `accountRights` lets the account action go on. Neon Auth refuses a non-admin with 403, so it is the control. The app check only gives the clear reason. | Owner, 5 Dec 2026 (PR #102, agent-r note 4). FR-ACC-05, NFR-01. `src/server/data/accounts.ts`. |
+| D-32 | A person can ask for access, correction and deletion of their data. The Coordinator handles each request. There is no self-service screen. The flow is Block, then Delete after a waiting period (`[CONFIRM]` 30 days). Delete is final: no revert function. BR-19 keeps the rows, the file keys, the hashes and the audit records. Its one exception is the stored file of a commit or scan, which the Coordinator may delete for an approved request. The record rules are in `docs/privacy/DATA_INVENTORY.md`. PUP has not set them. | Owner, 5 and 6 Dec 2026 (issue #114, work items #126 to #130). Functional Requirements v1.4: FR-PRV-01 to FR-PRV-06, BR-19, NFR-07. |
 
 ## 14. Open items
 
@@ -365,7 +366,7 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | `spec/ERD.md` | Data model, invariants and state machines |
 | `spec/BUILD_PLAN.md` | Phases, epics and tasks for the build |
 | `docs/PUP_CpE_Thesis_Progress_System_Unified_Thesis_Process_v1.2.md` | Source of truth for process rules (v1.1 kept as history) |
-| `docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.3.md` | Source of truth for system behavior (FR, BR, NFR, AS) (v1.1 and v1.2 kept as history) |
+| `docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.4.md` | Source of truth for system behavior (FR, BR, NFR, AS) (v1.1 to v1.3 kept as history) |
 | `docs/PUP_CpE_Thesis_Progress_System_Operational_Flow_DFD_Sitemap_v3.1.md` | Operational flow and the first DFD |
 | `AGENTS.md` | Rules for AI coding agents |
 | `DESIGN.md` (repository root) | Design system |
@@ -381,3 +382,4 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | 2.2 draft | 22 Nov 2026 | Section 8 approved (D-22). Adds `BUILD_PLAN.md` to the document map. |
 | 2.3 draft | 24 Nov 2026 | Design-session decisions D-24 to D-28. Governing sources move to Unified Thesis Process v1.2 and Functional Requirements v1.2. |
 | 2.4 draft | 5 Dec 2026 | D-29: the Coordinator may also correct a thesis title. Functional Requirements move to v1.3. D-30 and D-31: two accepted account risks from PR #102. |
+| 2.5 draft | 6 Dec 2026 | D-32: privacy requests (access, correction, block, delete) and the BR-19 exception for stored files. Functional Requirements move to v1.4. |

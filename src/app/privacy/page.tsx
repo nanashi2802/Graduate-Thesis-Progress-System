@@ -19,6 +19,8 @@ const HEADINGS = {
   cookies: "Cookies and browser storage",
   retention: "How long we keep it",
   rights: "Your rights",
+  deletion: "If you ask us to delete your data",
+  cannot: "What we cannot delete",
   contact: "Contact",
 };
 
@@ -158,7 +160,7 @@ export default function PrivacyPage() {
               </Section>
 
               <Section id="retention">
-                <p>PUP has not set the retention period yet. Data that the process no longer uses is to be marked as not in use. You can ask for the deletion of your data.</p>
+                <p>PUP has not set the retention period yet. Data that the process no longer uses is to be marked as not in use. You can ask for the deletion of your data. The next sections say what happens.</p>
                 <p>PUP may have to keep official academic records when a law or a university rule requires it. If so, you will get the reason.</p>
               </Section>
 
@@ -171,6 +173,42 @@ export default function PrivacyPage() {
                     "Ask to block or delete data that is incomplete, outdated, false, unlawfully obtained or no longer needed.",
                     "Claim damages that the law allows.",
                     "Complain to the National Privacy Commission.",
+                  ]}
+                />
+              </Section>
+
+              <Section id="deletion">
+                <p>There is no request form in the system. Write to the PUP privacy office or the CpE Thesis Coordinator. The Coordinator checks who you are and carries out the approved request.</p>
+                <List
+                  items={[
+                    "Step 1, block: The system hides your data and you cannot sign in. The Coordinator can undo a block.",
+                    "Step 2, delete: After a waiting period (proposed: 30 days), the Coordinator deletes your data. Nobody can undo a deletion.",
+                  ]}
+                />
+                <p>We always delete:</p>
+                <List
+                  items={[
+                    "Your name and email address. The system replaces them with a placeholder.",
+                    "Your sign-in data and your Google link.",
+                    "Your notice settings and your meeting links.",
+                  ]}
+                />
+                <p>If your thesis is not cleared, we also delete the stored files, the thesis title, the exam date and the text that people typed on your thesis.</p>
+                <p>If your thesis is cleared, PUP may keep the thesis record, its files and its text as an academic record. If so, you get the reason.</p>
+                <p>
+                  We never change or delete the record of actions (who did what, and when), the file hashes and the notice log. After a deletion they hold no name. A
+                  staff name that is part of another person&apos;s thesis record, for example an Adviser who reviewed it, stays in that record.
+                </p>
+              </Section>
+
+              <Section id="cannot">
+                <p>We delete from this system only. These copies stay under the rules of their holders:</p>
+                <List
+                  items={[
+                    "Signed paper forms and the school records of PUP.",
+                    "Files that another user already downloaded.",
+                    "Emails that we already sent.",
+                    "Logs and history at Vercel, Neon and Resend. Each company deletes them on its own schedule. Neon keeps about 6 hours of history on our plan.",
                   ]}
                 />
               </Section>
