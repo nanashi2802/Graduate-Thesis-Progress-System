@@ -62,11 +62,15 @@ export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId,
   const admin = getAuth().admin as unknown as AdminApi;
   await adminStep("reset the password", admin.setUserPassword({ userId, newPassword }));
   // The audit record comes first. If it fails, the sessions still end, so the old password cannot stay in use.
-  try {
-    await onPasswordSet();
-  } finally {
-    await adminStep("end the sessions", admin.revokeUserSessions({ userId }));
-  }
+  // The audit failure is the one that the Coordinator reads, even when ending the sessions fails too (BR-19).
+  let unrecorded = false;
+  await onPasswordSet().catch(() => {
+    unrecorded = true;
+  });
+  await adminStep("end the sessions", admin.revokeUserSessions({ userId })).catch((e) => {
+    if (!unrecorded) throw e;
+  });
+  if (unrecorded) throw new InputProblem("The password was reset, but the audit record was not saved. Tell the owner.");
 };
 
 // A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a

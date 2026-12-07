@@ -167,8 +167,25 @@ describe("neonResetPassword (D-32, FR-ACC-05)", () => {
     const onPasswordSet = vi.fn(async () => {
       throw new Error("audit down");
     });
-    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet })).rejects.toThrow("audit down");
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet }).catch((x) => x);
+    expect(e).toBeInstanceOf(InputProblem);
+    expect(String(e.message)).toMatch(/audit record was not saved/);
     expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({ userId: "auth-1" });
+  });
+
+  it("names the audit failure when ending the sessions fails too", async () => {
+    revokeUserSessions.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    const onPasswordSet = vi.fn(async () => {
+      throw new Error("audit down");
+    });
+    const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet }).catch((x) => x);
+    expect(String(e.message)).toMatch(/audit record was not saved/);
+    expect(String(e.message)).not.toMatch(/end the sessions/);
+  });
+
+  it("names the session step when only ending the sessions fails", async () => {
+    revokeUserSessions.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
+    await expect(neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} })).rejects.toThrow(/end the sessions/);
   });
 
   it("does not run the audit callback when the password step fails", async () => {
@@ -183,7 +200,7 @@ describe("neonResetPassword (D-32, FR-ACC-05)", () => {
       vi.stubEnv("RESET_DEFAULT_PASSWORD", bad);
       const e = await neonResetPassword({ authUserId: "auth-1", onPasswordSet: async () => {} }).catch((x) => x);
       expect(e).toBeInstanceOf(InputProblem);
-      expect(String(e.message)).not.toContain(bad || "never-empty");
+      if (bad) expect(String(e.message)).not.toContain(bad);
     }
     expect(setUserPassword).not.toHaveBeenCalled();
     expect(revokeUserSessions).not.toHaveBeenCalled();
