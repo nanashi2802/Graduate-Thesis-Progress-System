@@ -14,6 +14,7 @@ import { DocumentsView } from "@/app/coordinator/documents/view";
 import { ScheduleView } from "@/app/coordinator/schedule/view";
 import { AuditView } from "@/app/coordinator/audit/view";
 import { StudentsView } from "@/app/coordinator/students/view";
+import { RESET_DONE } from "@/app/coordinator/users/copy";
 import { UsersView } from "@/app/coordinator/users/view";
 import { LabPdf, useFakePdf } from "./r5-demos";
 import { wait } from "./r7-demos";
@@ -87,7 +88,7 @@ export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "
       onUpdate={save}
       onResetPassword={async () => {
         await wait();
-        return { ok: "Password reset. The user is signed out and signs in with the default password, then changes it." };
+        return { ok: RESET_DONE };
       }}
       onSetActive={async (_prev, form) => {
         await wait();

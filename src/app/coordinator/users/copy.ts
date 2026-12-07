@@ -8,6 +8,9 @@ export function emailProblemLine({ at, service }: { at: Date; service: boolean }
   return service ? `${first} The email service refused it. The address is likely correct.` : `${first} Check the email address.`;
 }
 
+// D-32: the message after a reset. The real action and the lab demo show the same text.
+export const RESET_DONE = "Password reset. The user is signed out and signs in with the default password, then changes it.";
+
 // D-32: the reset asks once more, and says what it does and what the Coordinator does not see.
 export function resetPasswordCopy(name: string): ConfirmCopy {
   return {

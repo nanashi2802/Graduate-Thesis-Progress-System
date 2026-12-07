@@ -8,6 +8,7 @@ import type { UserRole } from "@/server/data/schema";
 import { getUser, resetUserPassword, setUserActive, updateUser } from "@/server/data/users";
 import { runAction, text, type FormState } from "../_lib/action";
 import { LINK_FAILED, requireLiveDomain, watchSetLink } from "../_lib/email-checks";
+import { RESET_DONE } from "./copy";
 
 // Student accounts come only from C2, with their thesis (FR-ACC-04).
 const STAFF_ROLES: UserRole[] = ["adviser", "panel_member", "coordinator"];
@@ -70,7 +71,7 @@ export async function resetPasswordAction(_prev: FormState, form: FormData): Pro
     await runAction(async (ctx) => {
       await requireAccountRights(ctx);
       await resetUserPassword(ctx, text(form, "userId"), neonResetPassword);
-      return "Password reset. The user is signed out and signs in with the default password, then changes it.";
+      return RESET_DONE;
     }),
   );
 }
