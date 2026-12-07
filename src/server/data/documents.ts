@@ -6,11 +6,13 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { committeeKindFor } from "@/server/domain/committee";
 import { canUploadScan, decideDocumentChange, type DocumentActor, type DocumentState } from "@/server/domain/documents";
 import { uploadProblem, type UploadRequest } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
+import { linkAppointmentForm, linkNda } from "./committees";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import { emitSafely } from "./recipients";
 import {
@@ -50,7 +52,9 @@ export type DocBlockCode =
   | "subject_not_seat"
   | "no_commit"
   | "optional_copy"
-  | "not_advising_form";
+  | "not_advising_form"
+  | "confirm_required"
+  | "no_committee";
 
 export type DocResult<T> = { ok: true; value: T } | { ok: false; code: DocBlockCode; reason: string };
 
@@ -68,6 +72,8 @@ const MESSAGES: Record<DocBlockCode, string> = {
   no_commit: "Upload a manuscript commit first. This form is signed for one commit.",
   optional_copy: "An optional copy is not reviewed.",
   not_advising_form: "Only TDW 01, TDW 02 and TDW 04 have an optional copy.",
+  confirm_required: "Confirm that the scan matches the signed paper.",
+  no_committee: "Propose the committee seats first.",
 };
 
 /** FR-DOC-12, D-25: the advising forms with an optional copy, in the order of Guidelines A.1 to A.4. */
@@ -103,6 +109,37 @@ async function loadDocument(ctx: DataContext, documentId: string) {
   if (!row) throw new AccessDeniedError("no access to this document");
   await loadMilestone(ctx, row.doc.milestoneInstanceId);
   return row;
+}
+
+// The committee paper (FR-CMT-04). Owner, 7 Dec 2026 (issue #132): the Coordinator scans the signed paper, so the
+// upload is the Verify (FR-DOC-06) and it links the record to its seat or committee. No Link step, no C4 check.
+const COMMITTEE_FORMS: readonly string[] = ["TDW_05", "TDW_06", "TDW_11"];
+
+class LinkRefused extends Error {
+  constructor(readonly result: DocResult<null>) {
+    super(result.ok ? "" : result.reason);
+  }
+}
+
+/** Link a committee form to its committee, or an NDA to its member's seat, with the checks of the C3 link functions. */
+async function linkCommitteePaper(ctx: DataContext, doc: typeof documentRecord.$inferSelect): Promise<DocResult<null>> {
+  const [m] = await ctx.db.select().from(milestoneInstance).where(eq(milestoneInstance.id, doc.milestoneInstanceId));
+  const kind = m ? committeeKindFor(m.milestoneCode) : null;
+  const [c] = kind
+    ? await ctx.db.select().from(committee).where(and(eq(committee.thesisInstanceId, m!.thesisInstanceId), eq(committee.kind, kind)))
+    : [];
+  if (!c) return refuse("no_committee");
+  if (doc.formCode !== "TDW_05") {
+    const r = await linkAppointmentForm(ctx, { committeeId: c.id, documentId: doc.id });
+    return r.ok ? r : refuse("not_allowed", r.reason);
+  }
+  const [seat] = await ctx.db
+    .select({ id: committeeMember.id })
+    .from(committeeMember)
+    .where(and(eq(committeeMember.committeeId, c.id), eq(committeeMember.memberUserId, doc.subjectUserId ?? ""), ne(committeeMember.status, "declined")));
+  if (!seat) return refuse("subject_not_seat");
+  const r = await linkNda(ctx, { seatId: seat.id, documentId: doc.id });
+  return r.ok ? r : refuse("not_allowed", r.reason);
 }
 
 // TDW 05, 06 and 11 come from the Coordinator (FR-CMT-04). Other items name their uploader.
@@ -308,12 +345,15 @@ export async function requestScanUpload(
  */
 export async function confirmScanUpload(
   ctx: DataContext,
-  input: { documentId: string; key: string; sha256: string; size: number; contentType: string },
+  input: { documentId: string; key: string; sha256: string; size: number; contentType: string; matchesPaper?: boolean },
   files: FilePort,
 ): Promise<DocResult<null>> {
   requireActive(ctx.actor);
   const { doc, uploaderRole } = await loadDocument(ctx, input.documentId);
   if (ctx.actor.role !== uploaderRoleOf(doc.formCode, uploaderRole)) return refuse("wrong_actor");
+  const committeePaper = !doc.optional && COMMITTEE_FORMS.includes(doc.formCode);
+  // The upload is the Verify, so it needs the same confirmation (FR-DOC-06, BR-19).
+  if (committeePaper && !input.matchesPaper) return refuse("confirm_required");
   if (!canUploadScan(doc.state)) return refuse("locked");
   if (uploadProblem({ kind: "scan", sha256: input.sha256, size: input.size, contentType: input.contentType })) return refuse("bad_file");
   if (!SCAN_KEY.test(input.key)) return refuse("bad_key");
@@ -328,6 +368,7 @@ export async function confirmScanUpload(
     : [
         [doc.state, "scan_uploaded", actor],
         ["scan_uploaded", "locked_as_submitted", "system"],
+        ...(committeePaper ? [["locked_as_submitted", "verified", "coordinator"] as [DocumentState, DocumentState, DocumentActor]] : []),
       ];
   const finalState = path.at(-1)![1];
   for (const [from, to, who] of path) {
@@ -335,31 +376,42 @@ export async function confirmScanUpload(
     if (!d.ok) return refuse(d.code, d.reason);
   }
 
-  return ctx.db.transaction(async (tx) => {
-    const [last] = await tx
-      .select({ n: max(documentFile.versionNo) })
-      .from(documentFile)
-      .where(eq(documentFile.documentRecordId, doc.id));
-    const versionNo = (last?.n ?? 0) + 1;
-    await tx.insert(documentFile).values({
-      documentRecordId: doc.id,
-      versionNo,
-      fileKey: input.key,
-      sha256: input.sha256,
-      sizeBytes: input.size,
-      mimeType: input.contentType,
-      uploadedByUserId: ctx.actor.userId,
+  try {
+    return await ctx.db.transaction(async (tx) => {
+      const [last] = await tx
+        .select({ n: max(documentFile.versionNo) })
+        .from(documentFile)
+        .where(eq(documentFile.documentRecordId, doc.id));
+      const versionNo = (last?.n ?? 0) + 1;
+      await tx.insert(documentFile).values({
+        documentRecordId: doc.id,
+        versionNo,
+        fileKey: input.key,
+        sha256: input.sha256,
+        sizeBytes: input.size,
+        mimeType: input.contentType,
+        uploadedByUserId: ctx.actor.userId,
+      });
+      for (const [from, to] of path) await step(tx, ctx, doc.id, from, to, null);
+      await tx.update(documentRecord).set({ state: finalState }).where(eq(documentRecord.id, doc.id));
+      await recordAudit({ db: tx, actor: ctx.actor }, {
+        action: "document.upload_scan",
+        targetTable: "document_record",
+        targetId: doc.id,
+        detail: { formCode: doc.formCode, versionNo, ...(doc.optional ? { optional: true } : {}) },
+      });
+      if (committeePaper) {
+        await recordAudit({ db: tx, actor: ctx.actor }, { action: "document.verified", targetTable: "document_record", targetId: doc.id, detail: { formCode: doc.formCode, from: "locked_as_submitted", onUpload: true } });
+        // A refused link rolls back the whole upload, so no scan is left locked with no seat (BR-19).
+        const linked = await linkCommitteePaper({ db: tx, actor: ctx.actor }, { ...doc, state: finalState });
+        if (!linked.ok) throw new LinkRefused(linked);
+      }
+      return { ok: true, value: null } as const;
     });
-    for (const [from, to] of path) await step(tx, ctx, doc.id, from, to, null);
-    await tx.update(documentRecord).set({ state: finalState }).where(eq(documentRecord.id, doc.id));
-    await recordAudit({ db: tx, actor: ctx.actor }, {
-      action: "document.upload_scan",
-      targetTable: "document_record",
-      targetId: doc.id,
-      detail: { formCode: doc.formCode, versionNo, ...(doc.optional ? { optional: true } : {}) },
-    });
-    return { ok: true, value: null };
-  });
+  } catch (e) {
+    if (e instanceof LinkRefused) return e.result;
+    throw e;
+  }
 }
 
 /** FR-DOC-06, FR-DOC-07: the Coordinator verifies a document or returns it with a reason (D-28). */

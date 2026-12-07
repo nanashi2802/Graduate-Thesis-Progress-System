@@ -25,18 +25,21 @@ export default async function Page() {
   if (!milestone) {
     return <EmptyState title="No milestone yet." body="Your Coordinator makes your account with its first milestone." />;
   }
-  const allSlots = await listSlots(ctx, { slotType: "consultation" });
-  const bookings = await listBookings(ctx);
-  const entries = await listLogEntries(ctx, milestone.id);
-  const threads = (
-    await listThreads(ctx, milestone.id).catch((e) => {
+  // Issue #97: these reads need only the milestone, so they run together. Each one keeps its own access check (NFR-01).
+  const [allSlots, bookings, entries, allThreads, windows, attempts, tracker] = await Promise.all([
+    listSlots(ctx, { slotType: "consultation" }),
+    listBookings(ctx),
+    listLogEntries(ctx, milestone.id),
+    listThreads(ctx, milestone.id).catch((e) => {
       if (e instanceof AccessDeniedError) return [];
       throw e;
-    })
-  ).filter((t) => t.thread.state === "OPEN");
-  const windows = await commonDefenseWindows(ctx, milestone.thesisId);
-  const proposed = (await listAttempts(ctx, milestone.id)).at(-1)?.attempt;
-  const tracker = await loadStudentTracker(ctx.db, ctx.actor);
+    }),
+    commonDefenseWindows(ctx, milestone.thesisId),
+    listAttempts(ctx, milestone.id),
+    loadStudentTracker(ctx.db, ctx.actor),
+  ]);
+  const threads = allThreads.filter((t) => t.thread.state === "OPEN");
+  const proposed = attempts.at(-1)?.attempt;
   // BR-09: the earliest defense date, from Gate 1b plus the notice period, in PHT.
   const earliestDay = tracker?.keyDates.earliestDefenseDate ?? null;
   const canPropose = milestone.status === "COMMITTEE_ENDORSED";

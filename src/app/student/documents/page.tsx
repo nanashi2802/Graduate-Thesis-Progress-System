@@ -50,18 +50,21 @@ export default async function Page() {
   const ctx = { db: getDb(), actor: state.actor };
   const milestones = await readableMilestones(ctx);
   const milestone = milestones.at(-1);
-  const current = milestone ? await loadAll(ctx, await deliverables(ctx, milestone.id)) : [];
-  const earlier = await Promise.all(
-    milestones.slice(0, -1).map(async (m) => ({ label: MILESTONE_LABEL[m.code], loaded: await loadAll(ctx, await deliverables(ctx, m.id)) })),
-  );
+  // FR-DOC-12, D-25: the advising-form copies live on Milestone 1 only.
+  const proposal = milestones.find((m) => m.code === "proposal");
+  // Issue #97: these 4 groups need only the milestone list, so they run together. Each read keeps its own access check (NFR-01).
+  const [current, earlier, copies, t] = await Promise.all([
+    milestone ? deliverables(ctx, milestone.id).then((items) => loadAll(ctx, items)) : [],
+    Promise.all(
+      milestones.slice(0, -1).map(async (m) => ({ label: MILESTONE_LABEL[m.code], loaded: await loadAll(ctx, await deliverables(ctx, m.id)) })),
+    ),
+    proposal ? advisingCopies(ctx, proposal.id) : [],
+    loadStudentTracker(ctx.db, ctx.actor),
+  ]);
   const rows = current.map((l) => l.row);
   const completed = earlier.map((m) => ({ label: m.label, rows: m.loaded.map((l) => l.row) }));
   // The newest milestone first in the History tab.
   const history = [current, ...earlier.map((m) => m.loaded).reverse()].flat().flatMap((l) => (l.history ? [l.history] : []));
-  // FR-DOC-12, D-25: the advising-form copies live on Milestone 1 only.
-  const proposal = milestones.find((m) => m.code === "proposal");
-  const copies = proposal ? await advisingCopies(ctx, proposal.id) : [];
-  const t = await loadStudentTracker(ctx.db, ctx.actor);
 
   return (
     <DocumentsView

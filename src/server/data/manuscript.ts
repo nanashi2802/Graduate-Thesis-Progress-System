@@ -38,11 +38,12 @@ type Context = "iteration" | "committee_review" | "defense_day";
 
 const MANUSCRIPT_KEY = /(^|\/)manuscript\/[^/]+\.pdf$/;
 
-async function loadMilestone(ctx: DataContext, milestoneId: string) {
+// `check` is the access check. A manuscript read passes `requireManuscriptRead`, which also checks the thesis access.
+async function loadMilestone(ctx: DataContext, milestoneId: string, check: (c: DataContext, thesisId: string) => Promise<unknown> = requireThesisRead) {
   requireActive(ctx.actor);
   const [m] = await ctx.db.select().from(milestoneInstance).where(eq(milestoneInstance.id, milestoneId));
   if (!m) throw new InputProblem("This milestone does not exist.");
-  await requireThesisRead(ctx, m.thesisInstanceId);
+  await check(ctx, m.thesisInstanceId);
   return m;
 }
 
@@ -61,8 +62,7 @@ async function prOf(db: Tx, milestoneId: string) {
 }
 
 export async function submissionFor(ctx: DataContext, milestoneId: string) {
-  const m = await loadMilestone(ctx, milestoneId);
-  if (ctx.actor.role === "student" || ctx.actor.role === "panel_member") await requireManuscriptRead(ctx, m.thesisInstanceId);
+  await loadMilestone(ctx, milestoneId, requireManuscriptRead);
   const pr = await prOf(ctx.db, milestoneId);
   const commits = await ctx.db
     .select()
@@ -191,6 +191,8 @@ export async function markCommitReady(ctx: DataContext, milestoneId: string, com
     .from(manuscriptCommit)
     .where(and(eq(manuscriptCommit.id, commitId), eq(manuscriptCommit.submissionPrId, pr.id)));
   if (!commit) throw new InputProblem("This commit is not on your manuscript.");
+  // Issue #134: the commit is already the Ready commit. Write no audit row and send no second C1.
+  if (pr.readyCommitId === commitId) return;
   await ctx.db.transaction(async (tx) => {
     await tx.update(submissionPr).set({ readyCommitId: commitId }).where(eq(submissionPr.id, pr.id));
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "manuscript.ready", targetTable: "manuscript_commit", targetId: commitId });
@@ -213,7 +215,6 @@ export async function commitReadLink(
     .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
     .where(eq(manuscriptCommit.id, commitId));
   if (!row) throw new InputProblem("This commit does not exist.");
-  await requireThesisRead(ctx, row.thesisId);
   await requireManuscriptRead(ctx, row.thesisId);
   return files.createReadLink(row.key);
 }
@@ -300,7 +301,6 @@ export async function postThread(
     .where(eq(manuscriptCommit.id, input.commitId));
   if (!row) throw new InputProblem("This commit does not exist.");
   const m = row.milestone;
-  await requireThesisRead(ctx, m.thesisInstanceId);
   await requireManuscriptRead(ctx, m.thesisInstanceId);
   const context = await openContext(ctx, m);
   if (!context) throw new InputProblem("You cannot post a thread on this manuscript now.");
@@ -333,7 +333,6 @@ async function loadThread(ctx: DataContext, threadId: string) {
     .innerJoin(milestoneInstance, eq(milestoneInstance.id, submissionPr.milestoneInstanceId))
     .where(eq(critiqueThread.id, threadId));
   if (!row) throw new InputProblem("This thread does not exist.");
-  await requireThesisRead(ctx, row.milestone.thesisInstanceId);
   await requireManuscriptRead(ctx, row.milestone.thesisInstanceId);
   return row;
 }
@@ -388,8 +387,7 @@ export type ThreadView = {
 };
 
 export async function listThreads(ctx: DataContext, milestoneId: string): Promise<ThreadView[]> {
-  const m = await loadMilestone(ctx, milestoneId);
-  await requireManuscriptRead(ctx, m.thesisInstanceId);
+  const m = await loadMilestone(ctx, milestoneId, requireManuscriptRead);
   const pr = await prOf(ctx.db, milestoneId);
   const commits = await ctx.db.select().from(manuscriptCommit).where(eq(manuscriptCommit.submissionPrId, pr.id));
   const ordinalOf = new Map(commits.map((c) => [c.id, c.ordinal]));
@@ -421,6 +419,19 @@ export async function listThreads(ctx: DataContext, milestoneId: string): Promis
     replies: replies.filter((r) => r.critiqueThreadId === t.id).map((r) => ({ ...r, authorRole: authors.get(r.authorUserId)! })),
     addressedByOrdinals: tags.filter((g) => g.critiqueThreadId === t.id).map((g) => ordinalOf.get(g.commitId)!).sort((a, b) => a - b),
   }));
+}
+
+/** S1: the number of threads that `listThreads` would show, with no thread text (issue #97). */
+export async function threadCounts(ctx: DataContext, milestoneId: string): Promise<{ open: number; total: number }> {
+  const m = await loadMilestone(ctx, milestoneId, requireManuscriptRead);
+  const rows = await ctx.db
+    .select({ context: critiqueThread.context, state: critiqueThread.state })
+    .from(critiqueThread)
+    .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
+    .innerJoin(submissionPr, eq(submissionPr.id, manuscriptCommit.submissionPrId))
+    .where(eq(submissionPr.milestoneInstanceId, milestoneId));
+  const seen = rows.filter((t) => visibleTo(ctx.actor.role, t.context, m.status));
+  return { open: seen.filter((t) => t.state === "OPEN").length, total: seen.length };
 }
 
 // The milestone of a Submission PR, for the screens whose route holds the PR id (S2, A2, P2).

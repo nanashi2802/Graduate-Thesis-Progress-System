@@ -35,6 +35,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!newest) readyBlock = "Upload a commit first.";
   else if (locked) readyBlock = "The manuscript is locked.";
   else if (!["DRAFT", "ADVISER_ENDORSED", "COMMITTEE_APPOINTED"].includes(status)) readyBlock = "You cannot mark a commit Ready now.";
+  // Issue #134 (BR-18). Not in DRAFT: there the click also moves the milestone to READY, and a refused move can be tried again.
+  else if (status !== "DRAFT" && pr.readyCommitId === newest.id) readyBlock = `v${newest.ordinal} is already marked Ready.`;
   const canUpload = !locked && status !== "READY";
   const open = threads.filter((x) => x.thread.state === "OPEN");
 

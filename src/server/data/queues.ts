@@ -122,8 +122,12 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
 
   const ids = rows.map((r) => r.milestoneId);
   const versionIds = [...new Set(rows.map((r) => r.templateVersionId))];
+  // The latest row of each thesis is its current milestone.
+  const latest = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) latest.set(r.thesisId, r);
+  const prIds = [...latest.values()].map((r) => r.prId).filter((x): x is string => x !== null);
   // Issue #97: one read for all advisees, and the independent reads run together.
-  const [gates, docs, items, bookings, open] = await Promise.all([
+  const [gates, docs, items, bookings, open, threadCounts, loads] = await Promise.all([
     ids.length ? ctx.db.select().from(gateAction).where(inArray(gateAction.milestoneInstanceId, ids)) : [],
     // D-25: an optional copy never shows in a queue (FR-DOC-12).
     ids.length
@@ -147,6 +151,16 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
           .where(and(inArray(defenseAttempt.milestoneInstanceId, ids), inArray(defenseAttempt.status, ["scheduled", "held"])))
           .orderBy(desc(defenseAttempt.attemptNo))
       : [],
+    // R7b D-7: one count read for the open threads of the advisees' current manuscripts (not one read for each advisee).
+    prIds.length
+      ? ctx.db
+          .select({ prId: manuscriptCommit.submissionPrId, n: count() })
+          .from(critiqueThread)
+          .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
+          .where(and(inArray(manuscriptCommit.submissionPrId, prIds), eq(critiqueThread.state, "OPEN")))
+          .groupBy(manuscriptCommit.submissionPrId)
+      : [],
+    adviseeLoad(ctx.db, [ctx.actor.userId]),
   ]);
   const lastGateAt = (id: string, fallback: Date) => gates.filter((g) => g.milestoneInstanceId === id).reduce<Date>((a, g) => (g.createdAt > a ? g.createdAt : a), fallback);
   // A Return starts a new round (AD-A-018): the same rule as `lastReturnGateId`, on the rows already read.
@@ -192,22 +206,7 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
   queue.sort((a, b) => b.daysWaiting - a.daysWaiting || a.studentName.localeCompare(b.studentName));
 
   const today = pstDate(now);
-  const latest = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) latest.set(r.thesisId, r);
   const attemptOf = (milestoneId: string) => open.find((a) => a.milestoneId === milestoneId)?.id ?? null;
-  // R7b D-7: one count read for the open threads of the advisees' current manuscripts (not one read for each advisee).
-  const prIds = [...latest.values()].map((r) => r.prId).filter((x): x is string => x !== null);
-  const [threadCounts, loads] = await Promise.all([
-    prIds.length
-      ? ctx.db
-          .select({ prId: manuscriptCommit.submissionPrId, n: count() })
-          .from(critiqueThread)
-          .innerJoin(manuscriptCommit, eq(manuscriptCommit.id, critiqueThread.commitId))
-          .where(and(inArray(manuscriptCommit.submissionPrId, prIds), eq(critiqueThread.state, "OPEN")))
-          .groupBy(manuscriptCommit.submissionPrId)
-      : [],
-    adviseeLoad(ctx.db, [ctx.actor.userId]),
-  ]);
   const openOf = (prId: string | null) => threadCounts.find((t) => t.prId === prId)?.n ?? 0;
   const load = loads.get(ctx.actor.userId);
   return {
@@ -257,17 +256,18 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
   const me = ctx.actor.userId;
   const student = alias(appUser, "student");
   // Seats that are not declined, and substitute seats. One assignment for each thesis (the committee applies to its milestones).
-  const seats = await ctx.db
+  const seatRead = ctx.db
     .select({ thesisId: committee.thesisInstanceId, kind: committee.kind, designation: committeeMember.designation, status: committeeMember.status })
     .from(committeeMember)
     .innerJoin(committee, eq(committee.id, committeeMember.committeeId))
     .where(and(eq(committeeMember.memberUserId, me), ne(committeeMember.status, "declined")));
-  const subs = await ctx.db
+  const subRead = ctx.db
     .select({ thesisId: milestoneInstance.thesisInstanceId, milestoneId: milestoneInstance.id })
     .from(defenseSubstitute)
     .innerJoin(defenseAttempt, eq(defenseAttempt.id, defenseSubstitute.defenseAttemptId))
     .innerJoin(milestoneInstance, eq(milestoneInstance.id, defenseAttempt.milestoneInstanceId))
     .where(eq(defenseSubstitute.substituteUserId, me));
+  const [seats, subs] = await Promise.all([seatRead, subRead]);
   const thesisIds = [...new Set([...seats.map((s) => s.thesisId), ...subs.map((s) => s.thesisId)])];
   if (thesisIds.length === 0) return { assignments: [] };
 
@@ -309,21 +309,17 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
 
   // Issue #97: the assignments are read together. Each one keeps its own access check (BR-08).
   const out: Assignment[] = await Promise.all(picked.map(async ({ thesisId, seat, isSubstitute, m }) => {
-    const access = await canReadManuscript(ctx, thesisId);
-    const [attempt] = await ctx.db
-      .select()
-      .from(defenseAttempt)
-      .where(and(eq(defenseAttempt.milestoneInstanceId, m.milestoneId), inArray(defenseAttempt.status, ["scheduled", "held"])))
-      .orderBy(asc(defenseAttempt.attemptNo))
-      .limit(1);
-    const [closed] = attempt
-      ? []
-      : await ctx.db
-          .select()
-          .from(defenseAttempt)
-          .where(and(eq(defenseAttempt.milestoneInstanceId, m.milestoneId), eq(defenseAttempt.status, "closed")))
-          .orderBy(desc(defenseAttempt.attemptNo))
-          .limit(1);
+    const [access, attempts] = await Promise.all([
+      canReadManuscript(ctx, thesisId),
+      ctx.db
+        .select()
+        .from(defenseAttempt)
+        .where(and(eq(defenseAttempt.milestoneInstanceId, m.milestoneId), inArray(defenseAttempt.status, ["scheduled", "held", "closed"])))
+        .orderBy(asc(defenseAttempt.attemptNo)),
+    ]);
+    // The first open attempt, else the last closed one.
+    const attempt = attempts.find((a) => a.status !== "closed");
+    const closed = attempts.at(-1);
     const shown = attempt ?? closed;
     const startsAt = attempt?.scheduledStartAt ?? null;
     const dayReached = !!startsAt && pstDate(now) >= pstDate(startsAt);

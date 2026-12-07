@@ -183,8 +183,8 @@ export function C7Demo(props: Omit<ComponentProps<typeof ClearanceView>, "onVeri
   );
 }
 
-export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onLinkAppointment" | "onLinkNda" | "onAppoint" | "onAdvance">) {
-  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onLinkAppointment={saved} onLinkNda={saved} onAppoint={saved} onAdvance={saved} />;
+export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onAppoint" | "onAdvance">) {
+  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onAppoint={saved} onAdvance={saved} />;
 }
 
 export function C8Demo(props: Omit<ComponentProps<typeof TemplatesView>, "onSave" | "onTarget">) {

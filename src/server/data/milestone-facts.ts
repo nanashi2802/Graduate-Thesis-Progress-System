@@ -51,33 +51,31 @@ export async function loadMilestoneContext(db: Db, milestoneId: string): Promise
     .where(eq(milestoneInstance.id, milestoneId));
   if (!row) return null;
   const code = row.milestone.milestoneCode;
-  const [pr] = await db.select().from(submissionPr).where(eq(submissionPr.milestoneInstanceId, milestoneId));
   // Milestone 2 reuses the Evaluation Committee (FR-CMT-01).
   const kind = committeeKindFor(code) ?? "evaluation_committee";
-  const [com] = await db
-    .select()
-    .from(committee)
-    .where(and(eq(committee.thesisInstanceId, row.thesis.id), eq(committee.kind, kind)));
-  const seats = com
-    ? await db
-        .select({ userId: committeeMember.memberUserId })
-        .from(committeeMember)
-        .where(and(eq(committeeMember.committeeId, com.id), eq(committeeMember.status, "accepted")))
-    : [];
-  const [latestAttempt] = await db
-    .select()
-    .from(defenseAttempt)
-    .where(eq(defenseAttempt.milestoneInstanceId, milestoneId))
-    .orderBy(desc(defenseAttempt.attemptNo))
-    .limit(1);
+  // Issue #97: these reads do not depend on each other. The committee and its accepted seats are one read.
+  const [[pr], seats, [latestAttempt]] = await Promise.all([
+    db.select().from(submissionPr).where(eq(submissionPr.milestoneInstanceId, milestoneId)),
+    db
+      .select({ committeeId: committee.id, userId: committeeMember.memberUserId })
+      .from(committee)
+      .leftJoin(committeeMember, and(eq(committeeMember.committeeId, committee.id), eq(committeeMember.status, "accepted")))
+      .where(and(eq(committee.thesisInstanceId, row.thesis.id), eq(committee.kind, kind))),
+    db
+      .select()
+      .from(defenseAttempt)
+      .where(eq(defenseAttempt.milestoneInstanceId, milestoneId))
+      .orderBy(desc(defenseAttempt.attemptNo))
+      .limit(1),
+  ]);
   return {
     milestone: row.milestone,
     thesis: row.thesis,
     code,
     degreeLevel: row.thesis.degreeLevel,
     pr,
-    committeeId: com?.id ?? null,
-    memberIds: seats.map((s) => s.userId),
+    committeeId: seats[0]?.committeeId ?? null,
+    memberIds: seats.flatMap((s) => (s.userId ? [s.userId] : [])),
     latestAttempt,
   };
 }

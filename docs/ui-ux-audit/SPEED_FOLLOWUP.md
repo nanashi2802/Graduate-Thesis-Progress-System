@@ -6,7 +6,23 @@
 
 ## Step 1: Commit the issue #85 changes
 
-Done in PR #133 (loading mark, C10 "Clear filters" as a `<Link>`, records).
+**Status (5 Dec 2026):** committed on `ui/issue-85-pending-mark`. At the time of this plan, they were in the working tree of `chore/dependency-audit`.
+
+| File | Change |
+| :-- | :-- |
+| `src/components/patterns/loading/pending-mark.tsx` (new) | The loading mark of a link that changes only the query |
+| `commit-selector`, `thread-feed`, `inbox`, `queue-table` (`index.tsx`) | Use the mark |
+| `src/app/coordinator/documents/view.tsx` | Use the mark |
+| `src/app/coordinator/audit/view.tsx` | "Clear filters" is a `<Link>`. The form remounts when the filters change. |
+| `tests/unit/components/pending-mark.test.ts` (new) | Test of the mark |
+| `docs/ui-ux-audit/DESIGN_DECISIONS.md`, this file | Records |
+
+1. Make a branch from `dev` for these files.
+2. Do not add `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml`.
+3. Run `pnpm lint`, `pnpm typecheck`, the full `pnpm test` and `pnpm test:e2e`.
+4. Open a pull request into `dev`.
+
+The full `pnpm test` did not run after the last edit. Step 3 is required.
 
 ## Step 2: Measure the deployment
 
@@ -55,7 +71,7 @@ Not needed for speed now. The largest table has 233 rows (dev data).
 | Student, Adviser and Panel Member home pages | 634, 359 and 459 ms on a development machine. The target is about 300 ms. |
 | Deployment | Not measured |
 | Cold start | Not captured |
-| Production URL | `thesisko-tau.vercel.app` serves an old build. `/login` returns 404. Only the owner changes `main`. |
+| Production URL | `thesisko-pup.vercel.app` (since 6 Dec 2026; `thesisko-tau.vercel.app` still serves the app). Production builds from `main`, which takes a pull request from `dev` only. |
 | A click with a cold prefetch cache | Shows no loading mark |
 | Older laptops | Only a slowed processor was tested. The landing page froze for 1.9 s at 6 times slower. Test a real old laptop. |
 | PDF drawing speed | Not measured |

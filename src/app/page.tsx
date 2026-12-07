@@ -416,6 +416,10 @@ export default function Home() {
             PUP Graduate School
             <br />
             Department of Computer Engineering
+            <br />
+            <Link href="/privacy" className="rounded underline underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400">
+              Privacy notice
+            </Link>
           </p>
         </div>
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 border-t border-white/10 px-4 py-6 text-xs text-white/60 sm:flex-row sm:justify-between sm:px-8">

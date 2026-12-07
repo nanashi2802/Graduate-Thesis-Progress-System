@@ -682,19 +682,21 @@ export async function listAttempts(ctx: DataContext, milestoneId: string): Promi
     .from(defenseAttempt)
     .where(eq(defenseAttempt.milestoneInstanceId, milestoneId))
     .orderBy(asc(defenseAttempt.attemptNo));
-  const out: AttemptView[] = [];
-  for (const attempt of attempts) {
-    const all = await ctx.db.select().from(evaluationEntry).where(eq(evaluationEntry.defenseAttemptId, attempt.id));
-    const expected = await expectedEvaluatorsFor(ctx.db, mctx, attempt.id);
+  // Issue #97: the attempts, and the independent reads of each one, run together. `loadMilestone` is the access check.
+  return Promise.all(attempts.map(async (attempt): Promise<AttemptView> => {
+    const [all, expected, [m]] = await Promise.all([
+      ctx.db.select().from(evaluationEntry).where(eq(evaluationEntry.defenseAttemptId, attempt.id)),
+      expectedEvaluatorsFor(ctx.db, mctx, attempt.id),
+      ctx.db.select().from(minutes).where(eq(minutes.defenseAttemptId, attempt.id)),
+    ]);
     const visible = resultsVisible(expected, all);
     const shown =
       role === "coordinator" ? all : role === "student" ? (visible ? all : []) : all.filter((e) => e.memberUserId === userId);
     const ids = shown.map((e) => e.id);
     const scores = ids.length ? await ctx.db.select().from(evaluationScore).where(inArray(evaluationScore.evaluationEntryId, ids)) : [];
-    const [m] = await ctx.db.select().from(minutes).where(eq(minutes.defenseAttemptId, attempt.id));
     const minutesShown = m?.issuedAt && (role !== "student" || visible) ? { body: m.body, issuedAt: m.issuedAt } : null;
     const verdictShown = role === "student" && !visible ? { ...attempt, verdict: null, verdictByUserId: null, verdictAt: null } : attempt;
-    out.push({
+    return {
       attempt: verdictShown,
       resultsVisible: visible,
       entries: shown.map((e) => {
@@ -703,9 +705,8 @@ export async function listAttempts(ctx: DataContext, milestoneId: string): Promi
       }),
       minutes: minutesShown,
       warnings: role === "coordinator" || role === "panel_member" ? actionTakenWarnings(attempt.verdict, all) : [],
-    });
-  }
-  return out;
+    };
+  }));
 }
 
 // The next attempt number is also the count of attempts so far plus one (FR-DEF-12).
