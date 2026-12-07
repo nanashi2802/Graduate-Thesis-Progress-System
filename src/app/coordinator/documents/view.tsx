@@ -6,6 +6,7 @@
 // Tabs: Scans to check (the inbox), Outside offices, All documents. A record has 2 actions only: Verify (asks once
 // more, then the document locks) and Return (a reason in the composer). The result stays on the screen (UX-D-04).
 import Link from "next/link";
+import { PendingMark } from "@/components/patterns/loading/pending-mark";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ScanPane } from "@/app/_components/scan-pane";
@@ -315,9 +316,10 @@ function AllDocuments({ base, students, history }: Pick<DocumentsViewProps, "bas
       <ul aria-label="Choose a Student" className="flex flex-col divide-y divide-border rounded-card border border-border bg-card px-(--cell-pad-x)">
         {students.map((s) => (
           <li key={s.thesisId}>
-            <Link href={`${base}?tab=all&thesis=${s.thesisId}` as never} className={`${link} flex min-h-11 items-center`}>
+            <Link href={`${base}?tab=all&thesis=${s.thesisId}` as never} className={`${link} relative flex min-h-11 items-center`}>
               {s.name}
               <span className="sr-only">: show all documents</span>
+              <PendingMark className="top-1/2 right-1 -translate-y-1/2" />
             </Link>
           </li>
         ))}

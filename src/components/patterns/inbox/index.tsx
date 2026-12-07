@@ -4,6 +4,7 @@
 // The record: the stamp and the name, the Student and the milestone, a 2-step state bar, the actions, a result slot
 // and the file details (always shown). The page owns the actions (Verify in a ConfirmDialog, Return in the composer).
 import Link from "next/link";
+import { PendingMark } from "@/components/patterns/loading/pending-mark";
 import type { ReactNode, Ref } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { Glyph } from "@/components/patterns/glyphs";
@@ -66,7 +67,7 @@ export function InboxList({ label, items, selectedId, empty }: { label: string; 
               href={i.href as never}
               aria-current={on ? "true" : undefined}
               className={cn(
-                "grid grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 px-4 py-3.5 outline-none transition-colors duration-(--motion-state) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+                "relative grid grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 px-4 py-3.5 outline-none transition-colors duration-(--motion-state) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
                 on && "bg-accent shadow-[inset_3px_0_0_var(--primary)] hover:bg-accent",
               )}
             >
@@ -84,6 +85,7 @@ export function InboxList({ label, items, selectedId, empty }: { label: string; 
                 {i.detail ? <span className="text-foreground">{i.detail}</span> : null}
                 <span className="truncate">{i.milestone}</span>
               </span>
+              <PendingMark />
             </Link>
           </li>
         );
