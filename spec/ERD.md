@@ -1,11 +1,12 @@
 # ERD — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.3 draft · 5 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Version:** 1.4 draft · 6 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Change in 1.4:** Follows Functional Requirements v1.4 (PRD D-34). An approved privacy request makes an account anonymous and deletes stored files (FR-PRV-05). Rows, file keys, hashes and audit records stay. INV-08 does not change. No table changes yet: the request log and the block mark come with their build issues (#127, #129).
 **Change in 1.3:** Follows Functional Requirements v1.3. The Coordinator may also correct the thesis title (FR-ACC-09, PRD D-29). No table changes.
 **Change in 1.2:** Follows Functional Requirements v1.2 (PRD D-24 to D-28). `document_state` loses `physical_received` and `mismatch` (FR-DOC-02). `critique_thread.page` added (FR-REV-04). `form_code` adds `TDW_01`, `TDW_02`, `TDW_04`, and `document_record.optional` marks the advising forms (FR-DOC-12). `template_version.advisee_limit` added (FR-TRK-06). The title is editable until Gate 1b (FR-ACC-09).
 **Change in 1.1:** Checked against the Guidelines and TDW forms (`docs/reference/`). `GATE_2_SHEET` is now `SIGNED_FINAL_MANUSCRIPT` (C.23). `document_record.linked_commit_id` added (B.17, C.23). Access end added (BR-21, TDW 05 item 11). ERD-Q1 to Q3 resolved or sent to the Graduate School.
-**Derived from:** Functional Requirements v1.3 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
+**Derived from:** Functional Requirements v1.4 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
 **Rule for this file:** This is the logical data model. It adds no process rule. It decides table shape only. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `DFD.md`, `USERFLOW.md`, `SITEMAP.md`
 
@@ -39,7 +40,7 @@
 | Time | `timestamptz`, stored in UTC. The app shows Philippine Standard Time (NFR-11). Calendar days use `date`. |
 | Files | Only the storage key, hash, size and type are in the database. The bytes are in Neon Object Storage (NFR-12). |
 | Hash | `sha256 text`, 64 lowercase hex characters (NFR-02). |
-| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. |
+| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. An approved privacy request (FR-PRV-05) makes an account anonymous: the name and email change, and the row stays. |
 | Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`. The app role has INSERT and SELECT only. |
 | Grades | No column holds a subject grade or a grade equivalent (BR-15). |
 | Free text | Reasons, comments and notes are `text`, with no length limit in the database. The UI sets limits. |
@@ -573,7 +574,7 @@ erDiagram
 | INV-06 | A new commit clears `submission_pr.ready_commit_id`. | `submission_pr` | DL (same transaction) | FR-REV-07 |
 | INV-07 | Only `critique_thread.author_user_id` can set `state` to `RESOLVED`. The same rule applies to `document_comment`. | `critique_thread`, `document_comment` | DL | BR-05, FR-REV-11 |
 | INV-08 | Append-only tables accept INSERT only. | §1 list | DB (grants + trigger) | BR-19, NFR-03 |
-| INV-09 | `file_key` is unique and never reused. No delete link exists. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
+| INV-09 | `file_key` is unique and never reused. No delete link exists. The server alone may delete a stored file for an approved privacy request (FR-PRV-05). The row, key and hash stay. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
 | INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file` | DB check + DL (T3) | NFR-02 |
 | INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript) or PDF or image (scan). | `manuscript_commit`, `document_file` | DB check + DL | NFR-10, AS-11 |
 | INV-12 | `defense_attempt.proposed_date` is at least `min_notice_days` after Gate 1b. | `defense_attempt` | DL | BR-09, FR-DEF-01 |
