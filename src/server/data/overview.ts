@@ -5,6 +5,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { notBlocked } from "./privacy-filter";
 import { APPOINTMENT_FORM, committeeKindFor } from "@/server/domain/committee";
 import { evaluationFormFor } from "@/server/domain/evaluation";
 import type { MilestoneCode, MilestoneStatus, PstDate } from "@/server/domain/milestone";
@@ -119,6 +120,7 @@ export async function coordinatorOverview(ctx: DataContext, now: Date = new Date
     .innerJoin(thesisInstance, eq(thesisInstance.id, milestoneInstance.thesisInstanceId))
     .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
     .innerJoin(adviser, eq(adviser.id, thesisInstance.adviserUserId))
+    .where(notBlocked(student))
     .orderBy(asc(student.fullName), asc(milestoneInstance.openedAt));
 
   const ids = rows.map((r) => r.milestoneId);

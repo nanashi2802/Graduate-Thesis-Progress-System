@@ -6,6 +6,7 @@ import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail, type ResetAuthPassword } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
+import { notBlocked } from "./privacy-filter";
 import { requireInUse } from "./privacy-guard";
 import { appUser, auditRecord, committeeMember, defenseSubstitute, thesisInstance, type AppUser, type UserRole } from "./schema";
 
@@ -31,7 +32,7 @@ export async function listActiveUsers(ctx: DataContext, role: UserRole): Promise
   return ctx.db
     .select({ id: appUser.id, fullName: appUser.fullName })
     .from(appUser)
-    .where(and(eq(appUser.role, role), eq(appUser.isActive, true)))
+    .where(and(eq(appUser.role, role), eq(appUser.isActive, true), notBlocked()))
     .orderBy(asc(appUser.fullName));
 }
 

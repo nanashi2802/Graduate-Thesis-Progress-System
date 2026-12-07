@@ -4,10 +4,10 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
-import { InputProblem } from "./coordinator";
+import { InputProblem, requireCoordinator } from "./coordinator";
 import { requirePrivacyActor } from "./privacy-guard";
 import { recordPrivacyRequest } from "./privacy-log";
-import { appUser, type IdentityCheck } from "./schema";
+import { appUser, thesisInstance, type AppUser, type IdentityCheck, type ThesisInstance } from "./schema";
 
 // The facts of the request that the Coordinator wrote down. Codes and a date only (INV-35).
 export type PrivacyRequestInput = { receivedOn: string; identityCheck: IdentityCheck; approvalRef: string };
@@ -54,4 +54,18 @@ export async function unblockUser(ctx: DataContext, userId: string, request: Pri
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.unblock", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "unblock", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
   });
+}
+
+// C11: the one read of a blocked person's data. Coordinator only, and only for a blocked account (FR-PRV-04).
+// Every other read path hides this person (`privacy-filter.ts`).
+export async function readBlockedPerson(
+  ctx: DataContext,
+  userId: string,
+): Promise<{ user: AppUser; thesis: ThesisInstance | null }> {
+  requireCoordinator(ctx, "reads a blocked person");
+  const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
+  if (!user) throw new InputProblem("This user does not exist.");
+  if (!user.notInUseAt) throw new InputProblem("This account is not blocked.");
+  const [thesis] = user.role === "student" ? await ctx.db.select().from(thesisInstance).where(eq(thesisInstance.studentUserId, userId)) : [];
+  return { user, thesis: thesis ?? null };
 }

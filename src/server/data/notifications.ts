@@ -8,6 +8,7 @@ import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { buildNotificationEmail, EVENTS, shouldEmail, type EventCode } from "@/server/notify/events";
 import type { EmailMessage } from "@/server/notify/email";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
+import { notBlocked } from "./privacy-filter";
 import { appUser, auditRecord, emailLog, notification } from "./schema";
 
 /** The one email call this module needs. The app passes `sendEmail` from `src/server/notify/email.ts`. Tests pass a fake. */
@@ -35,7 +36,11 @@ export type NotifyResult = { notificationId: string; recipientUserId: string; em
 
 export async function notifyEvent(ctx: DataContext, input: NotifyInput, sendMail: EmailPort | null): Promise<NotifyResult> {
   requireActive(ctx.actor);
-  const recipients = [...new Set(input.recipientUserIds)];
+  const wanted = [...new Set(input.recipientUserIds)];
+  // A blocked recipient gets no notice and no email (FR-PRV-04).
+  const recipients = wanted.length
+    ? (await ctx.db.select({ id: appUser.id }).from(appUser).where(and(inArray(appUser.id, wanted), notBlocked()))).map((u) => u.id)
+    : [];
   if (recipients.length === 0) return [];
 
   // 1. The in-app rows. They commit before any email is tried (INV-30).

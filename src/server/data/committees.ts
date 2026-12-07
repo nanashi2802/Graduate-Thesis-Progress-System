@@ -3,6 +3,7 @@
 // Each write checks the actor first, then the pure rule in `domain/committee.ts`, then
 // writes the row and its audit record in one transaction.
 import "server-only";
+import { notBlocked, studentNotBlocked } from "./privacy-filter";
 import { and, count, eq, gt, inArray, ne } from "drizzle-orm";
 import {
   APPOINTMENT_FORM,
@@ -119,7 +120,7 @@ export async function proposeSeat(
   const m = await loadMilestone(ctx, input.thesisId, kind ? input.milestone : "proposal");
   if (!m) return refuse("not_found");
   const [candidate] = await ctx.db.select().from(appUser).where(eq(appUser.id, input.memberUserId));
-  if (!candidate) return refuse("not_found");
+  if (!candidate || candidate.notInUseAt) return refuse("not_found");
 
   const res: BoardResult<typeof committeeMember.$inferSelect> = await ctx.db.transaction(async (tx) => {
     const txCtx = { db: tx, actor: ctx.actor };
@@ -386,7 +387,7 @@ export async function appointmentBoard(ctx: DataContext, thesisId: string): Prom
     .select({ adviserUserId: thesisInstance.adviserUserId, fullName: appUser.fullName })
     .from(thesisInstance)
     .innerJoin(appUser, eq(appUser.id, thesisInstance.adviserUserId))
-    .where(eq(thesisInstance.id, thesisId));
+    .where(and(eq(thesisInstance.id, thesisId), studentNotBlocked()));
   if (!thesis) throw new AccessDeniedError("no such thesis");
   const adviserLoad = (await adviseeLoad(ctx.db, [thesis.adviserUserId])).get(thesis.adviserUserId);
   const committees = await ctx.db.select().from(committee).where(eq(committee.thesisInstanceId, thesisId));
@@ -406,7 +407,7 @@ export async function appointmentBoard(ctx: DataContext, thesisId: string): Prom
   const members = await ctx.db
     .select({ userId: appUser.id, fullName: appUser.fullName })
     .from(appUser)
-    .where(and(eq(appUser.role, "panel_member"), eq(appUser.isActive, true)));
+    .where(and(eq(appUser.role, "panel_member"), eq(appUser.isActive, true), notBlocked()));
   const load = await ctx.db
     .select({ userId: committeeMember.memberUserId, n: count() })
     .from(committeeMember)
