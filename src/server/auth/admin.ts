@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/account";
 import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail, type ResetAuthPassword } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
+import type { EndAuthSessions } from "@/server/data/privacy";
 import { appLink } from "@/server/notify/link";
 import { getAuth } from "./neon-auth";
 
@@ -71,6 +72,12 @@ export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId,
     if (!unrecorded) throw e;
   });
   if (unrecorded) throw new InputProblem("The password was reset, but the audit record was not saved. Tell the owner.");
+};
+
+// A privacy block ends the open sessions of the user (FR-PRV-04). Idempotent: a user with no session is fine.
+export const neonEndSessions: EndAuthSessions = async (authUserId) => {
+  const admin = getAuth().admin as unknown as AdminApi;
+  await adminStep("end the sessions", admin.revokeUserSessions({ userId: authUserId }));
 };
 
 // A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a

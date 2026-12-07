@@ -1,0 +1,57 @@
+// Block and unblock a person's data (FR-PRV-04, FR-PRV-06, BR-18, issue #129). Server only.
+// Each action runs the guard first. The change, the audit row and the request log row commit together.
+import "server-only";
+import { eq } from "drizzle-orm";
+import type { DataContext } from "./access";
+import { recordAudit } from "./audit";
+import { InputProblem } from "./coordinator";
+import { requirePrivacyActor } from "./privacy-guard";
+import { recordPrivacyRequest } from "./privacy-log";
+import { appUser, type IdentityCheck } from "./schema";
+
+// The facts of the request that the Coordinator wrote down. Codes and a date only (INV-35).
+export type PrivacyRequestInput = { receivedOn: string; identityCheck: IdentityCheck; approvalRef: string };
+
+// Ends the open Neon Auth sessions of a user. A fake in tests (`neonEndSessions` in src/server/auth/admin.ts).
+export type EndAuthSessions = (authUserId: string) => Promise<void>;
+
+export const SESSION_END_FAILED =
+  "The account is blocked and the request is logged, but the open sessions did not end. Tell the owner. The user cannot open a new session.";
+
+// FR-PRV-04: a blocked account cannot sign in, and its data leaves the lists. Nothing is deleted.
+export async function blockUser(
+  ctx: DataContext,
+  userId: string,
+  request: PrivacyRequestInput,
+  endSessions: EndAuthSessions,
+): Promise<void> {
+  const subject = await requirePrivacyActor(ctx, userId, "block");
+  if (subject.notInUseAt) throw new InputProblem("This account is already blocked.");
+  await ctx.db.transaction(async (tx) => {
+    await tx.update(appUser).set({ notInUseAt: new Date(), notInUseReason: "privacy_block" }).where(eq(appUser.id, userId));
+    await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.block", targetTable: "app_user", targetId: userId });
+    await recordPrivacyRequest(tx, { ...request, kind: "block", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
+  });
+  // The record comes first (D-32). A failed end of the sessions leaves the block in place, and the Coordinator reads it.
+  if (subject.authUserId) {
+    try {
+      await endSessions(subject.authUserId);
+    } catch {
+      throw new InputProblem(SESSION_END_FAILED);
+    }
+  }
+}
+
+// FR-PRV-04: one action clears the block. A deleted account stays deleted (the guard refuses it).
+export async function unblockUser(ctx: DataContext, userId: string, request: PrivacyRequestInput): Promise<void> {
+  const subject = await requirePrivacyActor(ctx, userId, "unblock");
+  if (!subject.notInUseAt) throw new InputProblem("This account is not blocked.");
+  if (subject.notInUseReason !== "privacy_block") {
+    throw new InputProblem("This account is not in use for another reason. Only a privacy block is cleared here.");
+  }
+  await ctx.db.transaction(async (tx) => {
+    await tx.update(appUser).set({ notInUseAt: null, notInUseReason: null }).where(eq(appUser.id, userId));
+    await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.unblock", targetTable: "app_user", targetId: userId });
+    await recordPrivacyRequest(tx, { ...request, kind: "unblock", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
+  });
+}

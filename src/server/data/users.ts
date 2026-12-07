@@ -6,6 +6,7 @@ import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail, type ResetAuthPassword } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
+import { requireInUse } from "./privacy-guard";
 import { appUser, auditRecord, committeeMember, defenseSubstitute, thesisInstance, type AppUser, type UserRole } from "./schema";
 
 // ERD §8: the Coordinator reads all rows. Other roles read their own account only.
@@ -66,6 +67,7 @@ export async function updateUser(ctx: DataContext, userId: string, edit: UserEdi
   requireCoordinator(ctx, "edits users");
   const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
   if (!user) throw new InputProblem("This user does not exist.");
+  requireInUse(user, "edit it");
   const set: Partial<typeof appUser.$inferInsert> = {};
   const detail: Record<string, string> = {};
 
@@ -142,6 +144,7 @@ export async function resetUserPassword(ctx: DataContext, userId: string, reset:
   if (userId === ctx.actor.userId) throw new InputProblem("You cannot reset your own password here. Use Account settings.");
   const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
   if (!user) throw new InputProblem("This user does not exist.");
+  requireInUse(user, "reset its password");
   if (!user.authUserId) throw new InputProblem("This account has no sign-in to reset.");
   // The record is written when the password changes, so a failed end of the sessions leaves a trace (BR-19).
   const onPasswordSet = () =>
@@ -153,6 +156,11 @@ export async function resetUserPassword(ctx: DataContext, userId: string, reset:
 export async function setUserActive(ctx: DataContext, userId: string, isActive: boolean): Promise<void> {
   requireCoordinator(ctx, "deactivates users");
   if (!isActive && userId === ctx.actor.userId) throw new InputProblem("You cannot deactivate your own account.");
+  if (isActive) {
+    // Reactivate never clears a block (FR-PRV-04). Only Unblock does.
+    const [user] = await ctx.db.select().from(appUser).where(eq(appUser.id, userId));
+    if (user) requireInUse(user, "reactivate it");
+  }
   await ctx.db.transaction(async (tx) => {
     const rows = await tx.update(appUser).set({ isActive }).where(eq(appUser.id, userId)).returning({ id: appUser.id });
     if (!rows.length) throw new InputProblem("This user does not exist.");

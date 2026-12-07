@@ -66,6 +66,8 @@ PUP picks the basis. If it picks consent, the system needs a recorded acknowledg
 | Erasure or blocking | An account can be deactivated. The design is Block, then Delete after a waiting period (30 days `[CONFIRM]`). Delete is final. | Block and Delete are not built (section 8) |
 | Complaint | The National Privacy Commission, named on `/privacy` | None |
 
+**Only Coordinator `[CONFIRM]`:** the app refuses a privacy action on the actor's own account and on the last active Coordinator (FR-PRV-06). If the only Coordinator asks for a block or a deletion, the owner handles it outside the app. The owner then writes the request log row by hand with the same fields (received date, identity check code, approval reference, outcome).
+
 **Request procedure `[CONFIRM]`:** the person writes to the privacy office. The office checks the identity, logs the request, decides, and answers with the reason. Target: 30 days.
 
 ## 6. Processors

@@ -120,6 +120,20 @@
       "when": 1796375831207,
       "tag": "0016_sign_in_attempt_purpose",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796638479297,
+      "tag": "0017_privacy_request",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796639034181,
+      "tag": "0018_not_in_use",
+      "breakpoints": true
     }
   ]
 }
