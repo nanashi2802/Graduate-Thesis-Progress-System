@@ -208,6 +208,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** The second option. FR-DOC-08 says "TDW 07 scan" and "OR verified", so it treats the scan and the OR differently. The appointment form and the NDAs must be verified because BR-08 opens the manuscript only after they are recorded. A scan in `mismatch` still counts, because BR-12 says a mismatch never stops a defense. TDW 03 counts once locked.
 - **Risk:** medium. The owner may want TDW 03 or the defense-form scan verified before the date is confirmed. Then the date waits for the Coordinator's paper check.
 - **Undo:** Change `submitted(...)` to `verified(...)` for that item in `src/server/domain/checklist.ts`.
+- **Update (7 Dec 2026, owner, issue #132):** the Coordinator uploads TDW 05, 06 and 11 and scans the signed paper, so a separate Verify of their own scan checks nothing. A Coordinator upload of these forms now asks for the confirmation "The scan matches the signed paper" and goes straight to `verified` (FR-DOC-06, BR-19). The checklist rule above does not change. Risk: a wrong file uploaded by mistake is final, as with a wrong Verify. Code: `confirmScanUpload` in `src/server/data/documents.ts`.
 
 ### AD-B-014 — Event texts live in code until FR-NTF-10
 - **Task:** P1-E12-T01
@@ -273,6 +274,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** `markAppointed` needs the seats to pass `checkAppointment`, the TDW 06 or TDW 11 record linked, and an NDA record linked for each active seat. It does not need them verified. FR-CMT-04 says "upload ... then mark the member Appointed", and verification is a separate Coordinator step (FR-DOC-04). Manuscript access still needs both records verified (`memberAccess`, BR-08), so no member reads early. Seats are proposed and appointed only while the milestone is `ADVISER_ENDORSED` (after Gate 1a, FR-CMT-01). The milestone status change to `COMMITTEE_APPOINTED` stays in the P1-E04 wiring (`agent-a`). A refused rule returns `{ ok: false, code, reason }` so the screen can show the reason (BR-18). A wrong actor throws `AccessDeniedError` (NFR-01). Workload is the count of seats that are not declined. Availability is the count of future `available` defense slots (FR-CMT-02). The C3 screen is a new task, P1-E05-T04, because the scan upload comes from P1-E07-T02.
 - **Risk:** low. If the owner wants verified paper before "Appointed", add two state checks in `markAppointed`.
 - **Undo:** revert the commits with AD-B-018.
+- **Update (7 Dec 2026, owner, issue #132):** C3 has no Link step. The upload of a TDW 05 on a seat, or of the TDW 06 or TDW 11, records it on the seat or the committee in the same transaction as the upload (`linkNda` and `linkAppointmentForm` keep their checks and run inside it). A refused link rolls back the whole upload, so no scan is left locked with no seat. The Link select and the two link actions on C3 are gone.
 
 ### AD-A-017 — The outside status table comes with P1-E04, not P2-E01
 - **Task:** P1-E04-T03 (the milestone facts need `ipmo`, `rpo` and `ethics`). Plan §3.10 owns the work.

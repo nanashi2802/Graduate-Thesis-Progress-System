@@ -6,8 +6,6 @@ import type { Actor, DataContext } from "@/server/data/access";
 import { approveDataGathering } from "@/server/data/certification";
 import {
   advanceMilestone,
-  linkAppointmentForm,
-  linkNda,
   markAppointed,
   proposeSeat,
   recordSeatAnswer,
@@ -95,11 +93,12 @@ export async function runMilestone1(db: Db) {
     if (!req.ok) throw new Error(`${formCode}: ${req.reason}`);
     const done = await confirmScanUpload(
       as(uploader),
-      { documentId: req.value.documentId, key: req.value.link.key, sha256: SHA, size: 100, contentType: "application/pdf" },
+      { documentId: req.value.documentId, key: req.value.link.key, sha256: SHA, size: 100, contentType: "application/pdf", matchesPaper: true },
       files,
     );
     if (!done.ok) throw new Error(`${formCode}: ${done.reason}`);
-    if (verify) {
+    // TDW 05, 06 and 11: the Coordinator's upload is the Verify (issue #132).
+    if (verify && item.uploaderRole !== "coordinator") {
       for (const to of ["verified"] as const) {
         const r = await reviewDocument(as(coordinator), { documentId: req.value.documentId, to });
         if (!r.ok) throw new Error(`${formCode} ${to}: ${r.reason}`);
@@ -122,7 +121,7 @@ export async function runMilestone1(db: Db) {
   await transitionMilestone(as(adviser), mid, "ADVISER_ENDORSED");
   expect(await status()).toBe("ADVISER_ENDORSED");
 
-  // Appointment (FR-CMT-01 to 04): seats, answers, the TDW 06 form and the NDAs, all verified.
+  // Appointment (FR-CMT-01 to 04): seats, answers, the TDW 06 form and the NDAs. Each upload verifies and records it (issue #132).
   await setOutsideStatus(as(coordinator), mid, "ethics", "APPROVED");
   const seatLead = await proposeSeat(as(coordinator), { thesisId: created.thesisId, milestone: "proposal", memberUserId: lead.id, designation: "lead_panel_member" });
   const seatChair = await proposeSeat(as(coordinator), { thesisId: created.thesisId, milestone: "proposal", memberUserId: chair.id, designation: "panel_chair" });
@@ -132,12 +131,8 @@ export async function runMilestone1(db: Db) {
     expect(r.ok).toBe(true);
   }
   const [com] = await db.select().from(s.committee).where(eq(s.committee.thesisInstanceId, created.thesisId));
-  const tdw06 = await scan("TDW_06");
-  expect((await linkAppointmentForm(as(coordinator), { committeeId: com!.id, documentId: tdw06 })).ok).toBe(true);
-  for (const [seat, member] of [[seatLead.value, lead], [seatChair.value, chair]] as const) {
-    const nda = await scan("TDW_05", member.id);
-    expect((await linkNda(as(coordinator), { seatId: seat.id, documentId: nda })).ok).toBe(true);
-  }
+  await scan("TDW_06");
+  for (const member of [lead, chair]) await scan("TDW_05", member.id);
   expect((await markAppointed(as(coordinator), { committeeId: com!.id })).ok).toBe(true);
   expect((await advanceMilestone(as(coordinator), { committeeId: com!.id })).ok).toBe(true);
   expect(await status()).toBe("COMMITTEE_APPOINTED");

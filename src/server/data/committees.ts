@@ -8,8 +8,10 @@ import {
   APPOINTMENT_FORM,
   checkAppointment,
   checkProposeSeat,
+  checkSeatRemoval,
   checkSeatStatus,
   committeeKindFor,
+  seatCount,
   type CommitteeBlockCode,
   type CommitteeKind,
   type PanelSizes,
@@ -83,6 +85,14 @@ async function loadMilestone(ctx: DataContext, thesisId: string, milestone: Mile
   return row ?? null;
 }
 
+/** The template sizes of one milestone, in the shape of the pure checks. */
+function sizesOf(m: { panelSizeMasters: number; panelSizeDoctoral: number }): PanelSizes {
+  return {
+    masters: { proposal: m.panelSizeMasters, final: m.panelSizeMasters },
+    doctoral: { proposal: m.panelSizeDoctoral, final: m.panelSizeDoctoral },
+  };
+}
+
 async function loadCommittee(ctx: DataContext, committeeId: string) {
   const [c] = await ctx.db.select().from(committee).where(eq(committee.id, committeeId));
   if (!c) return null;
@@ -120,6 +130,8 @@ export async function proposeSeat(
           .where(and(eq(committee.thesisInstanceId, input.thesisId), eq(committee.kind, kind)))
       : [];
     const seats = existing ? await seatsOf(txCtx, existing.id) : [];
+    // An appointed committee is always full: say that it is appointed, not that the seats are full (BR-18).
+    if (existing?.appointedAt) return refuse("already_appointed");
     const rule = checkProposeSeat({
       actorRole: ctx.actor.role,
       milestone: input.milestone,
@@ -127,10 +139,10 @@ export async function proposeSeat(
       candidateUserId: candidate.id,
       adviserUserId: m.adviserUserId,
       seats: seats.map((x) => ({ memberUserId: x.memberUserId, designation: x.designation, status: x.status })),
+      size: seatCount(sizesOf(m), m.degreeLevel, input.milestone) ?? 0,
     });
     if (!rule.ok) return refuse(rule.code, rule.reason);
     if (m.status !== "ADVISER_ENDORSED") return refuse("before_gate_1a");
-    if (existing?.appointedAt) return refuse("already_appointed");
 
     const c = existing ?? (await tx.insert(committee).values({ thesisInstanceId: input.thesisId, kind: kind! }).returning())[0]!;
     const [seat] = await tx
@@ -172,6 +184,37 @@ export async function recordSeatAnswer(
     await emitCommitteeChanged(ctx, c!);
   }
   return res;
+}
+
+/**
+ * Remove one seat before the committee is appointed (owner, 7 Dec 2026, FR-CMT-03). The seat keeps its row as history
+ * with the status `declined`, so a new row can take its place (ERD §7.2). The audit action is `committee_member.withdraw`,
+ * not `declined`: the member did not refuse. No E3 email goes out, because the Student sees no change in who sits.
+ */
+export async function removeSeat(ctx: DataContext, input: { seatId: string }): Promise<BoardResult<null>> {
+  requireCoordinator(ctx);
+  const [seat] = await ctx.db.select().from(committeeMember).where(eq(committeeMember.id, input.seatId));
+  if (!seat) return refuse("not_found");
+  const [c] = await ctx.db.select().from(committee).where(eq(committee.id, seat.committeeId));
+  if (!c) return refuse("not_found");
+  const rule = checkSeatRemoval({ actorRole: ctx.actor.role, status: seat.status, committeeAppointed: c.appointedAt !== null });
+  if (!rule.ok) return refuse(rule.code, rule.reason);
+  return ctx.db.transaction(async (tx) => {
+    // The status guard in the update makes a second click, or a click on a seat that changed, a no-op that refuses.
+    const rows = await tx
+      .update(committeeMember)
+      .set({ status: "declined" })
+      .where(and(eq(committeeMember.id, seat.id), ne(committeeMember.status, "declined")))
+      .returning({ id: committeeMember.id });
+    if (!rows.length) return refuse<null>("seat_gone");
+    await recordAudit({ db: tx, actor: ctx.actor }, {
+      action: "committee_member.withdraw",
+      targetTable: "committee_member",
+      targetId: seat.id,
+      detail: { committeeKind: c.kind, previousStatus: seat.status },
+    });
+    return { ok: true, value: null } as const;
+  });
 }
 
 /** Link the TDW 06 (Evaluation Committee) or TDW 11 (Final Panel) record (FR-CMT-04). */
@@ -237,10 +280,7 @@ async function appointmentProblem(
   if (c.appointedAt) return blocked("already_appointed");
   if (m.status !== "ADVISER_ENDORSED") return blocked("before_gate_1a");
   const seats = await seatsOf(ctx, c.id);
-  const sizes: PanelSizes = {
-    masters: { proposal: m.panelSizeMasters, final: m.panelSizeMasters },
-    doctoral: { proposal: m.panelSizeDoctoral, final: m.panelSizeDoctoral },
-  };
+  const sizes = sizesOf(m);
   const rule = checkAppointment({
     actorRole: ctx.actor.role,
     milestone: KIND_MILESTONE[c.kind],

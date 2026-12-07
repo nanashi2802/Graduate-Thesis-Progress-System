@@ -4,17 +4,19 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/app/student/documents/actions", () => ({ requestScan: vi.fn(), requestAdvisingCopy: vi.fn(), confirmScan: vi.fn() }));
 // A server render does not render the sheet portal: show the sheet in place when it is open or deep linked.
 vi.mock("@/components/patterns/side-sheet", () => ({
   SideSheet: (p: { title: string; children: ReactNode; footer?: ReactNode }) => createElement("aside", null, createElement("h2", null, p.title), p.children, p.footer),
   SheetClose: () => null,
+  SCRIM: "",
 }));
 const { CommitteesView, C3_TEXT } = await import("@/app/coordinator/committees/view");
 type Props = Parameters<typeof CommitteesView>[0];
 type Row = Props["rows"][number];
 
 const ok = async () => ({});
-const seat = (over: Partial<Row["seats"][number]> = {}): Row["seats"][number] => ({ id: "s1", name: "Ana Cruz (fake)", designation: "lead_panel_member", status: "proposed", ndaLinked: false, ndaOptions: [], ...over });
+const seat = (over: Partial<Row["seats"][number]> = {}): Row["seats"][number] => ({ id: "s1", memberUserId: "u1", name: "Ana Cruz (fake)", designation: "lead_panel_member", status: "proposed", ndaLinked: false, ...over });
 const row = (over: Partial<Row> = {}): Row => ({
   id: "m1",
   thesisId: "t1",
@@ -25,7 +27,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   required: 2,
   seats: [seat()],
   formLinked: false,
-  formOptions: [],
+  uploadItems: null,
   appointed: false,
   advanced: false,
   appointBlocked: "The number of seats does not match the size for the degree level.",
@@ -42,8 +44,7 @@ const html = (p: Partial<Props> = {}) =>
       selected: null,
       onPropose: ok,
       onAnswer: ok,
-      onLinkAppointment: ok,
-      onLinkNda: ok,
+      onRemove: ok,
       onAppoint: ok,
       onAdvance: ok,
       ...p,
@@ -65,7 +66,7 @@ describe("C3 board (R7d.17)", () => {
     const t = text(html());
     expect(t).toContain("Bea Santos (fake)");
     expect(t).toContain("1 of 2");
-    expect(t).toContain("Form not linked");
+    expect(t).toContain("Form not uploaded");
     expect(button(html(), "Appoint")).toBeDefined();
   });
 
@@ -106,6 +107,28 @@ describe("C3 appoint sheet (R7d.17)", () => {
     expect(text(out)).toContain("Lea Ramos (fake) · 3 seats · 2 free defense slots");
   });
 
+  it("offers Remove seat on a proposed and an accepted seat, not on a declined seat (owner, 7 Dec 2026)", () => {
+    const out = open({ seats: [seat(), seat({ id: "s2", name: "Ben Dela Cruz (fake)", status: "accepted" }), seat({ id: "s3", name: "Cy Reyes (fake)", status: "declined" })] });
+    // One button for each seat that can leave: the proposed one and the accepted one.
+    const removes = (out.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).map((x) => text(x).trim()).filter((x) => x.startsWith(C3_TEXT.remove));
+    expect(removes).toHaveLength(2);
+    expect(removes.join("|")).toMatch(/Ana Cruz[\s\S]*Ben Dela Cruz/);
+    expect(removes.join("|")).not.toContain("Cy Reyes");
+    expect(text(out)).toContain("Declined or removed");
+  });
+
+  it("offers no Remove seat after the appointment", () => {
+    expect(button(open({ appointed: true, seats: [seat({ status: "accepted" })] }), C3_TEXT.remove)).toBeUndefined();
+  });
+
+  it("blocks Propose a seat on a full committee and shows the reason (BR-18)", () => {
+    const reason = "All seats are filled. Remove a seat to propose another member.";
+    const full = open({ proposeBlocked: reason, seats: [seat({ status: "accepted" }), seat({ id: "s2", status: "accepted" })] });
+    expect(button(full, "Propose a seat")).toContain('aria-disabled="true"');
+    expect(text(full)).toContain(reason);
+    expect(button(open(), "Propose a seat")).not.toContain('aria-disabled="true"');
+  });
+
   it("blocks Mark appointed with the data layer's reason (BR-18)", () => {
     const out = open();
     expect(button(out, "Mark appointed")).toContain('aria-disabled="true"');
@@ -113,14 +136,27 @@ describe("C3 appoint sheet (R7d.17)", () => {
     expect(button(open({ appointBlocked: null }), "Mark appointed")).not.toContain('aria-disabled="true"');
   });
 
-  it("links the form and the NDA, or says why it cannot", () => {
+  it("shows each paper as Verified once recorded, with no Link step (FR-CMT-04, issue #132)", () => {
     const none = open();
-    expect(text(none)).toContain("No scan of the TDW 06 form exists yet. Upload it first.");
-    expect(text(none)).toContain("No scan of the NDA exists yet. Upload it first.");
-    const some = open({ formOptions: [{ id: "d1", label: "TDW 06 · verified" }], seats: [seat({ ndaOptions: [{ id: "d2", label: "TDW 05 · verified" }] })] });
-    expect(button(some, "Link TDW 06 form")).toBeDefined();
-    expect(button(some, "Link NDA")).not.toContain('aria-disabled="true"');
+    expect(text(none).match(/Not started/g)).toHaveLength(2);
+    expect(none).not.toMatch(/>\s*Link /);
+    const done = open({ formLinked: true, seats: [seat({ ndaLinked: true }), seat({ id: "s2", status: "declined" })] });
+    expect(text(done).match(/Verified/g)).toHaveLength(2);
+    expect(text(done)).toContain(C3_TEXT.noNda);
     expect(text(open({ milestone: "final" }))).toContain("TDW 11");
+  });
+
+  it("with no scan yet, the Coordinator confirms the paper and uploads (FR-CMT-04, FR-DOC-06, issue #132)", () => {
+    const out = open({ uploadItems: { form: "i6", nda: "i5" } });
+    expect(button(out, "Upload TDW 06 scan")).toBeDefined();
+    expect(button(out, "Upload NDA of Ana Cruz (fake)")).toBeDefined();
+    // One file input for each NDA: the member is part of the id.
+    expect(out).toContain('id="scan-i5-u1"');
+    // The upload is the Verify: each upload asks for the confirmation first.
+    expect(out.match(/<input type="checkbox" required=""/g)).toHaveLength(2);
+    expect(text(out)).toContain("The scan matches the signed paper.");
+    // A recorded paper offers no upload.
+    expect(button(open({ uploadItems: { form: "i6", nda: "i5" }, formLinked: true }), "Upload TDW 06 scan")).toBeUndefined();
   });
 
   it("shows the advisee flag only when it exists, and no rule ID (BR-17, UX-017)", () => {

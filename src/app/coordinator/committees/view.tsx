@@ -5,7 +5,8 @@
 // Regions: the appointment board (queue table), the appointed committees, and the Appoint side sheet (seats, the
 // appointment form, the NDA scans, "Mark appointed").
 // "Substitute" (FR-CMT-06) is not here: no data function records a substitute yet (data gap, owner).
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ScanUploader } from "@/app/student/documents/scan-uploader";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { Flag } from "@/components/patterns/flag";
@@ -13,17 +14,18 @@ import { FormFeedback, PendingButton } from "@/components/patterns/form-feedback
 import { control, FormField } from "@/components/patterns/form-field";
 import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table";
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
-import { StatusPill, type Tone } from "@/components/patterns/status";
+import { DocumentStamp, StatusPill, type Tone } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/patterns/button";
+import { ConfirmDialog } from "@/components/patterns/dialog";
 import { formData, useSubmit, type Action } from "../_lib/use-submit";
-import { activeSeats, needsReplacement, paperText, type CommitteeRow, type PoolMember, type RecordOption, type SeatRow } from "./rows";
+import { activeSeats, needsReplacement, paperText, type CommitteeRow, type PoolMember, type SeatRow } from "./rows";
 
 export const C3_TEXT = {
   empty: { title: "No committees to appoint.", body: "Students appear here after Gate 1a." },
   replace: "Needs a replacement",
-  noForm: (form: string) => `No scan of the ${form} form exists yet. Upload it first.`,
-  noNda: "No scan of the NDA exists yet. Upload it first.",
+  noNda: "No NDA is needed for a declined seat.",
+  remove: "Remove seat",
 } as const;
 
 const MILESTONE = { proposal: "Proposal", final: "Final" } as const;
@@ -33,7 +35,7 @@ const DESIGNATION = { none: "Member", lead_panel_member: "Lead Panel Member", pa
 const STATUS: Record<SeatRow["status"], { tone: Tone; label: string }> = {
   proposed: { tone: "pending", label: "Proposed" },
   accepted: { tone: "done", label: "Accepted" },
-  declined: { tone: "returned", label: "Declined" },
+  declined: { tone: "returned", label: "Declined or removed" },
 };
 
 export type CommitteesViewProps = {
@@ -44,55 +46,41 @@ export type CommitteesViewProps = {
   selected: string | null;
   onPropose: Action;
   onAnswer: Action;
-  onLinkAppointment: Action;
-  onLinkNda: Action;
+  /** Remove a seat before the appointment (owner, 7 Dec 2026). */
+  onRemove: Action;
   onAppoint: Action;
   onAdvance: Action;
 };
 
 const noSubscribe = () => () => {};
 
-/** One select and one button that link a scanned record. */
-function LinkRecord({ label, fieldName, fieldValue, options, none, action }: { label: string; fieldName: "committeeId" | "seatId"; fieldValue: string; options: RecordOption[]; none: string; action: Action }) {
-  const id = useId();
-  const toast = useToast();
-  const { pending, state, submit } = useSubmit((m) => toast.show({ label: m, tone: "done" }));
-  if (options.length === 0) {
-    return (
-      <BlockedAction variant="secondary" reason={none}>
-        Link {label}
-      </BlockedAction>
-    );
-  }
+/**
+ * A committee paper: the Verified stamp once it is uploaded, or the upload. The Coordinator scans the signed paper, so
+ * the upload is the Verify and it records the scan here: no Link step (FR-CMT-04, FR-DOC-06, owner 7 Dec 2026, issue #132).
+ */
+function Paper({ form, recorded, upload }: { form: "TDW_05" | "TDW_06" | "TDW_11"; recorded: boolean; upload: ReactNode }) {
+  if (recorded) return <DocumentStamp form={form} state="verified" />;
   return (
-    <form
-      className="flex flex-col gap-1"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit(action, new FormData(e.currentTarget));
-      }}
-    >
-      <input type="hidden" name={fieldName} value={fieldValue} />
-      <div className="flex flex-wrap gap-2">
-        <select name="documentId" aria-label={`Record of the ${label}`} defaultValue={options[0]!.id} className={`${control.select} w-auto`}>
-          {options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <PendingButton pending={pending} label={`Link ${label}`} pendingLabel="Linking…" variant="outline" />
-      </div>
-      <div className={state.status === "idle" ? "sr-only" : undefined}>
-        <FormFeedback state={state} id={id} lines={2} />
-      </div>
-    </form>
+    <div className="flex flex-col items-start gap-2">
+      <DocumentStamp form={form} state="not_started" />
+      {upload}
+    </div>
   );
 }
 
-function Seat({ row, seat, onAnswer, onLinkNda }: { row: CommitteeRow; seat: SeatRow; onAnswer: Action; onLinkNda: Action }) {
+/** What the removal does and does not do (owner, 7 Dec 2026): the seat is freed, and nobody is told the member declined. */
+function removeSeatCopy(name: string) {
+  return {
+    title: `Remove ${name} from the committee?`,
+    body: "The seat is freed and you can propose another member. The Student gets no email.",
+    confirmLabel: C3_TEXT.remove,
+  };
+}
+
+function Seat({ row, seat, onAnswer, onRemove }: { row: CommitteeRow; seat: SeatRow; onAnswer: Action; onRemove: Action }) {
   const id = useId();
   const toast = useToast();
+  const [removeOpen, setRemoveOpen] = useState(false);
   const { pending, state, submit } = useSubmit((m) => toast.show({ label: m, tone: "done" }));
   const status = STATUS[seat.status];
   return (
@@ -120,10 +108,33 @@ function Seat({ row, seat, onAnswer, onLinkNda }: { row: CommitteeRow; seat: Sea
           </div>
         </div>
       ) : null}
-      {seat.status === "declined" ? null : seat.ndaLinked ? (
-        <p className="text-sm text-muted-foreground">NDA linked.</p>
+      {seat.status !== "declined" && !row.appointed ? (
+        <>
+          <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setRemoveOpen(true)}>
+            {C3_TEXT.remove}
+            <span className="sr-only">: {seat.name}</span>
+          </Button>
+          <ConfirmDialog
+            {...removeSeatCopy(seat.name)}
+            open={removeOpen}
+            onOpenChange={setRemoveOpen}
+            onConfirm={async () => {
+              const res = await onRemove({}, formData({ seatId: seat.id }));
+              if (res.error) return { error: res.error };
+              setRemoveOpen(false);
+              toast.show({ label: res.ok ?? "Seat removed.", tone: "done" });
+            }}
+          />
+        </>
+      ) : null}
+      {seat.status === "declined" ? (
+        <p className="text-sm text-muted-foreground">{C3_TEXT.noNda}</p>
       ) : (
-        <LinkRecord label="NDA" fieldName="seatId" fieldValue={seat.id} options={seat.ndaOptions} none={C3_TEXT.noNda} action={onLinkNda} />
+        <Paper
+          form="TDW_05"
+          recorded={seat.ndaLinked}
+          upload={row.uploadItems ? <ScanUploader milestoneId={row.id} requiredItemId={row.uploadItems.nda} subjectUserId={seat.memberUserId} confirmPaper label={`NDA of ${seat.name}`} /> : null}
+        />
       )}
     </li>
   );
@@ -181,7 +192,7 @@ function ProposeSeat({ row, pool, onPropose }: { row: CommitteeRow; pool: PoolMe
   );
 }
 
-function SheetBody({ row, pool, onPropose, onAnswer, onLinkAppointment, onLinkNda }: Pick<CommitteesViewProps, "pool" | "onPropose" | "onAnswer" | "onLinkAppointment" | "onLinkNda"> & { row: CommitteeRow }) {
+function SheetBody({ row, pool, onPropose, onAnswer, onRemove }: Pick<CommitteesViewProps, "pool" | "onPropose" | "onAnswer" | "onRemove"> & { row: CommitteeRow }) {
   const form = FORM[row.milestone];
   return (
     <div className="flex flex-col gap-6">
@@ -198,7 +209,7 @@ function SheetBody({ row, pool, onPropose, onAnswer, onLinkAppointment, onLinkNd
         ) : (
           <ul className="divide-y divide-border">
             {row.seats.map((seat) => (
-              <Seat key={seat.id} row={row} seat={seat} onAnswer={onAnswer} onLinkNda={onLinkNda} />
+              <Seat key={seat.id} row={row} seat={seat} onAnswer={onAnswer} onRemove={onRemove} />
             ))}
           </ul>
         )}
@@ -209,11 +220,13 @@ function SheetBody({ row, pool, onPropose, onAnswer, onLinkAppointment, onLinkNd
         </section>
       )}
       <section aria-label="Appointment form" className="flex flex-col gap-2 border-t border-border pt-4">
-        <h3 className="text-sm font-semibold text-foreground">Appointment form ({form})</h3>
-        {row.formLinked ? (
-          <p className="text-sm text-muted-foreground">Linked.</p>
-        ) : row.committeeId ? (
-          <LinkRecord label={`${form} form`} fieldName="committeeId" fieldValue={row.committeeId} options={row.formOptions} none={C3_TEXT.noForm(form)} action={onLinkAppointment} />
+        <h3 className="text-sm font-semibold text-foreground">Appointment form</h3>
+        {row.committeeId ? (
+          <Paper
+            form={row.milestone === "proposal" ? "TDW_06" : "TDW_11"}
+            recorded={row.formLinked}
+            upload={row.uploadItems ? <ScanUploader milestoneId={row.id} requiredItemId={row.uploadItems.form} confirmPaper label={`${form} scan`} /> : null}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">Propose a seat first.</p>
         )}

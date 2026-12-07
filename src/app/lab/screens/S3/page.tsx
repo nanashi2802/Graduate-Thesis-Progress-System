@@ -103,7 +103,7 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/S3">) {
               { formCode: "TDW_02", label: "Advising Contract", state: "not_started" },
             ]}
             renderUpload={(r, kind) => (
-              <Button type="button" variant="outline" size="sm">
+              <Button type="button" variant="outline" size="sm" className="h-(--row-action-h)">
                 {kind === "copy" ? "Upload copy" : r.state === "returned" ? "Upload new scan" : "Upload scan"}
               </Button>
             )}

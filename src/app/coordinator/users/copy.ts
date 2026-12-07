@@ -8,6 +8,18 @@ export function emailProblemLine({ at, service }: { at: Date; service: boolean }
   return service ? `${first} The email service refused it. The address is likely correct.` : `${first} Check the email address.`;
 }
 
+// D-32: the message after a reset. The real action and the lab demo show the same text.
+export const RESET_DONE = "Password reset. The user is signed out and signs in with the default password, then changes it.";
+
+// D-32: the reset asks once more, and says what it does and what the Coordinator does not see.
+export function resetPasswordCopy(name: string): ConfirmCopy {
+  return {
+    title: `Reset the password of ${name}?`,
+    body: "The user is signed out on all devices. The password becomes the default password, which you do not see. The user signs in with it and then changes it in Account settings. Their Google sign-in stays.",
+    confirmLabel: "Reset password",
+  };
+}
+
 // Issue 1: an email change asks once more, and says what it does.
 export function emailChangeCopy({ self, hasSignIn }: { self: boolean; hasSignIn: boolean }): ConfirmCopy {
   const body = !hasSignIn

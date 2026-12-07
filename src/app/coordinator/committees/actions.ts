@@ -1,7 +1,7 @@
 "use server";
 // C3 actions (FR-CMT-01 to FR-CMT-04). The data layer checks the role and the rules again (NFR-01).
 import { revalidatePath } from "next/cache";
-import { advanceMilestone, linkAppointmentForm, linkNda, markAppointed, proposeSeat, recordSeatAnswer, type BoardResult } from "@/server/data/committees";
+import { advanceMilestone, markAppointed, proposeSeat, recordSeatAnswer, removeSeat, type BoardResult } from "@/server/data/committees";
 import { InputProblem } from "@/server/data/coordinator";
 import type { DataContext } from "@/server/data/access";
 import type { Designation, MilestoneCode } from "@/server/domain/milestone";
@@ -36,12 +36,8 @@ export async function seatAnswerAction(_prev: FormState, form: FormData): Promis
   return run((ctx) => recordSeatAnswer(ctx, { seatId: text(form, "seatId"), status }), status === "accepted" ? "Seat accepted." : "Seat declined. Propose another member.");
 }
 
-export async function linkAppointmentAction(_prev: FormState, form: FormData): Promise<FormState> {
-  return run((ctx) => linkAppointmentForm(ctx, { committeeId: text(form, "committeeId"), documentId: text(form, "documentId") }), "The appointment form is linked.");
-}
-
-export async function linkNdaAction(_prev: FormState, form: FormData): Promise<FormState> {
-  return run((ctx) => linkNda(ctx, { seatId: text(form, "seatId"), documentId: text(form, "documentId") }), "The NDA is linked.");
+export async function removeSeatAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return run((ctx) => removeSeat(ctx, { seatId: text(form, "seatId") }), "Seat removed. Propose another member if the committee is short.");
 }
 
 export async function markAppointedAction(_prev: FormState, form: FormData): Promise<FormState> {

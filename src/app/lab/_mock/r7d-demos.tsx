@@ -14,6 +14,7 @@ import { DocumentsView } from "@/app/coordinator/documents/view";
 import { ScheduleView } from "@/app/coordinator/schedule/view";
 import { AuditView } from "@/app/coordinator/audit/view";
 import { StudentsView } from "@/app/coordinator/students/view";
+import { RESET_DONE } from "@/app/coordinator/users/copy";
 import { UsersView } from "@/app/coordinator/users/view";
 import { LabPdf, useFakePdf } from "./r5-demos";
 import { wait } from "./r7-demos";
@@ -75,7 +76,7 @@ export function C2Demo(props: Omit<ComponentProps<typeof StudentsView>, "onCreat
 }
 
 /** C9 with mock actions: an email with "taken" gets the duplicate error; every other change "saves". */
-export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "onUpdate" | "onSetActive">) {
+export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "onUpdate" | "onSetActive" | "onResetPassword">) {
   const save = async (_prev: { ok?: string; error?: string }, form: FormData) => {
     await wait();
     return String(form.get("email") ?? "").includes("taken") ? { error: "An account with this email address already exists." } : { ok: "Saved." };
@@ -85,6 +86,10 @@ export function C9Demo(props: Omit<ComponentProps<typeof UsersView>, "onAdd" | "
       {...props}
       onAdd={save}
       onUpdate={save}
+      onResetPassword={async () => {
+        await wait();
+        return { ok: RESET_DONE };
+      }}
       onSetActive={async (_prev, form) => {
         await wait();
         return { ok: form.get("active") === "true" ? "Account reactivated." : "Account deactivated. The user can no longer sign in to the portal." };
@@ -179,8 +184,8 @@ export function C7Demo(props: Omit<ComponentProps<typeof ClearanceView>, "onVeri
   );
 }
 
-export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onLinkAppointment" | "onLinkNda" | "onAppoint" | "onAdvance">) {
-  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onLinkAppointment={saved} onLinkNda={saved} onAppoint={saved} onAdvance={saved} />;
+export function C3Demo(props: Omit<ComponentProps<typeof CommitteesView>, "onPropose" | "onAnswer" | "onRemove" | "onAppoint" | "onAdvance">) {
+  return <CommitteesView {...props} onPropose={saved} onAnswer={saved} onRemove={saved} onAppoint={saved} onAdvance={saved} />;
 }
 
 export function C8Demo(props: Omit<ComponentProps<typeof TemplatesView>, "onSave" | "onTarget">) {

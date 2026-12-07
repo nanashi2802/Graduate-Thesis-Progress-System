@@ -1,5 +1,6 @@
 // Task R1.4 (DESIGN.md §5.2, §5.3, §8): the base patterns, with the Stage 1 fixes
 // UX-008 (blocked primary), UX-015 (stamp width), UX-016 (labels), UX-021 (dates), UX-030 (identity line).
+import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -66,6 +67,27 @@ describe("Flag (BR-17)", () => {
     const out = html(h(Flag, { compact: true, children: "1 sheet is not saved yet." }));
     expect(out).toMatch(/class="sr-only"[^>]*>1 sheet is not saved yet\./);
     expect(out).toContain('tabindex="0"');
+  });
+});
+
+describe("Flag tooltip in a table cell (owner, 5 Dec 2026)", () => {
+  // A table cell has overflow-hidden, so a tooltip inside it is clipped to the row. A portal is not.
+  // No DOM library runs in this suite. The real clip was checked in the browser on C9. These two tests guard the cause.
+  const code = readFileSync("src/components/patterns/flag/index.tsx", "utf8")
+    .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
+  it("keeps the tooltip popup and its positioner inside the portal", () => {
+    const portal = /<Tooltip\.Portal>([\s\S]*?)<\/Tooltip\.Portal>/.exec(code)?.[1] ?? "";
+    expect(portal).toContain("<Tooltip.Positioner");
+    expect(portal).toContain("<Tooltip.Popup");
+    // Nothing is placed by hand against the cell.
+    expect(code).not.toMatch(/absolute[^"]*top-full/);
+  });
+
+  it("renders the text once in place (for a screen reader). The popup is not drawn inside the cell", () => {
+    const out = html(h(Flag, { compact: true, children: "This sheet is not saved yet." }));
+    expect(out.split("This sheet is not saved yet.")).toHaveLength(2);
+    expect(out).not.toContain("<script");
   });
 });
 

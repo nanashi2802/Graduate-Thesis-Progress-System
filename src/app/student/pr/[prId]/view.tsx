@@ -60,8 +60,14 @@ function mergeBox(p: StudentWorkspaceViewProps): MergeBoxProps {
   }
   if (p.status === "DRAFT" && p.returnReason) return { state: "returned", sentence: `Returned: ${p.returnReason}`, action: p.ready };
   if (READY_OPEN.includes(p.status)) {
-    const reader = p.status === "DRAFT" ? "your Adviser" : "your committee";
-    return { state: "open", sentence: `Mark v${newest.ordinal} Ready when you want ${reader} to read it.`, action: p.ready };
+    // Issue #134 (BR-08): before the appointment, the committee cannot open the manuscript yet.
+    const sentence =
+      p.status === "DRAFT"
+        ? `Mark v${newest.ordinal} Ready when you want your Adviser to read it.`
+        : p.status === "ADVISER_ENDORSED"
+          ? `Mark v${newest.ordinal} Ready for your committee. Your committee reads it after the Coordinator appoints it.`
+          : `Mark v${newest.ordinal} Ready when you want your committee to read it.`;
+    return { state: "open", sentence, action: p.ready };
   }
   return { state: "open", sentence: "No step on the manuscript is open for you now.", action: null, lockedReason: S2_TEXT.noAction };
 }

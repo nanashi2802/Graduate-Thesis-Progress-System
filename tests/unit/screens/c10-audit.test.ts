@@ -53,6 +53,10 @@ describe("C10 view (R7d.1)", () => {
     expect(cols[2]).toContain("width:210px");
   });
 
+  it("a password reset has its own label (BR-19: an old record keeps its code)", () => {
+    expect(actionLabel("user.password_reset")).toBe("Password reset to the default");
+  });
+
   it("an unknown action code shows as words, never blank and never raw", () => {
     expect(actionLabel("document.physical_received")).toBe("Document: physical received");
     expect(actionLabel("committee_member.link_nda")).toBe("NDA linked");
