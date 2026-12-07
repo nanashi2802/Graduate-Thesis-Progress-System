@@ -2,7 +2,7 @@
 // Rules: `src/server/domain/privacy-rules.ts`. Files and Neon Auth are outside the database: this function
 // returns what is left to do (`pendingFiles`, `authUserId`), and the log row says so (`outcome`).
 import "server-only";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { isDeleteAllowed, deleteAllowedFrom } from "@/server/domain/privacy";
 import { DELETED_TEXT, deletedEmail, deletedName } from "@/server/domain/privacy-rules";
 import { formatPhtDate } from "@/lib/date";
@@ -10,13 +10,13 @@ import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem } from "./coordinator";
 import type { Db } from "./db";
-import type { PrivacyRequestInput } from "./privacy";
+import type { PrivacyRequestInput, RemoveAuthUser } from "./privacy";
 import { requirePrivacyActor } from "./privacy-guard";
 import { recordPrivacyRequest } from "./privacy-log";
 import {
   appUser, booking, consultationLogEntry, critiqueThread, defenseAttempt, documentComment, documentFile, documentRecord,
   evaluationComment, evaluationEntry, manuscriptCommit, milestoneInstance, minutes, notificationPreference, revisionItem,
-  slot, submissionPr, threadReply, thesisInstance, type PrivacyOutcome,
+  privacyRequest, slot, submissionPr, threadReply, thesisInstance, type PrivacyOutcome,
 } from "./schema";
 
 export type DeleteResult = {
@@ -132,4 +132,76 @@ export async function deleteUserData(
     return n;
   });
   return { alreadyDeleted: false, rowsChanged, pendingFiles, authUserId: subject.authUserId };
+}
+
+// ---- The steps outside the database (FR-PRV-05, issue #130) ----
+// Order: database, then files, then Neon Auth. The latest `delete` row of the log is the state:
+// files_pending (files and sign-in open), auth_pending (sign-in open), done. A second call finishes what is open.
+
+export type DeletionPorts = {
+  /** `deleteStoredFile` in src/server/files/storage.ts. Idempotent. */
+  deleteFile: (key: string) => Promise<void>;
+  /** `neonRemoveAuthUser` in src/server/auth/admin.ts. Idempotent. */
+  removeAuthUser: RemoveAuthUser;
+};
+
+export const FILES_NOT_REMOVED = (n: number) =>
+  `The account is deleted in the database, but ${n} stored file${n === 1 ? "" : "s"} did not leave storage. Press Delete again to finish.`;
+export const AUTH_NOT_REMOVED =
+  "The account is deleted in the database and the files are gone, but the sign-in was not removed. Press Delete again to finish, or tell the owner.";
+export const DELETE_DONE = "Deleted. The account is anonymous, the typed text and the stored files are gone, and the sign-in is removed. Nobody can undo this.";
+
+async function latestDeleteOutcome(db: Db, userId: string): Promise<PrivacyOutcome | null> {
+  const [row] = await db
+    .select({ outcome: privacyRequest.outcome })
+    .from(privacyRequest)
+    .where(and(eq(privacyRequest.subjectUserId, userId), eq(privacyRequest.kind, "delete")))
+    .orderBy(desc(privacyRequest.createdAt))
+    .limit(1);
+  return row?.outcome ?? null;
+}
+
+/**
+ * The whole deletion: the database part, then the files, then Neon Auth. A failed outside step throws a message
+ * for the Coordinator and leaves a state that a second call finishes. Each step that finishes is logged (counts only).
+ */
+export async function deleteUser(
+  ctx: DataContext,
+  userId: string,
+  request: PrivacyRequestInput,
+  typedEmail: string,
+  ports: DeletionPorts,
+  now: Date = new Date(),
+): Promise<void> {
+  const base = await deleteUserData(ctx, userId, request, typedEmail, now);
+  let state = (await latestDeleteOutcome(ctx.db, userId)) ?? "done";
+  const log = (outcome: PrivacyOutcome, itemCount: number) =>
+    recordPrivacyRequest(ctx.db, { ...request, kind: "delete", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome, itemCount });
+
+  if (state === "files_pending") {
+    let failed = 0;
+    for (const key of base.pendingFiles) {
+      try {
+        await ports.deleteFile(key);
+      } catch {
+        failed += 1;
+      }
+    }
+    if (failed > 0) throw new InputProblem(FILES_NOT_REMOVED(failed));
+    state = base.authUserId ? "auth_pending" : "done";
+    await log(state, base.pendingFiles.length);
+  }
+  if (state === "auth_pending") {
+    if (base.authUserId) {
+      try {
+        await ports.removeAuthUser(base.authUserId);
+      } catch (e) {
+        if (e instanceof InputProblem) throw e;
+        throw new InputProblem(AUTH_NOT_REMOVED);
+      }
+      await ctx.db.update(appUser).set({ authUserId: null }).where(eq(appUser.id, userId));
+    }
+    state = "done";
+    await log("done", base.authUserId ? 1 : 0);
+  }
 }

@@ -2,9 +2,10 @@
 // A refused role makes no data call (`pageContext`, issue #58). The data layer checks the role again (NFR-01).
 import { accountRights } from "@/server/data/accounts";
 import { listPrivacyPeople, listPrivacyRequests } from "@/server/data/privacy";
-import { blockReason, deleteAllowedFrom, unblockReason } from "@/server/domain/privacy";
+import { formatPhtDate } from "@/lib/date";
+import { blockReason, deleteAllowedFrom, deleteOffer, deleteReason, unblockReason } from "@/server/domain/privacy";
 import { pageContext } from "../_lib/action";
-import { blockAction, unblockAction } from "./actions";
+import { blockAction, deleteAction, unblockAction } from "./actions";
 import { PrivacyView } from "./view";
 
 export default async function Page() {
@@ -13,6 +14,7 @@ export default async function Page() {
   const [people, log, rights] = await Promise.all([listPrivacyPeople(ctx), listPrivacyRequests(ctx), accountRights(ctx)]);
   const activeCoordinators = people.filter((p) => p.role === "coordinator" && p.isActive && !p.notInUseAt).length;
   const selfId = ctx.actor.userId;
+  const now = new Date();
   return (
     <PrivacyView
       people={people.map((p) => ({
@@ -26,10 +28,14 @@ export default async function Page() {
         // Neon Auth must let this Coordinator end sessions (BR-18). Unblock needs no Neon Auth call.
         blockReason: blockReason(p, selfId, activeCoordinators) ?? (rights.canManage ? null : rights.reason),
         unblockReason: unblockReason(p, selfId),
+        deleteOffer: deleteOffer(p, p.deleteOutcome),
+        // Removing the sign-in needs the Neon Auth account manager role (BR-18).
+        deleteReason: deleteReason(p, selfId, activeCoordinators, now, formatPhtDate) ?? (rights.canManage ? null : rights.reason),
       }))}
       log={log.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))}
       onBlock={blockAction}
       onUnblock={unblockAction}
+      onDelete={deleteAction}
     />
   );
 }

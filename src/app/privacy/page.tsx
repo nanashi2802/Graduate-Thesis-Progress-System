@@ -178,7 +178,7 @@ export default function PrivacyPage() {
               </Section>
 
               <Section id="deletion">
-                <p>There is no request form in the system. Write to the PUP privacy office or the CpE Thesis Coordinator. The Coordinator checks who you are and carries out the approved request.</p>
+                <p>There is no request form in the system. Write to the PUP privacy office or the CpE Thesis Coordinator. The Coordinator checks who you are and carries out the approved request. The system logs each request with the date, the identity check and the approval reference. The log holds no deleted data.</p>
                 <List
                   items={[
                     "Step 1, block: The system hides your data and you cannot sign in. The Coordinator can undo a block.",

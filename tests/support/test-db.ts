@@ -38,7 +38,7 @@ async function closeAll(set: Set<() => Promise<void>>) {
 }
 
 /** `onQuery` runs for each statement, so a test can count the database trips of a read (issue #97). */
-export async function makeTestDb(onQuery?: () => void): Promise<{ db: Db; close: () => Promise<void> }> {
+export async function makeTestDb(onQuery?: (query: string) => void): Promise<{ db: Db; close: () => Promise<void> }> {
   migrated ??= buildMigrated();
   const client = new PGlite({ loadDataDir: await migrated });
   const db = drizzle({ client, schema, logger: onQuery ? { logQuery: onQuery } : false });

@@ -8,10 +8,11 @@
 //                template_required_item.paper_signers and template_version.change_note hold template text, no person (keep)
 //   append-only text stays: manuscript_commit.change_note, document_event.reason, gate_action.reason, email_log.error
 import { eq, sql } from "drizzle-orm";
+import { vi } from "vitest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccessDeniedError, type Actor } from "@/server/data/access";
 import type { Db } from "@/server/data/db";
-import { deleteUserData } from "@/server/data/privacy-delete";
+import { AUTH_NOT_REMOVED, deleteUser, deleteUserData, FILES_NOT_REMOVED, type DeletionPorts } from "@/server/data/privacy-delete";
 import type { PrivacyRequestInput } from "@/server/data/privacy";
 import * as s from "@/server/data/schema";
 import { DELETED_TEXT, PRIVACY_RULES } from "@/server/domain/privacy-rules";
@@ -240,5 +241,93 @@ describe("a cleared Student", () => {
     expect(await db.select().from(s.notificationPreference)).toEqual([]);
     expect(res.pendingFiles).toEqual([]);
     expect((await db.select().from(s.privacyRequest))[0]).toMatchObject({ outcome: "auth_pending" });
+  });
+});
+
+describe("deleteUser: files, then Neon Auth (issue #130)", () => {
+  let ports: { deleteFile: ReturnType<typeof vi.fn<(k: string) => Promise<void>>>; removeAuthUser: ReturnType<typeof vi.fn<(id: string) => Promise<void>>> };
+  const full = () => deleteUser(ctx(), c.student.id, request, c.student.email, ports as DeletionPorts, AFTER_WAIT);
+  const again = () => deleteUser(ctx(), c.student.id, request, "", ports as DeletionPorts, AFTER_WAIT);
+  const outcomes = async () => (await db.select().from(s.privacyRequest)).map((r) => r.outcome);
+
+  beforeEach(async () => {
+    ports = { deleteFile: vi.fn(async () => {}), removeAuthUser: vi.fn(async () => {}) };
+    await fill();
+  });
+
+  it("runs every step in order and logs files_pending, auth_pending, done", async () => {
+    await full();
+    expect(ports.deleteFile).toHaveBeenCalledTimes(3);
+    expect(ports.removeAuthUser).toHaveBeenCalledWith("auth-student");
+    expect(ports.deleteFile.mock.invocationCallOrder.at(-1)!).toBeLessThan(ports.removeAuthUser.mock.invocationCallOrder[0]!);
+    expect(await outcomes()).toEqual(["files_pending", "auth_pending", "done"]);
+    expect((await row(c.student.id)).authUserId).toBeNull();
+    expect((await db.select().from(s.privacyRequest)).map((r) => JSON.stringify(r)).join()).not.toContain("SECRET");
+  });
+
+  it("files fail: the database part stays, Neon Auth is not touched, and a re-run finishes", async () => {
+    ports.deleteFile.mockRejectedValueOnce(new Error("s3 down"));
+    await expect(full()).rejects.toThrow(FILES_NOT_REMOVED(1));
+    expect((await row(c.student.id)).anonymizedAt).not.toBeNull();
+    expect(ports.removeAuthUser).not.toHaveBeenCalled();
+    expect(await outcomes()).toEqual(["files_pending"]);
+    await again();
+    expect(await outcomes()).toEqual(["files_pending", "auth_pending", "done"]);
+    expect(ports.removeAuthUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("Neon Auth fails after the files: a re-run removes only the sign-in", async () => {
+    ports.removeAuthUser.mockRejectedValueOnce(new Error("neon down"));
+    await expect(full()).rejects.toThrow(AUTH_NOT_REMOVED);
+    expect(await outcomes()).toEqual(["files_pending", "auth_pending"]);
+    expect((await row(c.student.id)).authUserId).toBe("auth-student");
+    ports.deleteFile.mockClear();
+    await again();
+    expect(ports.deleteFile).not.toHaveBeenCalled();
+    expect(await outcomes()).toEqual(["files_pending", "auth_pending", "done"]);
+  });
+
+  it("a call after done changes nothing", async () => {
+    await full();
+    ports.deleteFile.mockClear();
+    ports.removeAuthUser.mockClear();
+    await again();
+    expect(ports.deleteFile).not.toHaveBeenCalled();
+    expect(ports.removeAuthUser).not.toHaveBeenCalled();
+    expect(await outcomes()).toHaveLength(3);
+  });
+
+  it("a refusal makes no port call", async () => {
+    await expect(deleteUser(ctx(), c.student.id, request, "wrong@example.test", ports as DeletionPorts, AFTER_WAIT)).rejects.toThrow(/does not match/);
+    expect(ports.deleteFile).not.toHaveBeenCalled();
+    expect(ports.removeAuthUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("INV-08 and INV-09 exception: the run updates only the tables that the rules name", () => {
+  it("changes no other table, and no append-only table", async () => {
+    const queries: string[] = [];
+    let on = false;
+    ({ db } = await makeTestDb((q) => {
+      if (on) queries.push(q);
+    }));
+    c = await makeThesisChain(db);
+    coordinator = { userId: c.coordinator.id, role: "coordinator", isActive: true };
+    await db.update(s.appUser).set({ authUserId: "auth-student" }).where(eq(s.appUser.id, c.student.id));
+    await block(c.student.id);
+    await fill();
+    on = true;
+    await deleteUser(ctx(), c.student.id, request, c.student.email, { deleteFile: async () => {}, removeAuthUser: async () => {} }, AFTER_WAIT);
+    on = false;
+    const touched = (verb: RegExp) => new Set(queries.map((q) => verb.exec(q.trim())?.[1]).filter((t): t is string => !!t));
+    const updated = touched(/^update "app"\."(\w+)"/i);
+    const removed = touched(/^delete from "app"\."(\w+)"/i);
+    const allowed = new Set(Object.entries(PRIVACY_RULES).filter(([, r]) => [r.unfinished, r.cleared].some((a) => a !== "keep")).map(([t]) => t));
+    expect(updated.size, "the run must update something").toBeGreaterThan(5);
+    for (const t of [...updated, ...removed]) {
+      expect(allowed.has(t), `${t} is not named by a rule`).toBe(true);
+      expect(PRIVACY_RULES[t]!.appendOnly, `${t} is append-only`).toBeUndefined();
+    }
+    expect([...removed]).toEqual(["notification_preference"]);
   });
 });

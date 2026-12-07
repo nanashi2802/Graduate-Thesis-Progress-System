@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/account";
 import { passwordResetNotice, unfinishedMove, type CreateAuthUser, type MoveAuthEmail, type ResetAuthPassword } from "@/server/data/accounts";
 import { InputProblem } from "@/server/data/coordinator";
-import type { EndAuthSessions } from "@/server/data/privacy";
+import type { EndAuthSessions, RemoveAuthUser } from "@/server/data/privacy";
 import { appLink } from "@/server/notify/link";
 import { getAuth } from "./neon-auth";
 
@@ -16,6 +16,7 @@ type AdminApi = {
   updateUser(input: { userId: string; data: Record<string, unknown> }): AdminResult;
   setUserPassword(input: { userId: string; newPassword: string }): AdminResult;
   revokeUserSessions(input: { userId: string }): AdminResult;
+  removeUser(input: { userId: string }): AdminResult;
   createUser(input: { name: string; email: string; password: string; role: string; data?: Record<string, unknown> }): Promise<{
     data: { user?: { id?: string } } | null;
     error: { message?: string } | null;
@@ -78,6 +79,17 @@ export const neonResetPassword: ResetAuthPassword = async ({ authUserId: userId,
 export const neonEndSessions: EndAuthSessions = async (authUserId) => {
   const admin = getAuth().admin as unknown as AdminApi;
   await adminStep("end the sessions", admin.revokeUserSessions({ userId: authUserId }));
+};
+
+// FR-PRV-05: remove the Neon Auth user: the sign-in, the password hash, the sessions and the Google link.
+// Idempotent: a user that is already gone is a success, so a second run can finish (issue #130).
+export const neonRemoveAuthUser: RemoveAuthUser = async (authUserId) => {
+  const admin = getAuth().admin as unknown as AdminApi;
+  const { error } = await admin.removeUser({ userId: authUserId });
+  if (!error) return;
+  if (error.status === 404 || /not found/i.test(error.message ?? "")) return;
+  if (error.status === 403) throw new InputProblem("Your sign-in cannot remove sign-in accounts. Ask the account manager.");
+  throw new Error(`Neon Auth did not remove the user: HTTP ${error.status ?? "unknown"}`);
 };
 
 // A C9 email change (FR-ACC-05, FR-NTF-08, D-23, issue #91). The old password stays valid with a

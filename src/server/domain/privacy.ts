@@ -42,3 +42,21 @@ export function unblockReason(p: PrivacyPerson, selfId: string): string | null {
   if (p.notInUseReason !== "privacy_block") return "This account is out of use for another reason. Only a privacy block is cleared here.";
   return null;
 }
+
+// C11: why Delete is not open for one person, or null (BR-18). `offer` is what the row can do: `delete` for a blocked
+// account, `finish` for a deleted account with an open outside step. The data layer checks the same rules again.
+export function deleteOffer(p: PrivacyPerson, pendingOutcome: string | null): "delete" | "finish" | null {
+  if (p.anonymizedAt) return pendingOutcome && pendingOutcome !== "done" ? "finish" : null;
+  return p.notInUseAt && p.notInUseReason === "privacy_block" ? "delete" : null;
+}
+
+export function deleteReason(p: PrivacyPerson, selfId: string, activeCoordinators: number, now: Date, formatDate: (d: Date) => string): string | null {
+  if (p.anonymizedAt) return null; // finishing a deletion needs no waiting period
+  if (p.id === selfId) return "You cannot delete your own account. Ask another Coordinator.";
+  if (!p.notInUseAt || p.notInUseReason !== "privacy_block") return "Block this account first. A deletion follows a privacy block.";
+  if (p.role === "coordinator" && p.isActive && activeCoordinators <= 1) {
+    return "This is the last active Coordinator. Another Coordinator must stay in use.";
+  }
+  if (!isDeleteAllowed(p.notInUseAt, now)) return `You can delete this account from ${formatDate(deleteAllowedFrom(p.notInUseAt))}. The waiting period has not ended.`;
+  return null;
+}

@@ -16,6 +16,9 @@ export type PrivacyRequestInput = { receivedOn: string; identityCheck: IdentityC
 // Ends the open Neon Auth sessions of a user. A fake in tests (`neonEndSessions` in src/server/auth/admin.ts).
 export type EndAuthSessions = (authUserId: string) => Promise<void>;
 
+// Removes the Neon Auth user, its sessions and its Google link. Idempotent (`neonRemoveAuthUser`).
+export type RemoveAuthUser = (authUserId: string) => Promise<void>;
+
 export const SESSION_END_FAILED =
   "The account is blocked and the request is logged, but the open sessions did not end. Tell the owner. The user cannot open a new session.";
 
@@ -72,11 +75,20 @@ export async function readBlockedPerson(
 }
 
 // C11: every account with its privacy state. Coordinator only (FR-PRV-04). The row has no thesis data.
-export async function listPrivacyPeople(ctx: DataContext): Promise<
-  Pick<AppUser, "id" | "fullName" | "email" | "role" | "isActive" | "notInUseAt" | "notInUseReason" | "anonymizedAt">[]
-> {
+export type PrivacyPersonRow = Pick<AppUser, "id" | "fullName" | "email" | "role" | "isActive" | "notInUseAt" | "notInUseReason" | "anonymizedAt"> & {
+  /** The outcome of the latest Delete row: files_pending, auth_pending or done. Null when none. */
+  deleteOutcome: PrivacyOutcome | null;
+};
+
+export async function listPrivacyPeople(ctx: DataContext): Promise<PrivacyPersonRow[]> {
   requireCoordinator(ctx, "reads the privacy screen");
-  return ctx.db
+  const deletes = await ctx.db
+    .select({ subject: privacyRequest.subjectUserId, outcome: privacyRequest.outcome })
+    .from(privacyRequest)
+    .where(eq(privacyRequest.kind, "delete"))
+    .orderBy(privacyRequest.createdAt);
+  const latest = new Map(deletes.map((d) => [d.subject, d.outcome])); // the last row of each subject wins
+  const people = await ctx.db
     .select({
       id: appUser.id,
       fullName: appUser.fullName,
@@ -89,6 +101,7 @@ export async function listPrivacyPeople(ctx: DataContext): Promise<
     })
     .from(appUser)
     .orderBy(appUser.fullName);
+  return people.map((p) => ({ ...p, deleteOutcome: latest.get(p.id) ?? null }));
 }
 
 export type PrivacyLogRow = {

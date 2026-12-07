@@ -63,7 +63,7 @@ PUP picks the basis. If it picks consent, the system needs a recorded acknowledg
 | Be informed | The `/privacy` page | PUP approval |
 | Access | The Coordinator exports a Student dossier (FR-DOC-10) | No export for staff. The dossier is not every data item. |
 | Correction | The Coordinator corrects account data and titles | A locked file needs a Return and a new version |
-| Erasure or blocking | An account can be deactivated. The design is Block, then Delete after a waiting period (30 days `[CONFIRM]`). Delete is final. | Block and Delete are not built (section 8) |
+| Erasure or blocking | The Coordinator blocks an account (C11), then deletes it after a waiting period (30 days `[CONFIRM]`). Delete is final. Each step is logged. | Built (issues #127, #129, #130). The rules need PUP approval (`DATA_INVENTORY.md` §3 and §5). |
 | Complaint | The National Privacy Commission, named on `/privacy` | None |
 
 **Only Coordinator `[CONFIRM]`:** the app refuses a privacy action on the actor's own account and on the last active Coordinator (FR-PRV-06). If the only Coordinator asks for a block or a deletion, the owner handles it outside the app. The owner then writes the request log row by hand with the same fields (received date, identity check code, approval reference, outcome).
@@ -112,7 +112,7 @@ Section 21 keeps PUP responsible for the data that these companies handle. `[CON
 | 3 | Lawful basis and approval of the notice | PUP |
 | 4 | Register the system with the National Privacy Commission, if the thresholds apply | PUP |
 | 5 | Retention periods, and the government records disposal rules that apply `[CONFIRM]` | PUP |
-| 6 | Block, deletion and "not in use" handling. Requirements v1.4 allows them (issue #126). Today accounts are only deactivated. The build is #127 to #130 and #115. | Developer |
+| 6 | Block and deletion are built (issues #127, #129, #130, fake data only). Still open: the "not in use" marking and retention (#115), export and correction (#128), and PUP approval of the record rules. | Developer, PUP |
 | 7 | Agreements with processors (sign the Neon DPA) | PUP |
 | 8 | Backup and restore plan | Developer, owner |
 | 9 | Access by staff from outside PUP property (§23(b) limits it and needs approval by the agency head). Ask how it applies to cloud hosting. | PUP |

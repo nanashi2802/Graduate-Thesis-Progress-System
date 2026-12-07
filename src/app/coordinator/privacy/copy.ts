@@ -33,5 +33,9 @@ export const C11_TEXT = {
   identity: "How the office checked the identity",
   approval: "Approval reference",
   approvalHint: "The office reference. Letters, numbers, spaces and . _ # - only, up to 40 characters. No names.",
+  deleteSheet: "The account becomes anonymous. The typed text and the stored files are removed, and the sign-in is removed. The signed paper, the audit records and the history stay (BR-19).",
+  finishSheet: "The account is already anonymous. This finishes the steps that are still open: the stored files, then the sign-in.",
+  noUndo: "Nobody can undo this.",
+  typeEmail: "Type the email address of this account to confirm",
   done: { block: "Account blocked. The person is signed out.", unblock: "Account unblocked." },
 } as const;

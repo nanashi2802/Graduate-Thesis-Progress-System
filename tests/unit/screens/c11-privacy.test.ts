@@ -13,9 +13,9 @@ type Person = Props["people"][number];
 const ok = async () => ({});
 const person = (over: Partial<Person> = {}): Person => ({
   id: "p1", fullName: "Fake Student One", email: "s1@example.test", role: "student", state: "active",
-  blockedSince: null, deleteAllowedFrom: null, blockReason: null, unblockReason: "This account is not blocked.", ...over,
+  blockedSince: null, deleteAllowedFrom: null, blockReason: null, unblockReason: "This account is not blocked.", deleteOffer: null, deleteReason: null, ...over,
 });
-const html = (p: Partial<Props>) => renderToStaticMarkup(createElement(PrivacyView, { people: [], log: [], onBlock: ok, onUnblock: ok, ...p }));
+const html = (p: Partial<Props>) => renderToStaticMarkup(createElement(PrivacyView, { people: [], log: [], onBlock: ok, onUnblock: ok, onDelete: ok, ...p }));
 
 describe("C11 view", () => {
   it("shows the empty log text and the people", () => {
@@ -40,6 +40,22 @@ describe("C11 view", () => {
     const out = html({ people: [person({ blockReason: own })] });
     expect(out).toContain(own);
     expect(out).toMatch(/aria-disabled="true"/);
+  });
+
+  it("offers Delete only for a blocked account, and a blocked Delete keeps its reason (BR-18)", () => {
+    const deleteButton = /<button[^>]*>Delete</;
+    expect(html({ people: [person()] })).not.toMatch(deleteButton);
+    const open = html({ people: [person({ state: "blocked", blockedSince: "2026-10-01T00:00:00Z", deleteOffer: "delete", unblockReason: null })] });
+    expect(open).toMatch(deleteButton);
+    expect(open).not.toMatch(/aria-disabled="true"[^>]*>Delete/);
+    const reason = "You can delete this account from Dec 31, 2026. The waiting period has not ended.";
+    const wait = html({ people: [person({ state: "blocked", deleteOffer: "delete", deleteReason: reason })] });
+    expect(wait).toContain(reason);
+  });
+
+  it("offers Finish deletion for a deleted account with an open step", () => {
+    const out = html({ people: [person({ state: "deleted", deleteOffer: "finish" })] });
+    expect(out).toContain("Finish deletion");
   });
 
   it("lists the log with codes turned into words", () => {

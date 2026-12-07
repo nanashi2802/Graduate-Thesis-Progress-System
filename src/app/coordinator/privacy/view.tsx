@@ -2,9 +2,10 @@
 // The markup of the privacy screen (C11, FR-PRV-01, FR-PRV-04, FR-PRV-06, BR-18). `page.tsx` loads the data and passes
 // plain data and the two server actions here. This file composes patterns only and imports nothing from src/server.
 // Regions: find a person, the people table with Block or Unblock (a blocked action shows its reason), the request
-// side sheet, and the request log. Patterns come from C9 (users/view.tsx). Delete comes with issue #130.
+// side sheet, and the request log. Patterns come from C9 (users/view.tsx). Delete and Finish deletion come from issue #130.
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { FormField, control } from "@/components/patterns/form-field";
@@ -32,6 +33,10 @@ export type C11Person = {
   /** Why Block is not open, or null (BR-18). */
   blockReason: string | null;
   unblockReason: string | null;
+  /** What the Delete column offers: Delete for a blocked account, Finish for a deletion with an open step, or nothing. */
+  deleteOffer: "delete" | "finish" | null;
+  /** Why Delete is not open, or null (BR-18). */
+  deleteReason: string | null;
 };
 
 export type C11LogRow = {
@@ -46,6 +51,7 @@ export type C11LogRow = {
   createdAt: string;
 };
 
+type Kind = "block" | "unblock" | "delete";
 type FormResult = { ok?: string; error?: string };
 type Action = (prev: FormResult, form: FormData) => Promise<FormResult>;
 
@@ -54,6 +60,7 @@ export type PrivacyViewProps = {
   log: C11LogRow[];
   onBlock: Action;
   onUnblock: Action;
+  onDelete: Action;
 };
 
 const STATE: Record<C11Person["state"], { tone: "active" | "locked"; label: string }> = {
@@ -69,11 +76,13 @@ function RequestSheet({
   target,
   onBlock,
   onUnblock,
+  onDelete,
   onClose,
 }: {
-  target: { kind: "block" | "unblock"; person: C11Person } | null;
+  target: { kind: Kind; person: C11Person } | null;
   onBlock: Action;
   onUnblock: Action;
+  onDelete: Action;
   onClose: () => void;
 }) {
   const id = useId();
@@ -81,7 +90,9 @@ function RequestSheet({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
-  const kind = target?.kind ?? "block";
+  const kind: Kind = target?.kind ?? "block";
+  const finishing = kind === "delete" && target?.person.deleteOffer === "finish";
+  const verb = kind === "block" ? "Block" : kind === "unblock" ? "Unblock" : finishing ? "Finish deletion" : "Delete";
   return (
     <SideSheet
       open={!!target}
@@ -90,7 +101,7 @@ function RequestSheet({
         setState({ status: "idle" });
         onClose();
       }}
-      title={target ? `${kind === "block" ? "Block" : "Unblock"} ${target.person.fullName}` : "Privacy request"}
+      title={target ? `${verb} ${target.person.fullName}` : "Privacy request"}
       footer={
         <>
           <PendingButton pending={pending} label={kind === "block" ? "Block" : "Unblock"} pendingLabel="Saving…" form={`${id}-form`} />
@@ -109,7 +120,7 @@ function RequestSheet({
             data.set("userId", target.person.id);
             start(async () => {
               setState({ status: "pending" });
-              const res = await (kind === "block" ? onBlock : onUnblock)({}, data);
+              const res = await (kind === "block" ? onBlock : kind === "unblock" ? onUnblock : onDelete)({}, data);
               if (res.error) return setState({ status: "error", message: res.error });
               setState({ status: "idle" });
               onClose();
@@ -118,7 +129,8 @@ function RequestSheet({
             });
           }}
         >
-          <p className="text-sm text-muted-foreground">{kind === "block" ? C11_TEXT.blockedSheet : C11_TEXT.unblockedSheet}</p>
+          <p className="text-sm text-muted-foreground">{kind === "block" ? C11_TEXT.blockedSheet : kind === "unblock" ? C11_TEXT.unblockedSheet : finishing ? C11_TEXT.finishSheet : C11_TEXT.deleteSheet}</p>
+          {kind === "delete" && !finishing ? <p className="text-sm font-medium text-foreground">{C11_TEXT.noUndo}</p> : null}
           <FormField label={C11_TEXT.received} id={`${id}-received`} reserve={false}>
             <input name="receivedOn" type="date" required className={control.input} />
           </FormField>
@@ -137,6 +149,11 @@ function RequestSheet({
           <FormField label={C11_TEXT.approval} id={`${id}-approval`} hint={C11_TEXT.approvalHint} lines={2}>
             <input name="approvalRef" required maxLength={40} autoComplete="off" className={control.input} />
           </FormField>
+          {kind === "delete" && !finishing ? (
+            <FormField label={C11_TEXT.typeEmail} id={`${id}-typed`} hint={target.person.email} lines={2}>
+              <input name="typedEmail" type="email" required autoComplete="off" className={control.input} />
+            </FormField>
+          ) : null}
           <FormFeedback state={state} id={id} lines={2} />
         </form>
       ) : null}
@@ -144,9 +161,9 @@ function RequestSheet({
   );
 }
 
-export function PrivacyView({ people, log, onBlock, onUnblock }: PrivacyViewProps) {
+export function PrivacyView({ people, log, onBlock, onUnblock, onDelete }: PrivacyViewProps) {
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useState<{ kind: "block" | "unblock"; person: C11Person } | null>(null);
+  const [target, setTarget] = useState<{ kind: Kind; person: C11Person } | null>(null);
   const q = query.trim().toLowerCase();
   const rows = people.filter((p) => !q || p.fullName.toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
   const columns: QueueColumn<C11Person>[] = [
@@ -170,6 +187,17 @@ export function PrivacyView({ people, log, onBlock, onUnblock }: PrivacyViewProp
       width: "180px",
       mono: true,
       text: (p) => (p.deleteAllowedFrom ? formatPhtDate(new Date(p.deleteAllowedFrom)) : "–"),
+    },
+    {
+      key: "deleteAction",
+      label: "Delete",
+      width: "200px",
+      render: (p) => {
+        if (!p.deleteOffer) return null;
+        const label = p.deleteOffer === "finish" ? "Finish deletion" : "Delete";
+        if (p.deleteReason) return <BlockedAction variant="secondary" size="compact" reason={p.deleteReason}>{label}</BlockedAction>;
+        return <Button type="button" variant="return" size="sm" onClick={() => setTarget({ kind: "delete", person: p })}>{label}</Button>;
+      },
     },
   ];
   const logColumns: QueueColumn<C11LogRow>[] = [
@@ -217,7 +245,7 @@ export function PrivacyView({ people, log, onBlock, onUnblock }: PrivacyViewProp
           empty={<EmptyState title={C11_TEXT.noLog.title} body={C11_TEXT.noLog.body} />}
         />
       </section>
-      <RequestSheet target={target} onBlock={onBlock} onUnblock={onUnblock} onClose={() => setTarget(null)} />
+      <RequestSheet target={target} onBlock={onBlock} onUnblock={onUnblock} onDelete={onDelete} onClose={() => setTarget(null)} />
     </div>
   );
 }
