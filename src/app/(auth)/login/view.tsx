@@ -7,7 +7,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { BrandMark } from "@/components/patterns/brand-mark";
+import { BRAND_LOGO_REVERSED, BrandMark } from "@/components/patterns/brand-mark";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { FormField, control } from "@/components/patterns/form-field";
 import { Reveal } from "@/components/patterns/reveal";
@@ -28,9 +28,23 @@ export const LOGIN_TEXT = {
   passwordHint: "Use at least 8 characters.",
 } as const;
 
-/** 44 px controls on LOGIN at every width (comfortable density, issue #89 item 2). */
-const INPUT = cn(control.input, "lg:h-11");
-const BUTTON = "h-11 w-full";
+// LOGIN uses the shared 44 px tablet and 36 px laptop control sizes (FR-ACC-01, UX-012, UX-013).
+const FORM_CONTENT = "w-full max-w-[300px]";
+const INPUT = cn(control.input, "max-w-[300px]");
+const BUTTON = "mx-auto h-11 w-full max-w-[300px]";
+
+export type PhotoTreatment = "gradient" | "blur";
+
+const PHOTO_TREATMENTS: Record<PhotoTreatment, { top: string; bottom: string }> = {
+  gradient: {
+    top: "bg-linear-to-b from-black/45 to-transparent",
+    bottom: "bg-linear-to-t from-black/70 via-black/25 to-transparent",
+  },
+  blur: {
+    top: "bg-black/10 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,black,transparent)]",
+    bottom: "bg-black/15 backdrop-blur-[5px] [mask-image:linear-gradient(to_top,black,transparent)]",
+  },
+};
 
 const feedback = (state: AuthFormState, pending: boolean): FormFeedbackState =>
   pending
@@ -45,19 +59,30 @@ const feedback = (state: AuthFormState, pending: boolean): FormFeedbackState =>
  * The public frame (spec §5.1, option B): the clear campus photo on the brand side (decoration only, aria-hidden, no
  * PUP logo or seal, F1), and the form side with the 3 px masthead rule, the theme switch (UX-D-01) and the footnote band.
  */
-function AuthFrame({ title, children, className, embedded }: { title: string; children: ReactNode } & Frame) {
+function AuthFrame({ title, children, className, embedded, photoTreatment = "gradient" }: { title: string; children: ReactNode } & Frame) {
   // The lab shows the frame inside its own <main>, so it uses a <div> there.
   const Main = embedded ? "div" : "main";
   return (
-    <div className={cn("grid min-h-svh grid-rows-[auto_1fr] bg-background text-foreground md:grid-cols-[2fr_3fr] md:grid-rows-1 lg:grid-cols-2", className)}>
-      <div data-slot="auth-brand" aria-hidden="true" className="relative h-40 overflow-hidden md:h-auto">
-        <Image src={PHOTO_SRC} alt="" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-[58%_50%]" />
+    <div className={cn("grid min-h-svh grid-rows-[auto_1fr] bg-background text-foreground md:grid-cols-[2fr_3fr] md:grid-rows-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]", className)}>
+      <div data-slot="auth-brand" data-photo-treatment={photoTreatment} aria-hidden="true" className="relative h-40 overflow-hidden md:h-auto">
+        <Image
+          src={PHOTO_SRC}
+          alt=""
+          fill
+          preload
+          fetchPriority="high"
+          quality={85}
+          sizes="(min-width: 1024px) 70vw, (min-width: 768px) 40vw, 100vw"
+          className="object-cover object-[58%_50%]"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className={cn("absolute inset-x-0 top-0 h-32", PHOTO_TREATMENTS[photoTreatment].top)} />
+          <div className={cn("absolute inset-x-0 bottom-0 h-[min(58%,22rem)]", PHOTO_TREATMENTS[photoTreatment].bottom)} />
+        </div>
         <div className="absolute inset-0 flex flex-col justify-end p-5 md:justify-between md:p-10">
-          {/* UX-D-11 item 6: the full mark (the text treatment until the artwork arrives). */}
-          <Shade className="self-start">
-            <BrandMark variant="full" descriptor className="*:text-white!" />
-          </Shade>
-          <Shade className="hidden max-w-md text-white lg:block">
+          {/* The supplied logo is for dark surfaces (F1, UX-D-10). */}
+          <BrandMark variant="full" artwork={BRAND_LOGO_REVERSED} className="h-auto w-56 max-w-full" />
+          <Shade treatment={photoTreatment} className="hidden max-w-md text-white lg:block">
             <div className="h-1 w-12 rounded-full bg-gold-500" />
             <p className="mt-5 font-serif text-[38px] leading-[1.15] font-semibold">{LOGIN_TEXT.headline}</p>
             <p className="mt-4 text-base leading-6">{LOGIN_TEXT.paragraph}</p>
@@ -83,12 +108,13 @@ function AuthFrame({ title, children, className, embedded }: { title: string; ch
 
 export const PHOTO_SRC = "/login/pup-main-building-vivid.jpg";
 
-/** A soft, blurred shade behind one text block on the photo, so each letter gets 4.5:1 (spec §5.1a). The photo keeps no overlay. */
-function Shade({ children, className }: { children: ReactNode; className?: string }) {
+/** The blur choice adds a soft shade behind the copy. Each choice also shapes the photo edges. */
+function Shade({ children, className, treatment }: { children: ReactNode; className?: string; treatment: PhotoTreatment }) {
   return (
     <div
       className={cn(
-        "relative isolate [text-shadow:var(--photo-text-shadow)] before:absolute before:-inset-12 before:-z-10 before:rounded-[64px] before:bg-(--photo-shade) before:blur-[24px]",
+        "relative isolate [text-shadow:var(--photo-text-shadow)]",
+        treatment === "blur" && "before:absolute before:-inset-12 before:-z-10 before:rounded-[64px] before:bg-(--photo-shade) before:blur-[24px]",
         className,
       )}
     >
@@ -107,7 +133,7 @@ function FootnoteBand() {
       <svg aria-hidden="true" className="absolute inset-0 size-full [mask-image:linear-gradient(to_top,black,transparent)]">
         <defs>
           <pattern id={pattern} width="40" height="69.28" patternUnits="userSpaceOnUse">
-            <path d="M0 0H40M0 34.64H40M0 0L40 69.28M40 0L0 69.28" fill="none" stroke="var(--footnote-line)" strokeWidth="1" />
+            <path data-slot="auth-footnote-pattern" d="M0 0H40M0 34.64H40M0 0L40 69.28M40 0L0 69.28" fill="none" stroke="var(--footnote-line)" strokeWidth="1" />
             <g fill="var(--footnote-node)">
               <circle cx="0" cy="0" r="1.5" />
               <circle cx="40" cy="0" r="1.5" />
@@ -143,7 +169,7 @@ function FootnoteBand() {
 }
 
 /** `className` sets the frame height; `embedded` is for the lab only. */
-type Frame = { className?: string; embedded?: boolean };
+type Frame = { className?: string; embedded?: boolean; photoTreatment?: PhotoTreatment };
 
 // The address does not change while the page is open.
 const noSubscribe = () => () => {};
@@ -168,18 +194,20 @@ export function LoginView({ urlError, signIn, requestReset, onGoogle, forgotOpen
   const shown = submitted ? state : { error: urlError ?? undefined };
   return (
     <AuthFrame title="Sign in" {...frame}>
-      <form action={action} onSubmit={() => setSubmitted(true)} className="flex flex-col gap-4">
+      <form action={action} onSubmit={() => setSubmitted(true)} className="flex w-full flex-col items-center gap-4">
         {next ? <input type="hidden" name="next" value={next} /> : null}
-        <FormField label="Email address" id="login-email" reserve={false}>
+        <FormField label="Email address" id="login-email" reserve={false} className={FORM_CONTENT}>
           <input name="email" type="email" autoComplete="email" required className={INPUT} />
         </FormField>
-        <FormField label="Password" id="login-password" reserve={false}>
+        <FormField label="Password" id="login-password" reserve={false} className={FORM_CONTENT}>
           <input name="password" type="password" autoComplete="current-password" required className={INPUT} />
         </FormField>
         <PendingButton pending={pending} label="Sign in" pendingLabel="Signing in…" className={BUTTON} />
-        <FormFeedback id="login" state={feedback(shown, pending)} lines={3} />
+        <div className={FORM_CONTENT}>
+          <FormFeedback id="login" state={feedback(shown, pending)} lines={3} />
+        </div>
       </form>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+      <div className={cn("mx-auto flex items-center gap-3 text-xs text-muted-foreground", FORM_CONTENT)} aria-hidden="true">
         <span className="h-px flex-1 bg-border" />
         or
         <span className="h-px flex-1 bg-border" />
@@ -204,7 +232,7 @@ function ForgotPassword({ requestReset, initialOpen }: { requestReset: AuthActio
     if (open && clicked.current) field.current?.focus();
   }, [open]);
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("mx-auto flex flex-col gap-2", FORM_CONTENT)}>
       <button
         type="button"
         aria-expanded={open}
@@ -219,12 +247,14 @@ function ForgotPassword({ requestReset, initialOpen }: { requestReset: AuthActio
       </button>
       <div id={regionId}>
         <Reveal open={open}>
-          <form action={action} className="flex flex-col gap-3 pt-2">
-            <FormField label="Email address for the reset link" id="reset-email" reserve={false}>
+          <form action={action} className="flex w-full flex-col items-center gap-3 pt-2">
+            <FormField label="Email address for the reset link" id="reset-email" reserve={false} className={FORM_CONTENT}>
               <input ref={field} name="email" type="email" autoComplete="email" required className={INPUT} />
             </FormField>
             <PendingButton pending={pending} label="Send reset link" pendingLabel="Sending…" variant="outline" className={BUTTON} />
-            <FormFeedback id="reset" state={feedback(state, pending)} lines={2} />
+            <div className={FORM_CONTENT}>
+              <FormFeedback id="reset" state={feedback(state, pending)} lines={2} />
+            </div>
           </form>
         </Reveal>
       </div>
@@ -240,20 +270,22 @@ export function ResetView({ token, setPassword, ...frame }: ResetViewProps) {
   return (
     <AuthFrame title="Set a password" {...frame}>
       {token ? (
-        <form action={action} className="flex flex-col gap-4">
+        <form action={action} className="flex w-full flex-col items-center gap-4">
           <input type="hidden" name="token" value={token} />
-          <FormField label="New password" id="reset-password" hint={LOGIN_TEXT.passwordHint}>
+          <FormField label="New password" id="reset-password" hint={LOGIN_TEXT.passwordHint} className={FORM_CONTENT}>
             <input name="password" type="password" autoComplete="new-password" minLength={8} required className={INPUT} />
           </FormField>
           <PendingButton pending={pending} label="Save password" pendingLabel="Saving…" className={BUTTON} />
-          <FormFeedback id="set-password" state={feedback(state, pending)} lines={2} />
+          <div className={FORM_CONTENT}>
+            <FormFeedback id="set-password" state={feedback(state, pending)} lines={2} />
+          </div>
         </form>
       ) : (
         <FormFeedback id="set-password" state={{ status: "error", message: LOGIN_TEXT.noToken }} lines={2} />
       )}
       <Link
         href="/login"
-        className="w-fit text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn("mx-auto text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring", FORM_CONTENT)}
       >
         Back to sign in
       </Link>

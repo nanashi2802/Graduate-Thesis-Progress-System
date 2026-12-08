@@ -29,10 +29,14 @@
 
 /* Soft panel for the journey and versions sections. */
 .landing-panel {
-  background:
+  background-image:
+    url("/brand/book-pattern-tile_maroon-6pct_for-light.png"),
     radial-gradient(60% 80% at 100% 0%, rgb(244 196 48 / 0.08), transparent 70%),
-    radial-gradient(50% 70% at 0% 100%, rgb(128 0 0 / 0.05), transparent 70%),
-    #fdfbfb;
+    radial-gradient(50% 70% at 0% 100%, rgb(128 0 0 / 0.05), transparent 70%);
+  background-position: 0 0, center, center;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 480px 384px, auto, auto;
+  background-color: #fdfbfb;
 }
 
 /* Thesis Journey ground: a faint red glass tint. The Aero Shards canvas draws over it, and
@@ -741,9 +745,10 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28'%3E%3Cg fill='none' stroke='%23800000' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M0 0L40 69.28M40 0L0 69.28M0 0H40M0 34.64H40'/%3E%3C/g%3E%3Cg fill='%23D4A017' fill-opacity='0.35'%3E%3Ccircle cx='0' cy='0' r='1.6'/%3E%3Ccircle cx='40' cy='0' r='1.6'/%3E%3Ccircle cx='20' cy='34.64' r='1.6'/%3E%3Ccircle cx='0' cy='69.28' r='1.6'/%3E%3Ccircle cx='40' cy='69.28' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 40px 69.28px;
+  /* Official book glyphs have 6% opacity in the source tile. Keep that opacity unchanged. */
+  background-image: url("/brand/book-pattern-tile_maroon-6pct_for-light.png");
+  background-size: 480px 384px;
+  background-repeat: repeat;
   mask-image: radial-gradient(120% 90% at 50% 40%, transparent 30%, #000 75%);
   -webkit-mask-image: radial-gradient(120% 90% at 50% 40%, transparent 30%, #000 75%);
 }

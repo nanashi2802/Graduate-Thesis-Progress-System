@@ -37,12 +37,12 @@ import {
   type LucideIcon,
 } from "@/components/patterns/glyphs/lucide";
 import { cn } from "@/lib/utils";
+import { BRAND_LOGO_REVERSED, BrandMark } from "@/components/patterns/brand-mark";
 import { FeatureCards } from "./_components/landing/feature-cards";
 import GradualBlur from "./_components/landing/gradual-blur";
 import { JourneyShards } from "./_components/landing/journey-shards";
 import { HeroJourney, VersionsMockup } from "./_components/landing/mockups";
 import { RoleSwitcher } from "./_components/landing/role-switcher";
-import { StrokeWordmark } from "./_components/landing/stroke-wordmark";
 import { TechTitle } from "./_components/landing/tech-title";
 import { Wordmark } from "./_components/landing/wordmark";
 import "./landing.css";
@@ -158,7 +158,7 @@ export default function Home() {
           aria-label="ThesIsko home"
           className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400"
         >
-          <StrokeWordmark onDark className="text-[1.85rem] leading-none" />
+          <BrandMark variant="full" artwork={BRAND_LOGO_REVERSED} className="h-auto w-36 sm:w-44 lg:w-48" />
         </Link>
         <nav aria-label="Page sections" className="hidden md:block">
           <ul className="flex items-center gap-8 text-[15px] text-white/85">
@@ -195,7 +195,9 @@ export default function Home() {
               src="/landing/pup-main-building.jpg"
               alt=""
               fill
-              priority
+              preload
+              fetchPriority="high"
+              quality={85}
               sizes="100vw"
               className="object-cover object-[58%_50%]"
             />

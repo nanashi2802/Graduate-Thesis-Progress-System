@@ -129,7 +129,7 @@
   --footnote-ground: var(--color-maroon-100);
   --footnote-mid: var(--color-maroon-50);
   --footnote-fg: var(--color-maroon-700);
-  --footnote-line: rgb(128 0 0 / 0.12);
+  --footnote-line: rgb(128 0 0 / 0.28);
   --footnote-node: rgb(202 146 16 / 0.55);
   /* LOGIN photo side (R7d, spec §5.1a): a soft shade behind white text on the clear photo. The same in both themes. */
   --photo-shade: rgb(0 0 0 / 0.6);
@@ -141,7 +141,7 @@
   --footnote-ground: var(--color-maroon-900);
   --footnote-mid: rgb(60 7 10 / 0.55);
   --footnote-fg: var(--color-maroon-200);
-  --footnote-line: rgb(217 179 179 / 0.16);
+  --footnote-line: rgb(194 133 133 / 0.32);
   --footnote-node: rgb(244 180 26 / 0.45);
   --background: #0F172A;
   --foreground: #F8FAFC;

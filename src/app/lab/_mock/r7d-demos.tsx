@@ -3,7 +3,7 @@
 // lab page cannot pass a plain function into a client part. The actions wait 600 ms and change nothing.
 // Mock data only, no server import (eslint rule for src/app/lab).
 import type { ComponentProps } from "react";
-import { LoginView, ResetView, type AuthFormState } from "@/app/(auth)/login/view";
+import { LoginView, ResetView, type AuthFormState, type PhotoTreatment } from "@/app/(auth)/login/view";
 import { auditCsv } from "@/app/coordinator/audit/csv";
 import { ClearanceView } from "@/app/coordinator/clearance/view";
 import { CommitteesView } from "@/app/coordinator/committees/view";
@@ -23,11 +23,12 @@ const WRONG = "The email address or the password is not correct.";
 const SENT = "If this address has an account, an email with a reset link is on its way.";
 
 /** LOGIN with mock actions: "Sign in" answers with the wrong-password error, "Send reset link" with the sent message. */
-export function LoginDemo({ urlError, forgotOpen }: { urlError: string | null; forgotOpen?: boolean }) {
+export function LoginDemo({ urlError, forgotOpen, photoTreatment }: { urlError: string | null; forgotOpen?: boolean; photoTreatment: PhotoTreatment }) {
   return (
     <LoginView
       embedded
       className="min-h-[760px] rounded-card"
+      photoTreatment={photoTreatment}
       urlError={urlError}
       forgotOpen={forgotOpen}
       signIn={async (): Promise<AuthFormState> => {
@@ -44,11 +45,12 @@ export function LoginDemo({ urlError, forgotOpen }: { urlError: string | null; f
 }
 
 /** `/login/reset` with a mock action that answers with the expired-link error. */
-export function ResetDemo({ token }: { token: string }) {
+export function ResetDemo({ token, photoTreatment }: { token: string; photoTreatment: PhotoTreatment }) {
   return (
     <ResetView
       embedded
       className="min-h-[600px] rounded-card"
+      photoTreatment={photoTreatment}
       token={token}
       setPassword={async (): Promise<AuthFormState> => {
         await wait();

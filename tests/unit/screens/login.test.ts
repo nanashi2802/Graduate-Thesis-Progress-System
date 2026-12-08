@@ -4,11 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loginErrorMessage } from "@/app/(auth)/login/errors";
-import { LOGIN_TEXT, LoginView, ResetView } from "@/app/(auth)/login/view";
+import { LOGIN_TEXT, LoginView, ResetView, type PhotoTreatment } from "@/app/(auth)/login/view";
 
 const idle = async () => ({});
-const login = (urlError: string | null = null) =>
-  renderToStaticMarkup(createElement(LoginView, { urlError, signIn: idle, requestReset: idle, onGoogle: () => {} }));
+const login = (urlError: string | null = null, photoTreatment: PhotoTreatment = "gradient") =>
+  renderToStaticMarkup(createElement(LoginView, { urlError, signIn: idle, requestReset: idle, onGoogle: () => {}, photoTreatment }));
 const reset = (token: string) => renderToStaticMarkup(createElement(ResetView, { token, setPassword: idle }));
 const alerts = (html: string) => [...html.matchAll(/role="alert"[^>]*>[\s\S]*?<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
@@ -46,6 +46,16 @@ describe("LOGIN view (R7d.6)", () => {
     }
   });
 
+  it("uses the official logo and keeps both photo treatments available (F1, UX-D-10)", () => {
+    const gradient = login();
+    const blur = login(null, "blur");
+    expect(gradient).toContain('src="/brand/thesisko-logo-horizontal_reversed.png"');
+    expect(gradient).toContain('data-photo-treatment="gradient"');
+    expect(gradient).toContain("from-black/70");
+    expect(blur).toContain('data-photo-treatment="blur"');
+    expect(blur).toContain("backdrop-blur-[5px]");
+  });
+
   it("uses the shared fields: each label names its control, and the controls are the shared class (UX-013)", () => {
     const html = login();
     expect(html).toMatch(/<label for="login-email"[^>]*>Email address<\/label>/);
@@ -54,6 +64,9 @@ describe("LOGIN view (R7d.6)", () => {
     expect(html).toMatch(/id="login-email"[^>]*autoComplete="email"|autoComplete="email"[^>]*id="login-email"/);
     expect(html).toMatch(/autoComplete="current-password"/);
     expect(html.match(/border-input/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("lg:h-9");
+    expect(html).toContain("focus-visible:outline-2");
+    expect(html).toContain("aria-invalid:border-tone-returned-fg");
   });
 
   it("has one maroon action, Sign in, as a pending button; Google is the outline button (G1, D-23)", () => {

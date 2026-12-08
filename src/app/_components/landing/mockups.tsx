@@ -1,6 +1,7 @@
 // Illustrative product screens for the landing page. Sample content only (AGENTS.md §11).
 // They show how ThesIsko looks; they are not live data and they make no claim about real users.
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import { Check, CircleCheck, FileText, SendHorizontal, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +64,17 @@ export function HeroJourney() {
           <p className="text-sm font-semibold text-neutral-900">Clearance complete</p>
           <p className="text-xs text-neutral-600">Each milestone is closed and on record.</p>
         </div>
+        {/* F1: Novie appears at this illustrative completion milestone. */}
+        <Image
+          data-slot="landing-milestone-mascot"
+          src="/brand/novie_standard.png"
+          alt=""
+          aria-hidden="true"
+          width={448}
+          height={622}
+          sizes="48px"
+          className="ml-auto h-auto w-12 shrink-0"
+        />
       </div>
     </div>
   );
