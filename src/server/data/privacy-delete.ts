@@ -2,8 +2,8 @@
 // Rules: `src/server/domain/privacy-rules.ts`. Files and Neon Auth are outside the database: this function
 // returns what is left to do (`pendingFiles`, `authUserId`), and the log row says so (`outcome`).
 import "server-only";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { isDeleteAllowed, deleteAllowedFrom } from "@/server/domain/privacy";
+import { and, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { DELETE_WAIT_DAYS, isDeleteAllowed, deleteAllowedFrom } from "@/server/domain/privacy";
 import { DELETED_TEXT, deletedEmail, deletedName } from "@/server/domain/privacy-rules";
 import { formatPhtDate } from "@/lib/date";
 import type { DataContext } from "./access";
@@ -124,10 +124,24 @@ export async function deleteUserData(
     const anonymous = await tx
       .update(appUser)
       .set({ fullName: deletedName(userId), email: deletedEmail(userId), anonymizedAt: now })
-      .where(and(eq(appUser.id, userId), isNull(appUser.anonymizedAt)))
+      // Still blocked by a privacy request, with the wait over, and not deleted yet. An Unblock or a second Delete at
+      // the same moment may have changed the row since the guard read it (agent-r notes on 39188ec and 3282da5).
+      .where(
+        and(
+          eq(appUser.id, userId),
+          isNull(appUser.anonymizedAt),
+          eq(appUser.notInUseReason, "privacy_block"),
+          lte(appUser.notInUseAt, new Date(now.getTime() - DELETE_WAIT_DAYS * 24 * 60 * 60 * 1000)),
+        ),
+      )
       .returning({ id: appUser.id });
-    // A second Delete at the same moment already did it. This one rolls back, and a new press finishes the open steps.
-    if (anonymous.length === 0) throw new InputProblem("This account is already deleted. Press Delete again to finish.");
+    if (anonymous.length === 0) {
+      // This transaction rolls back. A new press finishes the open steps of a deletion that won.
+      const [cur] = await tx.select({ anonymizedAt: appUser.anonymizedAt }).from(appUser).where(eq(appUser.id, userId));
+      throw new InputProblem(
+        cur?.anonymizedAt ? "This account is already deleted. Press Delete again to finish." : "This account is no longer blocked. Block it first. A deletion follows a privacy block.",
+      );
+    }
     n += anonymous.length;
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.delete", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "delete", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome, itemCount: n });

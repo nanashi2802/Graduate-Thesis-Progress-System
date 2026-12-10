@@ -43,6 +43,7 @@ export async function keepACoordinator(tx: Db, actorUserId: string, subjectUserI
     .select({ id: appUser.id, isActive: appUser.isActive, notInUseAt: appUser.notInUseAt })
     .from(appUser)
     .where(eq(appUser.role, "coordinator"))
+    .orderBy(appUser.id) // one lock order for every caller, so two transactions cannot deadlock
     .for("update");
   if (rows.find((r) => r.id === actorUserId)?.notInUseAt) throw new AccessDeniedError("the account is blocked");
   if (!rows.some((r) => r.id !== subjectUserId && r.isActive && !r.notInUseAt)) throw new InputProblem(LAST_COORDINATOR);

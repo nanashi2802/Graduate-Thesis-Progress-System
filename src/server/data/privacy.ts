@@ -64,9 +64,13 @@ export async function unblockUser(ctx: DataContext, userId: string, request: Pri
     const set = await tx
       .update(appUser)
       .set({ notInUseAt: null, notInUseReason: null })
-      .where(and(eq(appUser.id, userId), eq(appUser.notInUseReason, "privacy_block")))
+      // Not on a deleted account: a Delete at the same moment may have won (INV-36, agent-r note on 3282da5).
+      .where(and(eq(appUser.id, userId), eq(appUser.notInUseReason, "privacy_block"), isNull(appUser.anonymizedAt)))
       .returning({ id: appUser.id });
-    if (set.length === 0) throw new InputProblem("This account is not blocked.");
+    if (set.length === 0) {
+      const [cur] = await tx.select({ anonymizedAt: appUser.anonymizedAt }).from(appUser).where(eq(appUser.id, userId));
+      throw new InputProblem(cur?.anonymizedAt ? "This account is deleted. Nobody can undo this." : "This account is not blocked.");
+    }
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.unblock", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "unblock", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
   });

@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccessDeniedError, type Actor } from "@/server/data/access";
 import type { Db } from "@/server/data/db";
 import { AUTH_NOT_REMOVED, deleteUser, deleteUserData, FILES_NOT_REMOVED, type DeletionPorts } from "@/server/data/privacy-delete";
-import type { PrivacyRequestInput } from "@/server/data/privacy";
+import { unblockUser, type PrivacyRequestInput } from "@/server/data/privacy";
 import * as s from "@/server/data/schema";
 import { DELETED_TEXT, PRIVACY_RULES } from "@/server/domain/privacy-rules";
 import { makeThesisChain, makeUser } from "../../support/fixtures";
@@ -346,5 +346,39 @@ describe("INV-08 and INV-09 exception: the run updates only the tables that the 
       expect(PRIVACY_RULES[t]!.appendOnly, `${t} is append-only`).toBeUndefined();
     }
     expect([...removed]).toEqual(["notification_preference"]);
+  });
+});
+
+// agent-r note 1 on 3282da5 (FR-PRV-04, FR-PRV-05, INV-36): an Unblock and a Delete at the same moment, in each order.
+// Both guards read the account as blocked. Only one may win, and a deleted account must never be in use again:
+// `privacy-filter.ts` hides by `not_in_use_at` only, so a deleted account that is not blocked shows in every list.
+describe("an Unblock and a Delete at the same moment", () => {
+  const settle = async (first: "unblock" | "delete") => {
+    const del = () => deleteUserData(ctx(), c.student.id, request, c.student.email, AFTER_WAIT);
+    const unb = () => unblockUser(ctx(), c.student.id, request);
+    const results = await Promise.allSettled(first === "delete" ? [del(), unb()] : [unb(), del()]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const u = await row(c.student.id);
+    // Either deleted and still blocked, or unblocked and not deleted. Never deleted and in use.
+    expect(u.anonymizedAt === null || u.notInUseAt !== null).toBe(true);
+  };
+
+  it("Delete pressed first", () => settle("delete"));
+  it("Unblock pressed first", () => settle("unblock"));
+
+  // The random order above lets Unblock commit first. This forces the other order: the guard of Unblock reads the
+  // account as blocked, then a Delete commits, then the Unblock transaction runs. Unblock must refuse.
+  it("a Delete that commits between the Unblock guard and its write: Unblock refuses, the account stays blocked", async () => {
+    const racing = new Proxy(db, {
+      get(target, key, receiver) {
+        if (key !== "transaction") return Reflect.get(target, key, receiver);
+        return async (...args: Parameters<Db["transaction"]>) => {
+          await target.update(s.appUser).set({ anonymizedAt: AFTER_WAIT }).where(eq(s.appUser.id, c.student.id));
+          return target.transaction(...args);
+        };
+      },
+    });
+    await expect(unblockUser({ db: racing, actor: coordinator }, c.student.id, request)).rejects.toThrow(/deleted/);
+    expect((await row(c.student.id)).notInUseAt).not.toBeNull();
   });
 });
