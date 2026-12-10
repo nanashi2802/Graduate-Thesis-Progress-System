@@ -265,6 +265,23 @@ describe("deleteUser: files, then Neon Auth (issue #130)", () => {
     expect((await db.select().from(s.privacyRequest)).map((r) => JSON.stringify(r)).join()).not.toContain("SECRET");
   });
 
+  // agent-r note 2 on #141: each log row has its audit row, also for the steps outside the database.
+  it("writes one audit row for each log row: delete, then a delete_finish for each finished step", async () => {
+    await full();
+    const audit = (await db.select().from(s.auditRecord).where(eq(s.auditRecord.targetId, c.student.id)).orderBy(s.auditRecord.createdAt)).map((a) => a.action);
+    expect(audit.filter((a) => a.startsWith("privacy."))).toEqual(["privacy.delete", "privacy.delete_finish", "privacy.delete_finish"]);
+  });
+
+  // agent-r note 1 on #141: two Delete presses at the same moment. One makes the account anonymous, the other is refused.
+  it("a double Delete makes the account anonymous once and writes one database delete row", async () => {
+    const results = await Promise.allSettled([
+      deleteUserData(ctx(), c.student.id, request, c.student.email, AFTER_WAIT),
+      deleteUserData(ctx(), c.student.id, request, c.student.email, AFTER_WAIT),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await outcomes()).toEqual(["files_pending"]);
+  });
+
   it("files fail: the database part stays, Neon Auth is not touched, and a re-run finishes", async () => {
     ports.deleteFile.mockRejectedValueOnce(new Error("s3 down"));
     await expect(full()).rejects.toThrow(FILES_NOT_REMOVED(1));

@@ -671,7 +671,7 @@ The data layer applies this on every read and write (NFR-01, FR-ACC-03).
 
 No role reads another user's `notification`, `notification_preference` or `saved_filter` rows.
 
-A blocked account (`not_in_use_at` set, INV-36) has no row access for any role. Its Student's thesis and child rows match no read for Student, Adviser, Panel Member or Coordinator, and a blocked person gets no notice or email. The filter is `src/server/data/privacy-filter.ts`, applied in `scope.ts` and at each read that has its own query. Only `readBlockedPerson` (Coordinator, C11) returns a blocked person. `tests/unit/data/privacy-hiding.test.ts` fails when a read path is not classified. A blocked Adviser or Panel Member keeps the name on existing seats and records.
+A blocked account (`not_in_use_at` set, INV-36) has no row access for any role. Its Student's thesis and child rows match no read for Student, Adviser, Panel Member or Coordinator, and a blocked person gets no notice or email. The filter is `src/server/data/privacy-filter.ts`, applied in `scope.ts` and at each read that has its own query. Only `readBlockedPerson` (Coordinator, C11) returns a blocked person's data. `listUsers` and `getUser` (Coordinator, C9) still return the account row, so C9 shows its state (PRD D-35 exception). `tests/unit/data/privacy-hiding.test.ts` fails when a read path is not classified. A blocked Adviser or Panel Member keeps the name on existing seats and records.
 
 The record rules of an approved deletion are data in `src/server/domain/privacy-rules.ts`, one rule for each table. `src/server/data/privacy-delete.ts` runs them in one transaction: it never updates an append-only table (INV-08).
 

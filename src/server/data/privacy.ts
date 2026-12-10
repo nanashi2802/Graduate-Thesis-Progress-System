@@ -1,12 +1,12 @@
 // Block and unblock a person's data (FR-PRV-04, FR-PRV-06, BR-18, issue #129). Server only.
 // Each action runs the guard first. The change, the audit row and the request log row commit together.
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
-import { requirePrivacyActor } from "./privacy-guard";
+import { keepACoordinator, requirePrivacyActor } from "./privacy-guard";
 import { recordPrivacyRequest } from "./privacy-log";
 import { appUser, privacyRequest, thesisInstance, type AppUser, type IdentityCheck, type PrivacyKind, type PrivacyOutcome, type ThesisInstance } from "./schema";
 
@@ -32,7 +32,14 @@ export async function blockUser(
   const subject = await requirePrivacyActor(ctx, userId, "block");
   if (subject.notInUseAt) throw new InputProblem("This account is already blocked.");
   await ctx.db.transaction(async (tx) => {
-    await tx.update(appUser).set({ notInUseAt: new Date(), notInUseReason: "privacy_block" }).where(eq(appUser.id, userId));
+    // The guard read before this transaction. Check again here, so a second call at the same moment is refused.
+    await keepACoordinator(tx, ctx.actor.userId, userId);
+    const set = await tx
+      .update(appUser)
+      .set({ notInUseAt: new Date(), notInUseReason: "privacy_block" })
+      .where(and(eq(appUser.id, userId), isNull(appUser.notInUseAt)))
+      .returning({ id: appUser.id });
+    if (set.length === 0) throw new InputProblem("This account is already blocked.");
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.block", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "block", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
   });
@@ -54,7 +61,12 @@ export async function unblockUser(ctx: DataContext, userId: string, request: Pri
     throw new InputProblem("This account is not in use for another reason. Only a privacy block is cleared here.");
   }
   await ctx.db.transaction(async (tx) => {
-    await tx.update(appUser).set({ notInUseAt: null, notInUseReason: null }).where(eq(appUser.id, userId));
+    const set = await tx
+      .update(appUser)
+      .set({ notInUseAt: null, notInUseReason: null })
+      .where(and(eq(appUser.id, userId), eq(appUser.notInUseReason, "privacy_block")))
+      .returning({ id: appUser.id });
+    if (set.length === 0) throw new InputProblem("This account is not blocked.");
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.unblock", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "unblock", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome: "done" });
   });

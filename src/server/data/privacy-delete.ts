@@ -2,7 +2,7 @@
 // Rules: `src/server/domain/privacy-rules.ts`. Files and Neon Auth are outside the database: this function
 // returns what is left to do (`pendingFiles`, `authUserId`), and the log row says so (`outcome`).
 import "server-only";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { isDeleteAllowed, deleteAllowedFrom } from "@/server/domain/privacy";
 import { DELETED_TEXT, deletedEmail, deletedName } from "@/server/domain/privacy-rules";
 import { formatPhtDate } from "@/lib/date";
@@ -11,7 +11,7 @@ import { recordAudit } from "./audit";
 import { InputProblem } from "./coordinator";
 import type { Db } from "./db";
 import type { PrivacyRequestInput, RemoveAuthUser } from "./privacy";
-import { requirePrivacyActor } from "./privacy-guard";
+import { keepACoordinator, requirePrivacyActor } from "./privacy-guard";
 import { recordPrivacyRequest } from "./privacy-log";
 import {
   appUser, booking, consultationLogEntry, critiqueThread, defenseAttempt, documentComment, documentFile, documentRecord,
@@ -30,8 +30,9 @@ export type DeleteResult = {
   authUserId: string | null;
 };
 
-type Tx = Db;
 const ids = <T extends { id: string }>(rows: T[]) => rows.map((r) => r.id);
+// Runs a read or write for a list of ids, or gives nothing for an empty list (`inArray` needs at least one id).
+const none = <T,>(list: string[], run: (l: string[]) => Promise<T[]>) => (list.length ? run(list) : Promise.resolve([] as T[]));
 
 // The thesis of a Student, and whether it is cleared (Milestone 3 is CLEARED).
 async function thesisOf(db: Db, userId: string) {
@@ -47,7 +48,6 @@ async function thesisOf(db: Db, userId: string) {
 // Every id that the clear steps and the file list need, for one thesis.
 async function reach(db: Db, thesisId: string) {
   const milestones = ids(await db.select({ id: milestoneInstance.id }).from(milestoneInstance).where(eq(milestoneInstance.thesisInstanceId, thesisId)));
-  const none = <T,>(list: string[], read: (l: string[]) => Promise<T[]>) => (list.length ? read(list) : Promise.resolve([] as T[]));
   const prs = ids(await none(milestones, (m) => db.select({ id: submissionPr.id }).from(submissionPr).where(inArray(submissionPr.milestoneInstanceId, m))));
   const commits = await none(prs, (p) => db.select({ id: manuscriptCommit.id, key: manuscriptCommit.fileKey }).from(manuscriptCommit).where(inArray(manuscriptCommit.submissionPrId, p)));
   const records = ids(await none(milestones, (m) => db.select({ id: documentRecord.id }).from(documentRecord).where(inArray(documentRecord.milestoneInstanceId, m))));
@@ -67,10 +67,9 @@ export async function pendingFilesOf(db: Db, userId: string): Promise<string[]> 
 }
 
 // The typed text of an unfinished thesis (the `clear` rules). Returns the number of rows changed.
-async function clearThesisText(tx: Tx, thesisId: string): Promise<number> {
+async function clearThesisText(tx: Db, thesisId: string): Promise<number> {
   const r = await reach(tx, thesisId);
   const count = async (rows: Promise<unknown[]>) => (await rows).length;
-  const none = <T,>(list: string[], run: (l: string[]) => Promise<T[]>) => (list.length ? run(list) : Promise.resolve([] as T[]));
   let n = 0;
   n += await count(tx.update(thesisInstance).set({ title: null, comprehensiveExamDate: null }).where(eq(thesisInstance.id, thesisId)).returning({ id: thesisInstance.id }));
   n += await count(none(r.milestones, (m) => tx.update(milestoneInstance).set({ returnReason: sql`case when ${milestoneInstance.returnReason} is null then null else ${DELETED_TEXT} end` }).where(inArray(milestoneInstance.id, m)).returning({ id: milestoneInstance.id })));
@@ -115,18 +114,21 @@ export async function deleteUserData(
   const pendingFiles = await pendingFilesOf(ctx.db, userId);
   const outcome: PrivacyOutcome = pendingFiles.length > 0 ? "files_pending" : subject.authUserId ? "auth_pending" : "done";
   const rowsChanged = await ctx.db.transaction(async (tx) => {
+    // The guard read before this transaction. Check again here (agent-r note 1 on #141).
+    await keepACoordinator(tx, ctx.actor.userId, userId);
     let n = 0;
     const thesis = subject.role === "student" ? await thesisOf(tx, userId) : null;
     if (thesis && !thesis.cleared) n += await clearThesisText(tx, thesis.id);
     n += (await tx.delete(notificationPreference).where(eq(notificationPreference.userId, userId)).returning({ id: notificationPreference.userId })).length;
     n += (await tx.update(slot).set({ meetingLink: null }).where(eq(slot.ownerUserId, userId)).returning({ id: slot.id })).length;
-    n += (
-      await tx
-        .update(appUser)
-        .set({ fullName: deletedName(userId), email: deletedEmail(userId), anonymizedAt: now })
-        .where(eq(appUser.id, userId))
-        .returning({ id: appUser.id })
-    ).length;
+    const anonymous = await tx
+      .update(appUser)
+      .set({ fullName: deletedName(userId), email: deletedEmail(userId), anonymizedAt: now })
+      .where(and(eq(appUser.id, userId), isNull(appUser.anonymizedAt)))
+      .returning({ id: appUser.id });
+    // A second Delete at the same moment already did it. This one rolls back, and a new press finishes the open steps.
+    if (anonymous.length === 0) throw new InputProblem("This account is already deleted. Press Delete again to finish.");
+    n += anonymous.length;
     await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.delete", targetTable: "app_user", targetId: userId });
     await recordPrivacyRequest(tx, { ...request, kind: "delete", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome, itemCount: n });
     return n;
@@ -175,8 +177,13 @@ export async function deleteUser(
 ): Promise<void> {
   const base = await deleteUserData(ctx, userId, request, typedEmail, now);
   let state = (await latestDeleteOutcome(ctx.db, userId)) ?? "done";
-  const log = (outcome: PrivacyOutcome, itemCount: number) =>
-    recordPrivacyRequest(ctx.db, { ...request, kind: "delete", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome, itemCount });
+  // Each finished outside step writes its audit row and its log row together (agent-r note 2 on #141).
+  const log = (outcome: PrivacyOutcome, itemCount: number, change?: (tx: Db) => Promise<unknown>) =>
+    ctx.db.transaction(async (tx) => {
+      await change?.(tx);
+      await recordAudit({ db: tx, actor: ctx.actor }, { action: "privacy.delete_finish", targetTable: "app_user", targetId: userId });
+      await recordPrivacyRequest(tx, { ...request, kind: "delete", subjectUserId: userId, actorUserId: ctx.actor.userId, outcome, itemCount });
+    });
 
   if (state === "files_pending") {
     let failed = 0;
@@ -199,9 +206,9 @@ export async function deleteUser(
         if (e instanceof InputProblem) throw e;
         throw new InputProblem(AUTH_NOT_REMOVED);
       }
-      await ctx.db.update(appUser).set({ authUserId: null }).where(eq(appUser.id, userId));
     }
     state = "done";
-    await log("done", base.authUserId ? 1 : 0);
+    // The Neon Auth id leaves the row in the same transaction as the log row that says "done".
+    await log("done", base.authUserId ? 1 : 0, base.authUserId ? (tx) => tx.update(appUser).set({ authUserId: null }).where(eq(appUser.id, userId)) : undefined);
   }
 }

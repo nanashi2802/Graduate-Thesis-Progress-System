@@ -81,6 +81,7 @@ const ACTION_LABEL: Record<string, string> = {
   "privacy.block": "Account blocked (privacy request)",
   "privacy.unblock": "Account unblocked (privacy request)",
   "privacy.delete": "Account deleted (privacy request)",
+  "privacy.delete_finish": "Deletion step finished (privacy request)",
   "user.password_reset": "Password reset to the default",
   "email.sent": "Email sent",
   "email.failed": "Email failed",

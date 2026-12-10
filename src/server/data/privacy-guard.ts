@@ -4,6 +4,7 @@ import "server-only";
 import { and, count, eq, isNull, ne } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { InputProblem } from "./coordinator";
+import type { Db } from "./db";
 import { appUser, type AppUser, type PrivacyKind } from "./schema";
 
 // These actions take an account out of use (FR-PRV-04, FR-PRV-05).
@@ -27,11 +28,24 @@ export async function requirePrivacyActor(ctx: DataContext, subjectUserId: strin
       .select({ n: count() })
       .from(appUser)
       .where(and(eq(appUser.role, "coordinator"), eq(appUser.isActive, true), isNull(appUser.notInUseAt), ne(appUser.id, subjectUserId)));
-    if (!others || others.n === 0) {
-      throw new InputProblem("This is the last active Coordinator. Another Coordinator must stay in use.");
-    }
+    if (!others || others.n === 0) throw new InputProblem(LAST_COORDINATOR);
   }
   return subject;
+}
+
+const LAST_COORDINATOR = "This is the last active Coordinator. Another Coordinator must stay in use.";
+
+// Call inside the transaction of a Block or a Delete (agent-r note 1 on #141). The guard above reads before the
+// transaction, so two Coordinators who block each other at the same moment both pass it. This locks the Coordinator
+// rows, so the second transaction waits, then checks again: the actor is still in use, and another Coordinator stays.
+export async function keepACoordinator(tx: Db, actorUserId: string, subjectUserId: string): Promise<void> {
+  const rows = await tx
+    .select({ id: appUser.id, isActive: appUser.isActive, notInUseAt: appUser.notInUseAt })
+    .from(appUser)
+    .where(eq(appUser.role, "coordinator"))
+    .for("update");
+  if (rows.find((r) => r.id === actorUserId)?.notInUseAt) throw new AccessDeniedError("the account is blocked");
+  if (!rows.some((r) => r.id !== subjectUserId && r.isActive && !r.notInUseAt)) throw new InputProblem(LAST_COORDINATOR);
 }
 
 // Other write paths refuse a blocked or deleted account (FR-PRV-04, BR-18). Only Unblock clears the mark.

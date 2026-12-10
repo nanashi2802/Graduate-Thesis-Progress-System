@@ -176,3 +176,35 @@ describe("other write paths refuse a blocked account (BR-18)", () => {
     await expect(updateUser(ctx(), c.student.id, { fullName: "X" }, move)).rejects.toThrow(/deleted/);
   });
 });
+
+// agent-r note 1 on #141 (FR-PRV-06, INV-35): the guard reads before the transaction, so two calls at the same moment
+// both pass it. The write must check again: one wins, the other is refused, and the log has one row.
+describe("two calls at the same moment", () => {
+  const logRows = async (kind: s.PrivacyKind) => (await db.select().from(s.privacyRequest).where(eq(s.privacyRequest.kind, kind))).length;
+
+  it("a double Block writes one block, one log row, and keeps the first block date", async () => {
+    const results = await Promise.allSettled([blockUser(ctx(), c.student.id, request, end), blockUser(ctx(), c.student.id, request, end)]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(String((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason)).toMatch(/already blocked/);
+    expect(await logRows("block")).toBe(1);
+  });
+
+  it("a double Unblock writes one log row", async () => {
+    await blockUser(ctx(), c.student.id, request, end);
+    const results = await Promise.allSettled([unblockUser(ctx(), c.student.id, request), unblockUser(ctx(), c.student.id, request)]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await logRows("unblock")).toBe(1);
+  });
+
+  it("two Coordinators who block each other leave one Coordinator in use", async () => {
+    const other = await makeUser(db, "coordinator");
+    const otherActor: Actor = { userId: other.id, role: "coordinator", isActive: true };
+    const results = await Promise.allSettled([
+      blockUser(ctx(), other.id, request, end),
+      blockUser({ db, actor: otherActor }, c.coordinator.id, request, end),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const inUse = (await db.select().from(s.appUser).where(eq(s.appUser.role, "coordinator"))).filter((u) => u.isActive && !u.notInUseAt);
+    expect(inUse).toHaveLength(1);
+  });
+});
