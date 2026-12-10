@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: PageProps<"/coordinator/use
           email: u.email,
           role: u.role,
           isActive: u.isActive,
+          privacy: u.anonymizedAt ? "deleted" : u.notInUseAt ? "blocked" : undefined,
           hasSignIn: u.authUserId !== null,
           emailProblem: problem && emailProblemLine(problem),
         };

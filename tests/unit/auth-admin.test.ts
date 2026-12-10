@@ -213,3 +213,27 @@ describe("neonResetPassword (D-32, FR-ACC-05)", () => {
     expect(revokeUserSessions).not.toHaveBeenCalled();
   });
 });
+
+describe("neonRemoveAuthUser (FR-PRV-05, issue #130)", () => {
+  const removeUser = vi.fn();
+  beforeEach(() => removeUser.mockReset());
+  it("removes the user, and treats a user that is gone as done", async () => {
+    vi.resetModules();
+    vi.doMock("@/server/auth/neon-auth", () => ({ getAuth: () => ({ admin: { removeUser } }) }));
+    const { neonRemoveAuthUser } = await import("@/server/auth/admin");
+    removeUser.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(neonRemoveAuthUser("auth-1")).resolves.toBeUndefined();
+    expect(removeUser).toHaveBeenCalledWith({ userId: "auth-1" });
+    removeUser.mockResolvedValueOnce({ data: null, error: { status: 404, message: "User not found" } });
+    await expect(neonRemoveAuthUser("auth-1")).resolves.toBeUndefined();
+  });
+  it("says why when the sign-in has no account-manager role, and throws on other errors", async () => {
+    vi.resetModules();
+    vi.doMock("@/server/auth/neon-auth", () => ({ getAuth: () => ({ admin: { removeUser } }) }));
+    const { neonRemoveAuthUser } = await import("@/server/auth/admin");
+    removeUser.mockResolvedValueOnce({ data: null, error: { status: 403, message: "x" } });
+    await expect(neonRemoveAuthUser("a")).rejects.toThrow(/cannot remove sign-in accounts/);
+    removeUser.mockResolvedValueOnce({ data: null, error: { status: 500, message: "x" } });
+    await expect(neonRemoveAuthUser("a")).rejects.toThrow(/did not remove/);
+  });
+});

@@ -1,5 +1,5 @@
 {
-  "id": "953e83cf-db50-44c1-b234-a31abf6cb9fb",
+  "id": "47d0d64b-18dc-43ec-842c-909d2fbffefd",
   "prevId": "9fb85c20-4651-4aef-b6bd-febfdd122771",
   "version": "7",
   "dialect": "postgresql",
@@ -1871,93 +1871,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "app.blank_form": {
-      "name": "blank_form",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "form_code": {
-          "name": "form_code",
-          "type": "form_code",
-          "typeSchema": "app",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_key": {
-          "name": "file_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sha256": {
-          "name": "sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "size_bytes": {
-          "name": "size_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "uploaded_by_user_id": {
-          "name": "uploaded_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "blank_form_uploaded_by_user_id_app_user_id_fk": {
-          "name": "blank_form_uploaded_by_user_id_app_user_id_fk",
-          "tableFrom": "blank_form",
-          "tableTo": "app_user",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "uploaded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "blank_form_file_key_unique": {
-          "name": "blank_form_file_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "file_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "app.document_event": {
       "name": "document_event",
       "schema": "app",
@@ -3789,6 +3702,123 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "app.privacy_request": {
+      "name": "privacy_request",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "privacy_request_kind",
+          "typeSchema": "app",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_user_id": {
+          "name": "subject_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "received_on": {
+          "name": "received_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "identity_check": {
+          "name": "identity_check",
+          "type": "identity_check",
+          "typeSchema": "app",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approval_ref": {
+          "name": "approval_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "privacy_outcome",
+          "typeSchema": "app",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_count": {
+          "name": "item_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "privacy_request_subject_user_id_app_user_id_fk": {
+          "name": "privacy_request_subject_user_id_app_user_id_fk",
+          "tableFrom": "privacy_request",
+          "tableTo": "app_user",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "subject_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "privacy_request_actor_user_id_app_user_id_fk": {
+          "name": "privacy_request_actor_user_id_app_user_id_fk",
+          "tableFrom": "privacy_request",
+          "tableTo": "app_user",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "actor_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "privacy_request_approval_ref": {
+          "name": "privacy_request_approval_ref",
+          "value": "\"app\".\"privacy_request\".\"approval_ref\" ~ '^[A-Za-z0-9 ._#-]{1,40}$'"
+        },
+        "privacy_request_item_count": {
+          "name": "privacy_request_item_count",
+          "value": "\"app\".\"privacy_request\".\"item_count\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -3912,7 +3942,6 @@
         "C4",
         "C5",
         "C6",
-        "D1",
         "E1",
         "E2",
         "E3",
@@ -4120,6 +4149,37 @@
       "values": [
         "RSH_641",
         "RSH_741"
+      ]
+    },
+    "app.identity_check": {
+      "name": "identity_check",
+      "schema": "app",
+      "values": [
+        "id_in_person",
+        "id_copy",
+        "known_to_office",
+        "other_verified"
+      ]
+    },
+    "app.privacy_outcome": {
+      "name": "privacy_outcome",
+      "schema": "app",
+      "values": [
+        "done",
+        "files_pending",
+        "auth_pending",
+        "refused"
+      ]
+    },
+    "app.privacy_request_kind": {
+      "name": "privacy_request_kind",
+      "schema": "app",
+      "values": [
+        "access",
+        "correction",
+        "block",
+        "unblock",
+        "delete"
       ]
     }
   },

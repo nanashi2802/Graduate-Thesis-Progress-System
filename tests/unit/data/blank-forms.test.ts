@@ -90,6 +90,8 @@ describe("blank form uploads (issue #139)", () => {
   it("tells each active Student in-app (D1) and writes an audit record", async () => {
     const off = await makeUser(db, "student");
     await db.update(s.appUser).set({ isActive: false }).where(eq(s.appUser.id, off.id));
+    const blocked = await makeUser(db, "student"); // FR-PRV-04: a blocked Student gets no notice.
+    await db.update(s.appUser).set({ notInUseAt: new Date(), notInUseReason: "privacy_block" }).where(eq(s.appUser.id, blocked.id));
     await upload("TDW_07");
     const notes = await db.select().from(s.notification).where(eq(s.notification.eventCode, "D1"));
     expect(notes.map((n) => n.recipientUserId)).toEqual([student.userId]);

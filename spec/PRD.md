@@ -8,14 +8,14 @@
 | Item | Value |
 | :---- | :---- |
 | Product | PUP CpE Thesis Progress Monitoring System |
-| Version | 2.6 draft |
-| Date | 7 Dec 2026 |
+| Version | 2.8 draft |
+| Date | 10 Dec 2026 |
 | Owner | Nanashi |
 | Program | PUP Graduate Computer Engineering (Master's and Doctoral) |
 | Status | Draft for owner review |
 | Replaces | `PUP_CpE_Thesis_Progress_System_PRD_v1.3.md` (now in `docs/stale/`). No product rule changed. |
 | Companion files | `USERFLOW.md` (flows), `SITEMAP.md` (routes and screens), `DFD.md` (data flows), `ERD.md` (data model). All in `spec/`. |
-| Governing sources | Unified Thesis Process v1.2 (process rules), Functional Requirements v1.3 (system behavior), Operational Flow, DFD and Sitemap v3.1 (DFD) |
+| Governing sources | Unified Thesis Process v1.2 (process rules), Functional Requirements v1.4 (system behavior), Operational Flow, DFD and Sitemap v3.1 (DFD) |
 
 **Rule for this file:** The PRD states goals, scope, constraints and decisions. The Functional Requirements hold the detail (FR, BR, NFR and AS IDs). If this file and the Functional Requirements disagree on system behavior, the Functional Requirements win. If they disagree on a process rule, the Unified Thesis Process wins.
 
@@ -338,6 +338,8 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | D-31 | When the app cannot read the Neon Auth role, `accountRights` lets the account action go on. Neon Auth refuses a non-admin with 403, so it is the control. The app check only gives the clear reason. | Owner, 5 Dec 2026 (PR #102, agent-r note 4). FR-ACC-05, NFR-01. `src/server/data/accounts.ts`. |
 | D-32 | The Coordinator may reset the password of a user who cannot reach their email, on C9. The password becomes a default password from the server secret `RESET_DEFAULT_PASSWORD`, which the Coordinator does not see. The sessions end. The user signs in with it and changes it in Account settings or with Forgot password. There is no forced change. Accepted risk: anyone who knows the default and the user's email can sign in until the user changes it, so the owner shares the default only with the user. A user who learns the default once knows it for every later reset, so that user can sign in to any other reset account that has not changed its password, if they know its email. A Coordinator may reset the password of another Coordinator. The data layer refuses only the own account. FR-ACC-08 text moves to Functional Requirements v1.4 `[CONFIRM]`. | Owner, 7 Dec 2026. FR-ACC-05, FR-ACC-08, BR-01. `src/server/auth/admin.ts`, `src/server/data/users.ts`. |
 | D-33 | A committee takes no more active seats than its size. The Coordinator may remove a Proposed or Accepted seat until the committee is appointed. The seat stays as history with the status `declined`, so a new row can take its place (ERD §7.2). The audit action is `committee_member.withdraw`, not a decline, and the Student gets no email. An appointed committee keeps its seats. Fixes a lock: an overfilled committee with an Accepted extra seat could not be appointed and no seat could leave. FR-CMT-03 text moves to Functional Requirements v1.4 `[CONFIRM]`. | Owner, 7 Dec 2026. FR-CMT-01, FR-CMT-03, BR-19. `src/server/domain/committee.ts`, `src/server/data/committees.ts`. |
+| D-34 | A person can ask for access, correction and deletion of their data. The Coordinator handles each request. There is no self-service screen. The flow is Block, then Delete after a waiting period (`[CONFIRM]` 30 days). Delete is final: no revert function. BR-19 keeps the rows, the file keys, the hashes and the audit records. Its one exception is the stored file of a commit or scan, which the Coordinator may delete for an approved request. The record rules are in `docs/privacy/DATA_INVENTORY.md`. PUP has not set them. | Owner, 5 and 6 Dec 2026 (issue #114, work items #126 to #130). Functional Requirements v1.4: FR-PRV-01 to FR-PRV-06, BR-19, NFR-07. |
+| D-35 | How the privacy actions are built (issues #127, #129, #130). Only an active, unblocked Coordinator runs one, never on the own account and never on the last active Coordinator (`requirePrivacyActor`). Each action writes the audit row and one `privacy_request` row in the same transaction. Each finished outside step of a Delete does too (`privacy.delete_finish`). The guard reads before the transaction, so each write checks again inside it: the change is conditional, and a Block or Delete locks the Coordinator rows (`keepACoordinator`). Two calls at the same moment then give one change and one log row. A blocked account (`app_user.not_in_use_at`, reason `privacy_block`) cannot sign in, its sessions end, and its data leaves every read through one filter (`privacy-filter.ts`) at a few choke points, not a database view or row-level security. A test fails when a read path is not classified. One exception to FR-PRV-04 (owner, 10 Dec 2026): C9, the Accounts tab of Users, still lists a blocked or deleted account with its name, email and state, so the Coordinator sees why Edit is closed. C9 changes nothing about it. Only C11, the Privacy tab, acts on it. The mark and its reason are shared with issue #115. The waiting period is 30 days. Delete anonymizes the account, clears typed text of an unfinished thesis, removes the stored files and then the Neon Auth user. The order is database, files, sign-in, and a second call finishes what is open. A cleared thesis stays complete. A deleted staff account is anonymous but its text on other Students' theses stays. The title edit in the audit record is a known risk (inventory §5 point 1). All of these are `[CONFIRM]` with PUP. | Owner plan, 7 Dec 2026 (fake data only). FR-PRV-01 to FR-PRV-06, BR-18, BR-19, NFR-01. `src/server/data/privacy*.ts`, `src/server/domain/privacy*.ts`. |
 
 ## 14. Open items
 
@@ -367,7 +369,7 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | `spec/ERD.md` | Data model, invariants and state machines |
 | `spec/BUILD_PLAN.md` | Phases, epics and tasks for the build |
 | `docs/PUP_CpE_Thesis_Progress_System_Unified_Thesis_Process_v1.2.md` | Source of truth for process rules (v1.1 kept as history) |
-| `docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.3.md` | Source of truth for system behavior (FR, BR, NFR, AS) (v1.1 and v1.2 kept as history) |
+| `docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.4.md` | Source of truth for system behavior (FR, BR, NFR, AS) (v1.1 to v1.3 kept as history) |
 | `docs/PUP_CpE_Thesis_Progress_System_Operational_Flow_DFD_Sitemap_v3.1.md` | Operational flow and the first DFD |
 | `AGENTS.md` | Rules for AI coding agents |
 | `DESIGN.md` (repository root) | Design system |
@@ -385,3 +387,5 @@ The free tier gives pilot scale: a few cohorts, not the whole program.
 | 2.4 draft | 5 Dec 2026 | D-29: the Coordinator may also correct a thesis title. Functional Requirements move to v1.3. D-30 and D-31: two accepted account risks from PR #102. |
 | 2.5 draft | 7 Dec 2026 | D-32: the Coordinator may reset a password to the default password (C9). |
 | 2.6 draft | 7 Dec 2026 | D-33: a committee takes no more seats than its size, and the Coordinator may remove a seat before the appointment (C3). |
+| 2.7 draft | 7 Dec 2026 | D-34: privacy requests (access, correction, block, delete) and the BR-19 exception for stored files. Functional Requirements move to v1.4. |
+| 2.8 draft | 7 and 10 Dec 2026 | D-35: how the privacy actions are built (guard, block, hiding, deletion). 10 Dec: C9 shows a blocked account, C9 and C11 are the tabs of Users, and each write checks again inside its transaction. |

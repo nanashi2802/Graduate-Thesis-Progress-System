@@ -13,6 +13,7 @@ import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import type { FilePort } from "./documents";
 import { notifyEvent } from "./notifications";
+import { notBlocked } from "./privacy-filter";
 import { appUser, blankForm, formCode, type FormCode } from "./schema";
 
 /** The 13 forms with a blank file: TDW_01 to TDW_13. */
@@ -74,7 +75,7 @@ export async function confirmBlankFormUpload(ctx: DataContext, input: Meta & { f
 
   // After the commit (INV-30). In-app only: no email port. A failed notice never undoes the upload (NFR-05).
   try {
-    const students = await ctx.db.select({ id: appUser.id }).from(appUser).where(and(eq(appUser.role, "student"), eq(appUser.isActive, true)));
+    const students = await ctx.db.select({ id: appUser.id }).from(appUser).where(and(eq(appUser.role, "student"), eq(appUser.isActive, true), notBlocked()));
     await notifyEvent(ctx, { code: "D1", recipientUserIds: students.map((s) => s.id), targetTable: "blank_form", targetId: row.id, link: appLink("/student/documents") }, null);
   } catch (e) {
     console.error("Notice for event D1 failed:", e instanceof Error ? e.name : "error");

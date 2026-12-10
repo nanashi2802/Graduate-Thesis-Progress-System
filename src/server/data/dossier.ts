@@ -5,13 +5,16 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
-import { auditRecord, booking, committee, committeeMember, consultationLogEntry, critiqueThread, defenseAttempt, documentFile, documentRecord, evaluationEntry, manuscriptCommit, milestoneInstance, minutes, revisionItem, submissionPr, thesisInstance } from "./schema";
+import { appUser, auditRecord, booking, committee, committeeMember, consultationLogEntry, critiqueThread, defenseAttempt, documentFile, documentRecord, evaluationEntry, manuscriptCommit, milestoneInstance, minutes, revisionItem, submissionPr, thesisInstance } from "./schema";
 
 export async function exportDossier(ctx: DataContext, thesisId: string) {
   requireActive(ctx.actor);
   requireCoordinator(ctx, "exports a dossier");
   const [thesis] = await ctx.db.select().from(thesisInstance).where(eq(thesisInstance.id, thesisId));
   if (!thesis) throw new InputProblem("This thesis does not exist.");
+  // A blocked Student has no dossier outside C11 (FR-PRV-04).
+  const [owner] = await ctx.db.select({ notInUseAt: appUser.notInUseAt }).from(appUser).where(eq(appUser.id, thesis.studentUserId));
+  if (owner?.notInUseAt) throw new InputProblem("This Student is blocked. The dossier is not available.");
 
   const ms = await ctx.db.select().from(milestoneInstance).where(eq(milestoneInstance.thesisInstanceId, thesisId));
   const msIds = ms.map((m) => m.id);

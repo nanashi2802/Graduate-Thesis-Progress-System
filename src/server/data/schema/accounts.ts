@@ -8,6 +8,7 @@ import {
   formCode,
   milestoneCode,
   milestoneStatus,
+  notInUseReason,
   userRole,
   writing1Course,
 } from "./enums";
@@ -24,9 +25,17 @@ export const appUser = app.table(
     email: text("email").notNull().unique(),
     role: userRole("role").notNull(),
     isActive: boolean("is_active").notNull().default(true),
+    // INV-36: a block (or a retention mark, issue #115) sets both. A deactivated account has neither.
+    notInUseAt: ts("not_in_use_at"),
+    notInUseReason: notInUseReason("not_in_use_reason"),
+    // Set by an approved deletion (FR-PRV-05). The row stays, the name and email do not.
+    anonymizedAt: ts("anonymized_at"),
     createdAt: createdAt(),
   },
-  (t) => [check("app_user_email_lower", sql`${t.email} = lower(${t.email})`)],
+  (t) => [
+    check("app_user_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("app_user_not_in_use_pair", sql`(${t.notInUseAt} is null) = (${t.notInUseReason} is null)`),
+  ],
 );
 export type AppUser = typeof appUser.$inferSelect;
 

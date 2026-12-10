@@ -39,7 +39,14 @@ export const C9_TEXT = {
   added: "Account made. The user gets the sign-in email.",
   saved: "Saved.",
   emailHint: "The system sends emails only to this address (FR-NTF-08).",
+  privacy: {
+    blocked: "This account is blocked after a privacy request. Unblock it on Privacy first.",
+    deleted: "This account is deleted after a privacy request.",
+  },
 } as const;
+
+// The Status column. A privacy state wins over Deactivated: it is the stronger stop (FR-PRV-04).
+const statusOf = (u: C9User) => (u.privacy === "deleted" ? "Deleted" : u.privacy === "blocked" ? "Blocked" : u.isActive ? "Active" : "Deactivated");
 
 export type C9User = {
   id: string;
@@ -47,6 +54,8 @@ export type C9User = {
   email: string;
   role: Role;
   isActive: boolean;
+  /** Blocked or deleted on C11 after a privacy request (FR-PRV-04, FR-PRV-05). C9 marks it; only C11 changes it. */
+  privacy?: "blocked" | "deleted";
   /** The user has a Neon Auth sign-in, so an email change ends the old access. */
   hasSignIn: boolean;
   /** The line for a last email that did not send (`emailProblemLine`). */
@@ -337,14 +346,12 @@ export function UsersView({ users, selfId, filter, base, onAdd, onUpdate, onSetA
     },
     { key: "role", label: "Role", width: "140px", text: (u) => ROLE_LABEL[u.role] },
     { key: "email", label: "Email address", long: true, text: (u) => u.email },
-    { key: "status", label: "Status", width: "160px", render: (u) => (u.isActive ? <StatusPill tone="active" label="Active" /> : <StatusPill tone="locked" label="Deactivated" />) },
+    { key: "status", label: "Status", width: "160px", render: (u) => <StatusPill tone={statusOf(u) === "Active" ? "active" : "locked"} label={statusOf(u)} /> },
   ];
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-foreground">Users</h1>
-        {faculty ? add : null}
-      </div>
+      {/* The title "Users" and the tabs come from layout.tsx (C9 and C11 as tabs). */}
+      {faculty ? <div className="flex justify-end">{add}</div> : null}
       {faculty ? null : (
         <div className="rounded-card border border-border bg-card px-(--cell-pad-x)">
           <EmptyState title={C9_TEXT.none.title} body={C9_TEXT.none.body} action={add} />
@@ -363,6 +370,7 @@ export function UsersView({ users, selfId, filter, base, onAdd, onUpdate, onSetA
           density="compact"
           action={(u) => ({
             label: "Edit",
+            reason: u.privacy ? C9_TEXT.privacy[u.privacy] : undefined,
             onClick: () => {
               setEditing(u.id);
               setOpen(true);

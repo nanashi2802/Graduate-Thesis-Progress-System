@@ -30,5 +30,5 @@ export async function resolveActor(db: Db, identity: AuthIdentity): Promise<Acto
       .set({ authUserId: identity.authUserId })
       .where(and(eq(appUser.id, row.id), isNull(appUser.authUserId)));
   }
-  return { userId: row.id, role: row.role, isActive: row.isActive };
+  return { userId: row.id, role: row.role, isActive: row.isActive, isBlocked: row.notInUseAt !== null };
 }
