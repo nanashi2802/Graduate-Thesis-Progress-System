@@ -18,7 +18,7 @@ import { appUser, blankForm, formCode, type FormCode } from "./schema";
 /** The 13 forms with a blank file: TDW_01 to TDW_13. */
 export const BLANK_FORMS = formCode.enumValues.filter((c) => blankFormName(c) !== null);
 
-const FORM_KEY = /(^|\/)form\/[^/]+\.(doc|docx)$/;
+const FORM_KEY = /(^|\/)form\/[^/]+$/;
 
 function checkForm(code: string): FormCode {
   if (!(BLANK_FORMS as readonly string[]).includes(code)) throw new InputProblem("This form has no blank file.");

@@ -1,7 +1,7 @@
 "use client";
 // The markup of the templates screen (C8, design/screens/C8.md, FR-TPL-01, FR-TPL-03 to FR-TPL-05, FR-TRK-06, BR-17,
 // BR-18, R7d-c, Task R7d.18). `page.tsx` loads the data and passes it here with the 2 server actions. /lab renders this
-// view with mock props. This file composes patterns only and imports nothing from src/server.
+// view with mock props. This file composes patterns. From src/server it imports only the file type list (FORM_TYPES).
 // Tabs: Templates (queue table and the template side sheet), Rubrics (the lines of TDW 08 and TDW 13; owner, 5 Dec 2026)
 // Parameters (the advisee limit) and Blank forms (issue #139: the Coordinator uploads new TDW files). Emails has no data
 // yet (R7d-c A). The side sheet edits sizes, copies
@@ -18,6 +18,7 @@ import { RULED_HEADING } from "@/components/patterns/task-list";
 import { Tabs } from "@/components/patterns/tabs";
 import { useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/patterns/button";
+import { FORM_TYPES } from "@/server/files/rules";
 import { SheetUpload, type ConfirmScan, type RequestScan } from "../defense/[defenseId]/sheet-upload";
 import { useSubmit, type Action } from "../_lib/use-submit";
 import { rubricLinesProblem, type RubricLine, type TemplateRow, type TemplateValues } from "./rows";
@@ -41,7 +42,7 @@ export const C8_TEXT = {
 export type BlankFormViewRow = { code: string; name: string; file: string; updated: string; uploaded: boolean };
 export type BlankFormsProps = { rows: BlankFormViewRow[]; onRequest: RequestScan; onConfirm: ConfirmScan };
 
-const WORD_TYPES = ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const WORD_TYPES = [".doc", ".docx", ...FORM_TYPES].join(",");
 
 function BlankForms({ rows, onRequest, onConfirm }: BlankFormsProps) {
   const router = useRouter();

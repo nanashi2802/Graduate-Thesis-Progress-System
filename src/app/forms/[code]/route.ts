@@ -8,8 +8,10 @@ import { blankFormLink } from "@/server/data/blank-forms";
 import { createReadLink } from "@/server/files/storage";
 
 export async function GET(req: Request, { params }: RouteContext<"/forms/[code]">) {
-  const code = (await params).code.replace("-", "_");
-  const original = originalFormHref(code);
+  // Only `TDW-07` is a valid URL code. A space or a second dash gives 404, not an error in the data layer.
+  const raw = (await params).code;
+  const code = raw.replace("-", "_");
+  const original = /^TDW-\d{2}$/.test(raw) ? originalFormHref(code) : null;
   if (!original) return new NextResponse("No such form.", { status: 404 });
   try {
     const url = await blankFormLink(await context(), code, { createReadLink });

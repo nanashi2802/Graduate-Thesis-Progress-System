@@ -23,7 +23,8 @@ async function sha256Hex(file: File): Promise<string> {
 
 // Also the C8 Blank forms tab (issue #139): it passes Word types in `accept` and its own labels. `overlay` keeps the
 // table rows still: the result shows in a popover under the button, in a portal, so the cell does not clip it. A saved
-// result closes after 4 s. Escape or a click outside closes it. Focus stays on the button; the text is a live region.
+// result closes after 4 s. Escape or a click outside closes it. Focus stays on the button. A screen reader reads the
+// result from a live region that is always in the page, because a region added with its text is often not read.
 export function SheetUpload({
   entryId,
   name,
@@ -92,6 +93,11 @@ export function SheetUpload({
         <PendingButton pending={busy} label={replace ? labels[1] : labels[0]} pendingLabel="Uploading…" variant="outline" size="sm" />
       </span>
       <span className="sr-only">for {name}</span>
+      {overlay && (
+        <span role="status" className="sr-only">
+          {state.status === "error" || state.status === "done" ? state.message : ""}
+        </span>
+      )}
       {overlay ? (
         <Popover.Root open={state.status === "error" || state.status === "done"} onOpenChange={(open) => !open && setState({ status: "idle" })}>
           <Popover.Portal>
@@ -101,7 +107,7 @@ export function SheetUpload({
                 finalFocus={false}
                 className="flex w-72 items-start gap-2 rounded-card border border-border bg-popover p-3 text-popover-foreground shadow-[var(--shadow-popover)] transition-[opacity,transform] duration-(--motion-overlay) data-[ending-style]:translate-y-1 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-1 data-[starting-style]:opacity-0 motion-reduce:transition-none"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1" aria-hidden="true">
                   <FormFeedback state={state} id={`sheet-${entryId}`} lines={2} />
                 </div>
                 <Popover.Close aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground">

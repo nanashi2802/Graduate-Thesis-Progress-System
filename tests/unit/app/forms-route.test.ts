@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe("GET /forms/[code] (issue #139)", () => {
   it("gives 404 for a code with no blank form, and asks no data", async () => {
-    for (const code of ["TDW-14", "OR", "x"]) expect((await get(code)).status).toBe(404);
+    for (const code of ["TDW-14", "OR", "x", "TDW 07", "TDW%2007", "TDW_07"]) expect((await get(code)).status).toBe(404);
     expect(asked).toEqual([]);
   });
 
