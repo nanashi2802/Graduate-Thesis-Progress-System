@@ -23,7 +23,7 @@ export default async function Page() {
   const forms: BlankFormViewRow[] = blankForms.map((f) => ({
     code: f.formCode,
     name: formLabel(f.formCode),
-    file: f.uploadedAt ? `Uploaded (.${f.mimeType === "application/msword" ? "doc" : "docx"})` : "Original (.doc)",
+    file: f.uploadedAt ? `Uploaded (.${f.ext})` : "Original (.doc)",
     updated: f.uploadedAt ? `${formatPhtDate(f.uploadedAt)} by ${f.uploadedBy}` : "Original",
     uploaded: f.uploadedAt !== null,
   }));

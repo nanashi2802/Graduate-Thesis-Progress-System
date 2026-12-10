@@ -3,9 +3,9 @@
 // No race with a download: each upload has a new write-once key, and the row is added only after the hash check.
 // A download gets the whole old file or the whole new file.
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { blankFormName } from "@/lib/forms";
-import { uploadProblem, type UploadRequest } from "@/server/files/rules";
+import { EXT, uploadProblem, type UploadRequest } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 import { appLink } from "@/server/notify/link";
 import { requireActive, type DataContext } from "./access";
@@ -19,24 +19,26 @@ import { appUser, blankForm, formCode, type FormCode } from "./schema";
 export const BLANK_FORMS = formCode.enumValues.filter((c) => blankFormName(c) !== null);
 
 const FORM_KEY = /(^|\/)form\/[^/]+\.(doc|docx)$/;
-const EXT: Record<string, string> = { "application/msword": "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx" };
 
 function checkForm(code: string): FormCode {
   if (!(BLANK_FORMS as readonly string[]).includes(code)) throw new InputProblem("This form has no blank file.");
   return code as FormCode;
 }
 
-export type BlankFormRow = { formCode: FormCode; mimeType: string | null; uploadedAt: Date | null; uploadedBy: string | null };
+export type BlankFormRow = { formCode: FormCode; ext: string | null; uploadedAt: Date | null; uploadedBy: string | null };
 
 /** C8 Blank forms tab: the newest upload of each form, or nulls for the original. Coordinator only. */
 export async function listBlankForms(ctx: DataContext): Promise<BlankFormRow[]> {
   requireCoordinator(ctx, "lists the blank forms");
   const rows = await ctx.db
-    .select({ formCode: blankForm.formCode, mimeType: blankForm.mimeType, uploadedAt: blankForm.createdAt, uploadedBy: appUser.fullName })
+    .selectDistinctOn([blankForm.formCode], { formCode: blankForm.formCode, mimeType: blankForm.mimeType, uploadedAt: blankForm.createdAt, uploadedBy: appUser.fullName })
     .from(blankForm)
     .innerJoin(appUser, eq(appUser.id, blankForm.uploadedByUserId))
-    .orderBy(desc(blankForm.createdAt), desc(blankForm.id));
-  return BLANK_FORMS.map((code) => rows.find((r) => r.formCode === code) ?? { formCode: code, mimeType: null, uploadedAt: null, uploadedBy: null });
+    .orderBy(asc(blankForm.formCode), desc(blankForm.createdAt), desc(blankForm.id));
+  return BLANK_FORMS.map((code) => {
+    const r = rows.find((x) => x.formCode === code);
+    return { formCode: code, ext: r ? (EXT[r.mimeType] ?? null) : null, uploadedAt: r?.uploadedAt ?? null, uploadedBy: r?.uploadedBy ?? null };
+  });
 }
 
 type Meta = { sha256: string; size: number; contentType: string };
@@ -57,7 +59,8 @@ export async function confirmBlankFormUpload(ctx: DataContext, input: Meta & { f
   const code = checkForm(input.formCode);
   const problem = uploadProblem({ kind: "form", sha256: input.sha256, size: input.size, contentType: input.contentType });
   if (problem) throw new InputProblem(problem);
-  if (!FORM_KEY.test(input.key)) throw new InputProblem("The file key is not valid.");
+  // The key extension must match the type, so the download gets the right name.
+  if (!FORM_KEY.test(input.key) || !input.key.endsWith(`.${EXT[input.contentType]}`)) throw new InputProblem("The file key is not valid.");
   if (!(await files.checkStoredFile(input.key, input.sha256, input.size))) throw new InputProblem("The stored file does not match. Upload it again.");
 
   const row = await ctx.db.transaction(async (tx) => {

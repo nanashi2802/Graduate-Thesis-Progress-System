@@ -5,7 +5,6 @@ import { originalFormHref } from "@/lib/forms";
 import { context } from "@/app/_lib/run";
 import { AccessDeniedError } from "@/server/data/access";
 import { blankFormLink } from "@/server/data/blank-forms";
-import { InputProblem } from "@/server/data/coordinator";
 import { createReadLink } from "@/server/files/storage";
 
 export async function GET(req: Request, { params }: RouteContext<"/forms/[code]">) {
@@ -17,7 +16,6 @@ export async function GET(req: Request, { params }: RouteContext<"/forms/[code]"
     return NextResponse.redirect(url ?? new URL(original, req.url));
   } catch (e) {
     if (e instanceof AccessDeniedError) return NextResponse.redirect(new URL("/login", req.url));
-    if (e instanceof InputProblem) return new NextResponse("No such form.", { status: 404 });
     throw e;
   }
 }

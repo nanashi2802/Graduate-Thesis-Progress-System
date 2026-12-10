@@ -30,7 +30,8 @@ export function base64ToHex(b64: string): string {
   return Buffer.from(b64, "base64").toString("hex");
 }
 
-const EXT: Record<string, string> = {
+/** The file extension of each allowed type. The browser also uses it to name a file with no type (issue #139). */
+export const EXT: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",
   "image/png": "png",

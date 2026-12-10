@@ -5,6 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
+import { EXT } from "@/server/files/rules";
 import type { UploadLink } from "@/server/files/storage";
 
 export type ScanMeta = { sha256: string; size: number; contentType: string };
@@ -12,14 +13,7 @@ export type RequestScan = (input: ScanMeta & { entryId: string }) => Promise<{ l
 export type ConfirmScan = (input: ScanMeta & { entryId: string; key: string }) => Promise<{ ok?: true; error?: string }>;
 
 // Some browsers give no type for a Word file (Windows with no Office). The extension names it then.
-const TYPE_OF: Record<string, string> = {
-  pdf: "application/pdf",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
+const TYPE_OF = Object.fromEntries(Object.entries(EXT).map(([type, ext]) => [ext, type]));
 const typeOf = (file: File) => file.type || TYPE_OF[file.name.split(".").pop()?.toLowerCase() ?? ""] || "";
 
 async function sha256Hex(file: File): Promise<string> {

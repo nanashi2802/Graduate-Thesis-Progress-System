@@ -61,6 +61,8 @@ describe("blank form uploads (issue #139)", () => {
     await expect(requestBlankFormUpload(ctx, { ...meta, formCode: "OR" }, files)).rejects.toThrow(InputProblem);
     await expect(requestBlankFormUpload(ctx, { ...meta, contentType: "application/pdf", formCode: "TDW_07" }, files)).rejects.toThrow(/\.docx/);
     await expect(confirmBlankFormUpload(ctx, { ...meta, formCode: "TDW_07", key: "scan/x.pdf" }, files)).rejects.toThrow(/key/);
+    // A .docx key with the .doc type would download under the wrong name.
+    await expect(confirmBlankFormUpload(ctx, { ...meta, contentType: "application/msword", formCode: "TDW_07", key: "form/x.docx" }, files)).rejects.toThrow(/key/);
     stored = false;
     await expect(confirmBlankFormUpload(ctx, { ...meta, formCode: "TDW_07", key: "form/x.docx" }, files)).rejects.toThrow(/does not match/);
     expect(await db.select().from(s.blankForm)).toHaveLength(0);
@@ -74,7 +76,7 @@ describe("blank form uploads (issue #139)", () => {
     expect(await blankFormLink({ db, actor: student }, "TDW_08", files)).toBeNull();
     const rows = await listBlankForms({ db, actor: coordinator });
     expect(rows).toHaveLength(13);
-    expect(rows.find((r) => r.formCode === "TDW_07")?.mimeType).toBe(DOCX);
+    expect(rows.find((r) => r.formCode === "TDW_07")?.ext).toBe("docx");
     expect(rows.find((r) => r.formCode === "TDW_08")?.uploadedAt).toBeNull();
   });
 
