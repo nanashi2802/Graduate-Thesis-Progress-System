@@ -22,7 +22,6 @@ export const OUTCOME_LABEL: Record<string, string> = {
 };
 
 export const C11_TEXT = {
-  title: "Privacy requests",
   intro: "Block a person's data after an approved request. A blocked person cannot sign in. Their data leaves every list. Nothing is deleted.",
   search: "Find a person by name or email address",
   noMatch: "No person matches.",

@@ -1,10 +1,10 @@
-// `/coordinator/privacy` (C11): block and unblock a person's data, and the request log (FR-PRV-01, FR-PRV-04, FR-PRV-06, BR-18).
+// `/coordinator/users/privacy` (C11, the Privacy tab of Users): block and unblock a person's data, and the request log (FR-PRV-01, FR-PRV-04, FR-PRV-06, BR-18).
 // A refused role makes no data call (`pageContext`, issue #58). The data layer checks the role again (NFR-01).
 import { accountRights } from "@/server/data/accounts";
 import { listPrivacyPeople, listPrivacyRequests } from "@/server/data/privacy";
 import { formatPhtDate } from "@/lib/date";
 import { blockReason, deleteAllowedFrom, deleteOffer, deleteReason, unblockReason } from "@/server/domain/privacy";
-import { pageContext } from "../_lib/action";
+import { pageContext } from "../../_lib/action";
 import { blockAction, deleteAction, unblockAction } from "./actions";
 import { PrivacyView } from "./view";
 

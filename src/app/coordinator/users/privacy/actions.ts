@@ -6,12 +6,12 @@ import { requireAccountRights } from "@/server/data/accounts";
 import { blockUser, unblockUser } from "@/server/data/privacy";
 import { DELETE_DONE, deleteUser } from "@/server/data/privacy-delete";
 import { deleteStoredFile } from "@/server/files/storage";
-import { runAction, text, type FormState } from "../_lib/action";
+import { runAction, text, type FormState } from "../../_lib/action";
 import { C11_TEXT } from "./copy";
 import { parsePrivacyRequest } from "./request-form";
 
 async function done(result: FormState): Promise<FormState> {
-  if (result.ok) revalidatePath("/coordinator/privacy");
+  if (result.ok) revalidatePath("/coordinator/users/privacy");
   return result;
 }
 

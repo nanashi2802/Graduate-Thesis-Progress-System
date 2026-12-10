@@ -55,7 +55,7 @@ describe("no route and no link returns a delete", () => {
       .filter((f) => /\.(ts|tsx)$/.test(f))
       .filter((f) => /import[^;]*deleteStoredFile/.test(readFileSync(f, "utf8")))
       .map((f) => f.replaceAll("\\", "/"));
-    expect(users).toEqual(["src/app/coordinator/privacy/actions.ts"]);
+    expect(users).toEqual(["src/app/coordinator/users/privacy/actions.ts"]);
   });
 
   it("storage.ts imports server-only and signs no DeleteObject", () => {

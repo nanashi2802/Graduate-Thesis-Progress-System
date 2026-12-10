@@ -2,11 +2,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { IDENTITY_OPTIONS } from "@/app/coordinator/privacy/copy";
+import { IDENTITY_OPTIONS } from "@/app/coordinator/users/privacy/copy";
 import { IDENTITY_CHECKS } from "@/server/data/schema";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-const { PrivacyView } = await import("@/app/coordinator/privacy/view");
+const { PrivacyView } = await import("@/app/coordinator/users/privacy/view");
 type Props = Parameters<typeof PrivacyView>[0];
 type Person = Props["people"][number];
 

@@ -5,11 +5,10 @@
 // side sheet, and the request log. Patterns come from C9 (users/view.tsx). Delete and Finish deletion come from issue #130.
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FormFeedback, PendingButton, type FormFeedbackState } from "@/components/patterns/form-feedback";
 import { FormField, control } from "@/components/patterns/form-field";
-import { QueueTable, type QueueColumn } from "@/components/patterns/queue-table";
+import { CompactBlocked, QueueTable, Tip, type QueueColumn } from "@/components/patterns/queue-table";
 import { SheetClose, SideSheet } from "@/components/patterns/side-sheet";
 import { StatusPill } from "@/components/patterns/status";
 import { useToast } from "@/components/patterns/toast";
@@ -104,7 +103,7 @@ function RequestSheet({
       title={target ? `${verb} ${target.person.fullName}` : "Privacy request"}
       footer={
         <>
-          <PendingButton pending={pending} label={kind === "block" ? "Block" : "Unblock"} pendingLabel="Saving…" form={`${id}-form`} />
+          <PendingButton pending={pending} label={verb} pendingLabel="Saving…" form={`${id}-form`} />
           <SheetClose render={<Button type="button" variant="ghost" />}>Cancel</SheetClose>
         </>
       }
@@ -174,12 +173,18 @@ export function PrivacyView({ people, log, onBlock, onUnblock, onDelete }: Priva
       key: "state",
       label: "State",
       width: "200px",
-      render: (p) => (
-        <span className="flex flex-col gap-1">
-          <StatusPill tone={STATE[p.state].tone} label={STATE[p.state].label} />
-          {p.blockedSince ? <span className="text-xs text-muted-foreground">Since {formatPhtDate(new Date(p.blockedSince))}</span> : null}
-        </span>
-      ),
+      render: (p) => {
+        const pill = <StatusPill tone={STATE[p.state].tone} label={STATE[p.state].label} />;
+        if (!p.blockedSince) return pill;
+        // The block date shows in a tooltip on hover and focus. A screen reader gets it as hidden text.
+        const since = `Since ${formatPhtDate(new Date(p.blockedSince))}`;
+        return (
+          <Tip tip={since} className="inline-flex w-fit rounded-full">
+            {pill}
+            <span className="sr-only">. {since}</span>
+          </Tip>
+        );
+      },
     },
     {
       key: "delete",
@@ -195,8 +200,13 @@ export function PrivacyView({ people, log, onBlock, onUnblock, onDelete }: Priva
       render: (p) => {
         if (!p.deleteOffer) return null;
         const label = p.deleteOffer === "finish" ? "Finish deletion" : "Delete";
-        if (p.deleteReason) return <BlockedAction variant="secondary" size="compact" reason={p.deleteReason}>{label}</BlockedAction>;
-        return <Button type="button" variant="return" size="sm" onClick={() => setTarget({ kind: "delete", person: p })}>{label}</Button>;
+        // Compact row (R3-i): the reason shows in a tooltip, the same as the row action, so the row keeps its height.
+        if (p.deleteReason) return <CompactBlocked a={{ label, reason: p.deleteReason }} look="button" />;
+        return (
+          <Button type="button" variant="return" size="sm" className="h-(--row-action-h) w-(--row-action-w) justify-center" onClick={() => setTarget({ kind: "delete", person: p })}>
+            {label}
+          </Button>
+        );
       },
     },
   ];
@@ -211,10 +221,8 @@ export function PrivacyView({ people, log, onBlock, onUnblock, onDelete }: Priva
   ];
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-foreground">{C11_TEXT.title}</h1>
-        <p className="max-w-prose text-sm text-muted-foreground">{C11_TEXT.intro}</p>
-      </div>
+      {/* The title "Users" and the tabs come from ../layout.tsx (C9 and C11 as tabs). */}
+      <p className="max-w-prose text-sm text-muted-foreground">{C11_TEXT.intro}</p>
       <section aria-label="People" className="flex flex-col gap-4">
         <FormField label={C11_TEXT.search} id="c11-search" reserve={false}>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" className={control.input} />

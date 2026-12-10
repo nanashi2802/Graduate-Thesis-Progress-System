@@ -3,7 +3,7 @@ import "server-only";
 import { InputProblem } from "@/server/data/coordinator";
 import type { PrivacyRequestInput } from "@/server/data/privacy";
 import { APPROVAL_REF_PATTERN, IDENTITY_CHECKS, type IdentityCheck } from "@/server/data/schema";
-import { text } from "../_lib/action";
+import { text } from "../../_lib/action";
 
 export function parsePrivacyRequest(form: FormData): PrivacyRequestInput {
   const receivedOn = text(form, "receivedOn");

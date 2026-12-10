@@ -18,7 +18,7 @@ vi.mock("@/server/auth/session", () => ({
   getRoleState: async () => ({ status: "signed_out" }),
 }));
 vi.mock("@/server/data/db", () => ({ getDb: () => ({}) }));
-const { blockAction, unblockAction, deleteAction } = await import("@/app/coordinator/privacy/actions");
+const { blockAction, unblockAction, deleteAction } = await import("@/app/coordinator/users/privacy/actions");
 
 const form = (over: Record<string, string> = {}) => {
   const f = new FormData();
