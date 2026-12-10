@@ -1,7 +1,10 @@
 "use server";
 // C8 actions (FR-TPL-01, FR-TPL-03 to FR-TPL-05). The data layer checks the role (NFR-01).
 import { revalidatePath } from "next/cache";
+import { run } from "@/app/_lib/run";
+import { confirmBlankFormUpload, requestBlankFormUpload } from "@/server/data/blank-forms";
 import { InputProblem } from "@/server/data/coordinator";
+import { checkStoredFile, createUploadLink } from "@/server/files/storage";
 import type { MilestoneCodeValue } from "@/server/data/schema";
 import { listTemplates, saveTemplateVersion, setTargetDate } from "@/server/data/templates";
 import { int, optionalText, runAction, text, type FormState } from "../_lib/action";
@@ -50,4 +53,16 @@ export async function setTargetDateAction(_prev: FormState, form: FormData): Pro
   });
   if (result.ok) revalidatePath("/coordinator/templates");
   return result;
+}
+
+// Issue #139: a new blank TDW form. The browser hashes the file and sends it to storage. The data layer checks the role.
+type FormMeta = { sha256: string; size: number; contentType: string; entryId: string };
+const files = { createUploadLink, checkStoredFile };
+
+export async function requestBlankFormAction(input: FormMeta) {
+  return run(async (ctx) => ({ link: await requestBlankFormUpload(ctx, { ...input, formCode: input.entryId }, files) }));
+}
+
+export async function confirmBlankFormAction(input: FormMeta & { key: string }) {
+  return run((ctx) => confirmBlankFormUpload(ctx, { ...input, formCode: input.entryId }, files));
 }

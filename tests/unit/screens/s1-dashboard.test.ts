@@ -77,17 +77,17 @@ describe("S1 dashboard view (R7a.1)", () => {
 describe("S1 Docket form link (D-5)", () => {
   it("links TDW 07, 09 or 12 while the next action is to choose a date, and nothing at other times", async () => {
     const { docketFormLink } = await import("@/app/student/process/steps");
-    expect(docketFormLink("proposal", "Choose a date")).toEqual({ href: "/forms/TDW-07.doc", label: "Download form TDW 07" });
-    expect(docketFormLink("pre_final", "Choose a date")).toEqual({ href: "/forms/TDW-09.doc", label: "Download form TDW 09" });
-    expect(docketFormLink("final", "Choose a date")).toEqual({ href: "/forms/TDW-12.doc", label: "Download form TDW 12" });
+    expect(docketFormLink("proposal", "Choose a date")).toEqual({ href: "/forms/TDW-07", label: "Download form TDW 07" });
+    expect(docketFormLink("pre_final", "Choose a date")).toEqual({ href: "/forms/TDW-09", label: "Download form TDW 09" });
+    expect(docketFormLink("final", "Choose a date")).toEqual({ href: "/forms/TDW-12", label: "Download form TDW 12" });
     expect(docketFormLink("proposal", "Open the manuscript")).toBeNull();
     expect(docketFormLink("final", null)).toBeNull();
   });
 
   it("shows the form link in the Docket, as a plain link and not a second maroon button (R7a.10, G1)", () => {
-    const formLink = { href: "/forms/TDW-07.doc", label: "Download form TDW 07" };
+    const formLink = { href: "/forms/TDW-07", label: "Download form TDW 07" };
     const out = html({ ...firstDay, docket: { ...firstDay.docket, action: { label: "Choose a date", href: "/student/schedule", text: "Pick a defense date." }, formLink } });
-    expect(out).toContain('href="/forms/TDW-07.doc"');
+    expect(out).toContain('href="/forms/TDW-07"');
     expect(out).toContain("Download form TDW 07");
     expect(out.match(MAROON)).toHaveLength(1);
     expect(html(firstDay)).not.toContain("Download form");

@@ -62,7 +62,7 @@ describe("S3 documents view (R7a.4)", () => {
 
   it("gives each advising copy a Download form link (FR-DOC-12, issue #132)", () => {
     const out = html({ ...base, advising: (["TDW_01", "TDW_04", "TDW_02"] as const).map((f) => ({ formCode: f, label: f, state: "not_started" as const })) });
-    for (const n of ["01", "04", "02"]) expect(out).toContain(`href="/forms/TDW-${n}.doc"`);
+    for (const n of ["01", "04", "02"]) expect(out).toContain(`href="/forms/TDW-${n}"`);
   });
 
   it("puts earlier milestones in a closed group, and no codes or helper line in the header (G4, UX-016)", () => {

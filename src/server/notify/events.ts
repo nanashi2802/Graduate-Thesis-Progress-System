@@ -8,6 +8,7 @@ export type EventCode =
   | "A1" | "A2" | "A3" | "A4" | "A5" | "A6"
   | "B1" | "B2" | "B3" | "B4" | "B5" | "B6" | "B7"
   | "C1" | "C2" | "C3" | "C4" | "C5" | "C6"
+  | "D1"
   | "E1" | "E2" | "E3"
   | "F1" | "F2";
 
@@ -57,6 +58,8 @@ export const EVENTS: Record<EventCode, EventDef> = {
   C4: { code: "C4", event: "Threads were resolved", nextAction: "Open the manuscript workspace.", recipients: ["student"], delivery: "digest" },
   C5: { code: "C5", event: "New document comments", nextAction: "Open the documents page.", recipients: ["student", "adviser"], delivery: "digest" },
   C6: { code: "C6", event: "A gate is done", nextAction: "Open the dashboard to see the next step.", recipients: ["student", "coordinator"], delivery: "immediate" },
+  // Issue #139: in-app only. The caller passes no email port. Recipients: the active Students.
+  D1: { code: "D1", event: "A blank form was updated", nextAction: "Download the new form before you fill it in.", recipients: ["user"], delivery: "immediate" },
   E1: { code: "E1", event: "Your account is ready, or your password was reset", nextAction: "Sign in.", recipients: ["user"], delivery: "immediate" },
   E2: { code: "E2", event: "Manuscript access is open", nextAction: "Open the manuscript workspace.", recipients: ["members"], delivery: "immediate" },
   E3: { code: "E3", event: "The committee changed", nextAction: "Open the committee page.", recipients: ["coordinator", "student"], delivery: "immediate" },

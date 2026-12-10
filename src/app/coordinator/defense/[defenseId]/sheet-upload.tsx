@@ -14,7 +14,27 @@ async function sha256Hex(file: File): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function SheetUpload({ entryId, name, replace, onRequest, onConfirm, onUploaded }: { entryId: string; name: string; replace: boolean; onRequest: RequestScan; onConfirm: ConfirmScan; onUploaded: () => void }) {
+// Also the C8 Blank forms tab (issue #139): it passes Word types in `accept` and its own labels.
+export function SheetUpload({
+  entryId,
+  name,
+  replace,
+  onRequest,
+  onConfirm,
+  onUploaded,
+  accept = "application/pdf,image/jpeg,image/png",
+  labels = ["Upload scan", "Replace scan", "Scan saved."],
+}: {
+  entryId: string;
+  name: string;
+  replace: boolean;
+  onRequest: RequestScan;
+  onConfirm: ConfirmScan;
+  onUploaded: () => void;
+  accept?: string;
+  /** [upload, replace, saved] */
+  labels?: readonly [string, string, string];
+}) {
   const [state, setState] = useState<FormFeedbackState>({ status: "idle" });
   const input = useRef<HTMLInputElement>(null);
   const busy = state.status === "pending";
@@ -29,7 +49,7 @@ export function SheetUpload({ entryId, name, replace, onRequest, onConfirm, onUp
     if (!put || !put.ok) return fail("Storage refused the upload. Try again.");
     const done = await onConfirm({ ...meta, entryId, key: req.link.key });
     if (!done.ok) return fail(done.error ?? "The file check failed.");
-    setState({ status: "done", message: "Scan saved." });
+    setState({ status: "done", message: labels[2] });
     onUploaded();
   }
 
@@ -44,7 +64,7 @@ export function SheetUpload({ entryId, name, replace, onRequest, onConfirm, onUp
       <input
         ref={input}
         type="file"
-        accept="application/pdf,image/jpeg,image/png"
+        accept={accept}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
@@ -55,7 +75,7 @@ export function SheetUpload({ entryId, name, replace, onRequest, onConfirm, onUp
           if (file) void onFile(file);
         }}
       />
-      <PendingButton pending={busy} label={replace ? "Replace scan" : "Upload scan"} pendingLabel="Uploading…" variant="outline" size="sm" />
+      <PendingButton pending={busy} label={replace ? labels[1] : labels[0]} pendingLabel="Uploading…" variant="outline" size="sm" />
       <span className="sr-only">for {name}</span>
       <div className={state.status === "idle" ? "sr-only" : undefined}>
         <FormFeedback state={state} id={`sheet-${entryId}`} lines={2} />
