@@ -63,6 +63,7 @@ function BlankForms({ rows, onRequest, onConfirm }: BlankFormsProps) {
           onUploaded={() => router.refresh()}
           accept={WORD_TYPES}
           labels={["Upload new version", "Upload new version", "Form saved. Students can download it now."]}
+          overlay
         />
       ),
     },
