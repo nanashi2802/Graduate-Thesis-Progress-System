@@ -16,6 +16,7 @@ const PAGES: Partial<Record<EventCode, [UserRole, string]>> = {
   A3: ["student", "schedule"],
   B3: ["student", "documents"],
   B5: ["student", "clearance"],
+  D1: ["student", "documents"],
   E3: ["coordinator", "committees"],
   F1: ["adviser", "consultations"],
   F2: ["student", "schedule"],

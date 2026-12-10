@@ -14,6 +14,14 @@ describe("uploadProblem (NFR-10)", () => {
   it("allows an image scan", () => {
     expect(uploadProblem({ kind: "scan", sha256: sha, size: 10, contentType: "image/jpeg" })).toBeNull();
   });
+  it("allows a .doc or .docx blank form, and refuses a macro file or a PDF (issue #139)", () => {
+    for (const contentType of ["application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]) {
+      expect(uploadProblem({ kind: "form", sha256: sha, size: 10, contentType })).toBeNull();
+    }
+    for (const contentType of ["application/vnd.ms-word.document.macroEnabled.12", "application/pdf", ""]) {
+      expect(uploadProblem({ kind: "form", sha256: sha, size: 10, contentType })).toMatch(/\.docx/);
+    }
+  });
   it("refuses a file over 50 MB and an empty file", () => {
     expect(uploadProblem({ kind: "scan", sha256: sha, size: MAX_FILE_BYTES + 1, contentType: "application/pdf" })).toMatch(/50 MB/);
     expect(uploadProblem({ kind: "scan", sha256: sha, size: 0, contentType: "application/pdf" })).toMatch(/empty/);

@@ -72,8 +72,10 @@ export async function checkStoredFile(key: string, sha256: string, size: number)
 }
 
 // T5. A short-lived read link. The viewer loads page ranges with it.
-export async function createReadLink(key: string): Promise<string> {
-  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn: LINK_SECONDS });
+// `fileName` makes it a download with that name (issue #139: `TDW-07.docx`, not the key).
+export async function createReadLink(key: string, fileName?: string): Promise<string> {
+  const disposition = fileName ? `attachment; filename="${fileName}"` : undefined;
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key, ResponseContentDisposition: disposition }), { expiresIn: LINK_SECONDS });
 }
 
 // FR-PRV-05: remove one stored file for an approved privacy deletion. Server only, no link. The key stays in its row

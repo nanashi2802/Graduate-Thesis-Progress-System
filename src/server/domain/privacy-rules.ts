@@ -76,5 +76,6 @@ export const PRIVACY_RULES: Readonly<Record<string, PrivacyRule>> = {
   email_log: keep("Append-only (INV-08). The error text can hold an address (inventory §5 point 3).", { appendOnly: true }),
   notification_preference: { unfinished: "delete", cleared: "delete", reason: "The process no longer uses the choices." },
   sign_in_attempt: keep("A hash only. Rows older than 15 minutes are deleted already."),
+  blank_form: keep("Append-only (INV-08). A public blank form. The row points to the Coordinator who uploaded it.", { appendOnly: true }),
   privacy_request: keep("Proof that the request was answered. Ids, codes and counts only.", { appendOnly: true }),
 };

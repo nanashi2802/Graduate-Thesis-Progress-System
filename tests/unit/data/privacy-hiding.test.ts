@@ -176,6 +176,7 @@ describe("the contract: a new read path must be classified", () => {
     "notifications.ts": { tested: ["notifyEvent"], exempt: { listMyNotifications: "own rows", unreadCount: "own rows", markNotificationRead: "own rows", markAllNotificationsRead: "own rows", listEmailProblems: "ids and codes only" } },
     "daily.ts": { tested: ["sendReminders", "sendDigests", "runDailyNotifications"], exempt: {} },
     "privacy-delete.ts": { tested: [], exempt: { deleteUserData: "Coordinator write, tested in privacy-delete.test.ts", deleteUser: "Coordinator write, tested in privacy-delete.test.ts", pendingFilesOf: "file keys of one thesis, called only by the Coordinator delete" } },
+    "blank-forms.ts": { tested: [], exempt: { listBlankForms: "Coordinator C8 list, the uploader's name only", requestBlankFormUpload: "write", confirmBlankFormUpload: "write, D1 skips a blocked Student, tested in blank-forms.test.ts", blankFormLink: "a file link, no person" } },
     "privacy.ts": { tested: ["readBlockedPerson"], exempt: { blockUser: "write", unblockUser: "write", listPrivacyPeople: "Coordinator C11 list, with the mark and no thesis data", listPrivacyRequests: "Coordinator C11 log, ids and codes" } },
   };
   // Files that touch a person and are not above: each one reads a thesis only after the scope filter, or reads no other person.

@@ -68,6 +68,7 @@ A **cleared thesis** is a Student whose Milestone 3 is `CLEARED`. An **unfinishe
 | 13 | Notices, email log | Keep | Keep | Append-only. Each row points to an anonymous account. `[CONFIRM]` The error text can hold an address: see §5. |
 | 13 | Notice preferences | Delete | Delete | The process no longer uses them. |
 | 14 | Sign-in counters | Already removed after 15 minutes | Same | |
+| New | Blank TDW forms that the Coordinator uploads (issue #139) | Keep | Keep | Append-only (INV-08). A public form with no student data. The row points to the uploader's account. |
 | New | The request log (FR-PRV-06) | Keep | Keep | Proof that we answered the request. It holds counts and ids, never the deleted values. |
 
 **How the code applies these rules (7 Dec 2026, issue #130).** The rules are data in `src/server/domain/privacy-rules.ts`. A test fails when a table has no rule. Decisions that need PUP `[CONFIRM]`:

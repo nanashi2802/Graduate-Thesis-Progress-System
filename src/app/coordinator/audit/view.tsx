@@ -70,6 +70,7 @@ const ACTION_LABEL: Record<string, string> = {
   "slot.publish": "Slot published",
   "slot.withdraw": "Slot withdrawn",
   "student.create": "Student account made",
+  "template.blank_form": "Blank form uploaded",
   "template.version": "Template version made",
   "thesis.title": "Thesis title changed",
   "thread.post": "Critique Thread posted",
