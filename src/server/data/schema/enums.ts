@@ -143,3 +143,6 @@ export const clearanceKind = app.enum("clearance_kind", [
   "journal_pub",
 ]);
 export type ClearanceKind = (typeof clearanceKind.enumValues)[number];
+
+// Why an account is out of use (issue #129, #115, INV-36). `privacy_block`: the Coordinator blocked it (FR-PRV-04).
+export const notInUseReason = app.enum("not_in_use_reason", ["privacy_block", "retention"]);

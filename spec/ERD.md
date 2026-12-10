@@ -1,11 +1,12 @@
 # ERD — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.3 draft · 5 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Version:** 1.4 draft · 6 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Change in 1.4:** Follows Functional Requirements v1.4 (PRD D-34). An approved privacy request makes an account anonymous and deletes stored files (FR-PRV-05). Rows, file keys, hashes and audit records stay. INV-08 does not change. The request log table is built (`privacy_request`, INV-35, issue #127). The block mark is built too (`app_user.not_in_use_at`, INV-36, issue #129).
 **Change in 1.3:** Follows Functional Requirements v1.3. The Coordinator may also correct the thesis title (FR-ACC-09, PRD D-29). No table changes.
 **Change in 1.2:** Follows Functional Requirements v1.2 (PRD D-24 to D-28). `document_state` loses `physical_received` and `mismatch` (FR-DOC-02). `critique_thread.page` added (FR-REV-04). `form_code` adds `TDW_01`, `TDW_02`, `TDW_04`, and `document_record.optional` marks the advising forms (FR-DOC-12). `template_version.advisee_limit` added (FR-TRK-06). The title is editable until Gate 1b (FR-ACC-09).
 **Change in 1.1:** Checked against the Guidelines and TDW forms (`docs/reference/`). `GATE_2_SHEET` is now `SIGNED_FINAL_MANUSCRIPT` (C.23). `document_record.linked_commit_id` added (B.17, C.23). Access end added (BR-21, TDW 05 item 11). ERD-Q1 to Q3 resolved or sent to the Graduate School.
-**Derived from:** Functional Requirements v1.3 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
+**Derived from:** Functional Requirements v1.4 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
 **Rule for this file:** This is the logical data model. It adds no process rule. It decides table shape only. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `DFD.md`, `USERFLOW.md`, `SITEMAP.md`
 
@@ -39,7 +40,7 @@
 | Time | `timestamptz`, stored in UTC. The app shows Philippine Standard Time (NFR-11). Calendar days use `date`. |
 | Files | Only the storage key, hash, size and type are in the database. The bytes are in Neon Object Storage (NFR-12). |
 | Hash | `sha256 text`, 64 lowercase hex characters (NFR-02). |
-| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. |
+| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. An approved privacy request (FR-PRV-05) makes an account anonymous: the name and email change, and the row stays. |
 | Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`. The app role has INSERT and SELECT only. |
 | Grades | No column holds a subject grade or a grade equivalent (BR-15). |
 | Free text | Reasons, comments and notes are `text`, with no length limit in the database. The UI sets limits. |
@@ -49,6 +50,10 @@
 | Enum | Values | Source |
 | :---- | :---- | :---- |
 | `user_role` | `student`, `adviser`, `panel_member`, `coordinator` | BR-03 |
+| `not_in_use_reason` | `privacy_block`, `retention` | FR-PRV-04, issue #115 |
+| `privacy_request_kind` | `access`, `correction`, `block`, `unblock`, `delete` | FR-PRV-01 |
+| `identity_check` | `id_in_person`, `id_copy`, `known_to_office`, `other_verified` | FR-PRV-01 |
+| `privacy_outcome` | `done`, `files_pending`, `auth_pending`, `refused` | FR-PRV-05 |
 | `degree_level` | `masters`, `doctoral` | FR-ACC-04 |
 | `writing1_course` | `RSH_641`, `RSH_741` | FR-ACC-04 |
 | `milestone_code` | `proposal`, `pre_final`, `final` | FR-TPL-02 |
@@ -122,6 +127,7 @@
 | `email_log` | One email send attempt | D13 | NTF-07 |
 | `notification_preference` | A user turns an optional event off | D13 | NTF-05, 09 |
 | `sign_in_attempt` | One email sign-in attempt or one current-password check, for the rate limits (issue #57, #91). `purpose` (`sign_in`, `account_check`) keeps the two counts apart. It holds only a sha256 hash of the email address or the client address. It is not an audit record: rows older than 15 minutes are deleted. | D1 | ACC-01, NFR-01 |
+| `privacy_request` | One privacy action by the Coordinator: access, correction, block, unblock or delete. It holds ids, a date, fixed codes and a count. It has no free-text column. Append-only. | D1 | PRV-01, PRV-06 |
 
 ## 4. Diagram
 
@@ -136,6 +142,9 @@ erDiagram
         text email UK "emails go here (FR-NTF-08)"
         user_role role "exactly one role (BR-03)"
         bool is_active "deactivate, never delete"
+        timestamptz not_in_use_at "null, or when the account went out of use (INV-36)"
+        not_in_use_reason not_in_use_reason "null, or privacy_block or retention (INV-36)"
+        timestamptz anonymized_at "null, or when an approved deletion ran (FR-PRV-05)"
         timestamptz created_at
     }
     thesis_instance {
@@ -470,6 +479,18 @@ erDiagram
         text bucket "sha256 of email or client address"
         timestamptz created_at
     }
+    privacy_request {
+        uuid id PK
+        privacy_request_kind kind "access, correction, block, unblock, delete"
+        uuid subject_user_id FK
+        uuid actor_user_id FK "a Coordinator"
+        date received_on
+        identity_check identity_check "fixed codes"
+        text approval_ref "pattern A-Z a-z 0-9 space . _ # -, 1 to 40"
+        privacy_outcome outcome "done, files_pending, auth_pending, refused"
+        int item_count
+        timestamptz created_at
+    }
     notification_preference {
         uuid user_id PK,FK
         event_code event_code PK "optional events only (FR-NTF-05)"
@@ -573,7 +594,7 @@ erDiagram
 | INV-06 | A new commit clears `submission_pr.ready_commit_id`. | `submission_pr` | DL (same transaction) | FR-REV-07 |
 | INV-07 | Only `critique_thread.author_user_id` can set `state` to `RESOLVED`. The same rule applies to `document_comment`. | `critique_thread`, `document_comment` | DL | BR-05, FR-REV-11 |
 | INV-08 | Append-only tables accept INSERT only. | §1 list | DB (grants + trigger) | BR-19, NFR-03 |
-| INV-09 | `file_key` is unique and never reused. No delete link exists. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
+| INV-09 | `file_key` is unique and never reused. No delete link exists. The server alone may delete a stored file for an approved privacy request (FR-PRV-05). The row, key and hash stay. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
 | INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file` | DB check + DL (T3) | NFR-02 |
 | INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript) or PDF or image (scan). | `manuscript_commit`, `document_file` | DB check + DL | NFR-10, AS-11 |
 | INV-12 | `defense_attempt.proposed_date` is at least `min_notice_days` after Gate 1b. | `defense_attempt` | DL | BR-09, FR-DEF-01 |
@@ -599,6 +620,8 @@ erDiagram
 | INV-32 | No table holds a grade or grade equivalent. | All | Review | BR-15 |
 | INV-33 | `[CONFIRM]` A Panel Member's read access to commits and files ends at the event in BR-21. Default: the Coordinator records the `final_copy` clearance item. No new signed read link is issued after that. | `manuscript_commit`, `document_file`, `clearance_item` | DL | BR-21, TDW 05 item 11 |
 | INV-34 | A `CERTIFICATION` or `SIGNED_FINAL_MANUSCRIPT` record has a `linked_commit_id` in the same milestone. Each milestone has at most one of each. | `document_record` | DB check + unique partial index | Guidelines B.17, C.23 |
+| INV-35 | `privacy_request` is append-only and has no free-text column. `approval_ref` matches a short pattern. `kind`, `identity_check` and `outcome` are fixed codes. | `privacy_request` | DB trigger + check + enums | FR-PRV-01, FR-PRV-06, BR-19 |
+| INV-36 | `not_in_use_at` and `not_in_use_reason` are both null or both set. A block sets both. Only Unblock clears a privacy block: reactivate, edit and password reset refuse a blocked account (BR-18). The last-Coordinator rule lives in `requirePrivacyActor`, not in a trigger. | `app_user` | DB check + DL | FR-PRV-04, FR-PRV-06 |
 
 ## 7. State machines
 
@@ -647,6 +670,12 @@ The data layer applies this on every read and write (NFR-01, FR-ACC-03).
 | Coordinator | All rows | Accounts, templates, committees, documents, outside statuses, schedule, sheets, Minutes, closes, clearance |
 
 No role reads another user's `notification`, `notification_preference` or `saved_filter` rows.
+
+A blocked account (`not_in_use_at` set, INV-36) has no row access for any role. Its Student's thesis and child rows match no read for Student, Adviser, Panel Member or Coordinator, and a blocked person gets no notice or email. The filter is `src/server/data/privacy-filter.ts`, applied in `scope.ts` and at each read that has its own query. Only `readBlockedPerson` (Coordinator, C11) returns a blocked person's data. `listUsers` and `getUser` (Coordinator, C9) still return the account row, so C9 shows its state (PRD D-35 exception). `tests/unit/data/privacy-hiding.test.ts` fails when a read path is not classified. A blocked Adviser or Panel Member keeps the name on existing seats and records.
+
+The record rules of an approved deletion are data in `src/server/domain/privacy-rules.ts`, one rule for each table. `src/server/data/privacy-delete.ts` runs them in one transaction: it never updates an append-only table (INV-08).
+
+`privacy_request`: only an active Coordinator reads and writes it, through `requirePrivacyActor` (`src/server/data/privacy-guard.ts`) and `recordPrivacyRequest` (`src/server/data/privacy-log.ts`). The guard refuses the Coordinator's own account and the last active Coordinator (FR-PRV-06, BR-18).
 
 `sign_in_attempt` has no role scope. Only two actions read and write it (`src/server/data/sign-in-limit.ts`): the email sign-in, before any user is known, and the current-password check of the account settings panel.
 

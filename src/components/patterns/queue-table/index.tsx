@@ -96,12 +96,21 @@ const FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-solid 
 function LongText({ text, tip = text, mode }: { text: string; tip?: string; mode: "tooltip" | "clamp" }) {
   if (mode === "clamp") return <span className="line-clamp-2 whitespace-normal">{text}</span>;
   return (
+    <Tip tip={tip} className="block truncate rounded-stamp" data-long="true">
+      {text}
+    </Tip>
+  );
+}
+
+/**
+ * A cell value with more words in a tooltip, on hover and focus. The trigger is focusable. Give a screen reader the
+ * same words as hidden text in `children` when they matter, because a tooltip is easy to miss (C11 block date).
+ */
+export function Tip({ tip, children, className, ...data }: { tip: string; children: ReactNode; className?: string; "data-long"?: string }) {
+  return (
     <Tooltip.Root>
-      <Tooltip.Trigger
-        delay={300}
-        render={<span data-long="true" tabIndex={0} className={cn("block truncate rounded-stamp", FOCUS)} />}
-      >
-        {text}
+      <Tooltip.Trigger delay={300} render={<span tabIndex={0} {...data} className={cn(className, FOCUS)} />}>
+        {children}
       </Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Positioner side="top" align="start" sideOffset={6} className="z-50">
@@ -162,7 +171,7 @@ function ActionCell({ a, look, density }: { a: RowAction; look: "button" | "link
  * the button. The button shows a lock glyph, stays focusable (aria-disabled), and the reason is linked with
  * aria-describedby and shown in a tooltip on hover and focus (DESIGN.md §8.5 compact rule, BR-18).
  */
-function CompactBlocked({ a, look }: { a: RowAction; look: "button" | "link" }) {
+export function CompactBlocked({ a, look }: { a: RowAction; look: "button" | "link" }) {
   const id = useId();
   return (
     <Tooltip.Root>

@@ -6,6 +6,7 @@ import { memberAccess, type CommitteeBlockCode } from "@/server/domain/committee
 import { alias } from "drizzle-orm/pg-core";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { finalCopyRecorded } from "./clearance";
+import { studentNotBlocked } from "./privacy-filter";
 import {
   committee,
   committeeMember,
@@ -27,9 +28,14 @@ const substituteOn = (thesisId: SQL | string, userId: string) =>
   and(eq(milestoneInstance.thesisInstanceId, thesisId), eq(defenseSubstitute.substituteUserId, userId));
 
 // The filter for a thesis list. A deactivated account matches no row (FR-ACC-06).
+// A blocked Student's thesis matches no row for any role (FR-PRV-04). Only `readBlockedPerson` reads it.
 function thesisFilter(ctx: DataContext): SQL {
+  if (!ctx.actor.isActive || ctx.actor.isBlocked) return sql`false`;
+  return and(roleFilter(ctx), studentNotBlocked())!;
+}
+
+function roleFilter(ctx: DataContext): SQL {
   const { actor, db } = ctx;
-  if (!actor.isActive) return sql`false`;
   switch (actor.role) {
     case "coordinator":
       return sql`true`;

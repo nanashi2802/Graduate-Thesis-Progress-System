@@ -58,21 +58,23 @@ export async function getRoleState(role: UserRole): Promise<SessionState> {
 }
 
 export function roleDecision(state: Exclude<SessionState, { status: "signed_out" }>, role: UserRole): RoleCheck {
-  if (state.status === "no_account" || !state.actor.isActive) return { ok: false, home: null };
+  if (state.status === "no_account" || !state.actor.isActive || state.actor.isBlocked) return { ok: false, home: null };
   if (state.actor.role !== role) return { ok: false, home: PORTAL[state.actor.role] };
   return { ok: true, actor: state.actor };
 }
 
-// Where a new sign-in goes (D-23). A sign-in with no app account, or a deactivated one,
+// Where a new sign-in goes (D-23). A sign-in with no app account, or a deactivated or blocked one,
 // is signed out at once, so it keeps no session. A server action passes the user from the
 // sign-in result, because the new session cookie is not readable in the same request.
 // Issue #93: `next` (the link the user opened) wins when it is a safe path in the user's own portal (`safeNext`).
 export async function afterSignInPath(user?: { id: string; email: string; emailVerified?: boolean }, next?: unknown): Promise<string> {
   const state = user ? await stateFor(user) : await getSessionState();
   if (state.status === "signed_out") return "/login";
-  if (state.status === "no_account" || !state.actor.isActive) {
+  if (state.status === "no_account" || !state.actor.isActive || state.actor.isBlocked) {
     await getAuth().signOut();
-    return `/login?error=${state.status === "no_account" ? "no_account" : "deactivated"}`;
+    // A blocked account has its own message (FR-PRV-04). Deactivated is checked first: it is the older state.
+    const error = state.status === "no_account" ? "no_account" : !state.actor.isActive ? "deactivated" : "blocked";
+    return `/login?error=${error}`;
   }
   const home = PORTAL[state.actor.role];
   return safeNext(next, home.slice(0, home.indexOf("/", 1))) ?? home;

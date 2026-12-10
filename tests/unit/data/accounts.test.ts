@@ -74,17 +74,17 @@ describe("resolveActor", () => {
 
   it("links the account by email at the first sign-in, then by the Neon Auth id", async () => {
     const actor = await resolveActor(db, { authUserId: "auth-c", email: "Coordinator@example.test", emailVerified: true });
-    expect(actor).toEqual(coordinator);
+    expect(actor).toEqual({ ...coordinator, isBlocked: false });
     const [row] = await db.select().from(appUser);
     expect(row!.authUserId).toBe("auth-c");
-    expect(await resolveActor(db, { authUserId: "auth-c", email: "changed@example.test", emailVerified: true })).toEqual(coordinator);
+    expect(await resolveActor(db, { authUserId: "auth-c", email: "changed@example.test", emailVerified: true })).toEqual({ ...coordinator, isBlocked: false });
   });
 
   it("does not link an unverified identity to an unlinked account (FR-ACC-05)", async () => {
     const identity = { authUserId: "auth-c", email: "coordinator@example.test", emailVerified: false };
     expect(await resolveActor(db, identity)).toBeNull();
     expect((await db.select().from(appUser))[0]!.authUserId).toBeNull();
-    expect(await resolveActor(db, { ...identity, emailVerified: true })).toEqual(coordinator);
+    expect(await resolveActor(db, { ...identity, emailVerified: true })).toEqual({ ...coordinator, isBlocked: false });
   });
 
   it("does not take over an account that is linked to another Neon Auth user", async () => {

@@ -2,11 +2,12 @@
 // `emitEvent` is the one call a data function makes AFTER its own transaction commits (INV-30, NFR-05).
 // It checks that the actor can read the thesis, and it never tells the actor about their own action.
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { MilestoneCode } from "@/server/domain/milestone";
 import { sendEmail } from "@/server/notify/email";
 import { EVENTS, type EventCode, type Recipient } from "@/server/notify/events";
 import { requireActive, type DataContext } from "./access";
+import { notBlocked } from "./privacy-filter";
 import { notifyEvent, type EmailPort, type NotifyResult } from "./notifications";
 import { appUser, committee, committeeMember, thesisInstance } from "./schema";
 import { requireThesisRead } from "./scope";
@@ -25,6 +26,9 @@ const NAMED: readonly Recipient[] = ["affected_members", "substitute", "reviewer
 export async function resolveRecipients(db: DataContext["db"], code: EventCode, scope: RecipientScope): Promise<string[]> {
   const [thesis] = await db.select().from(thesisInstance).where(eq(thesisInstance.id, scope.thesisId));
   if (!thesis) throw new Error("The thesis does not exist.");
+  // A blocked Student's thesis is hidden: nobody gets a notice about it (FR-PRV-04).
+  const [owner] = await db.select({ notInUseAt: appUser.notInUseAt }).from(appUser).where(eq(appUser.id, thesis.studentUserId));
+  if (owner?.notInUseAt) return [];
   const out = new Set<string>();
   for (const token of EVENTS[code].recipients) {
     if (token === "student") out.add(thesis.studentUserId);
@@ -44,7 +48,10 @@ export async function resolveRecipients(db: DataContext["db"], code: EventCode, 
       for (const id of scope.userIds) out.add(id);
     }
   }
-  return [...out];
+  if (out.size === 0) return [];
+  // A blocked recipient gets no notice and no email.
+  const inUse = await db.select({ id: appUser.id }).from(appUser).where(and(inArray(appUser.id, [...out]), notBlocked()));
+  return inUse.map((u) => u.id);
 }
 
 export type EmitInput = { link: string; deadline?: string | null; targetTable?: string | null; targetId?: string | null };
