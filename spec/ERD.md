@@ -1,7 +1,8 @@
 # ERD — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.4 draft · 6 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Version:** 1.5 draft · 11 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Change in 1.5:** The Coordinator uploads new blank TDW forms on C8 (issue #139, PR #140, FR-DOC-01, FR-TPL-02). New table `blank_form`, append-only (INV-08). New event code `D1` "A blank form was updated", in-app only. `[CONFIRM]` FR-NTF-01 does not list `D1` yet.
 **Change in 1.4:** Follows Functional Requirements v1.4 (PRD D-34). An approved privacy request makes an account anonymous and deletes stored files (FR-PRV-05). Rows, file keys, hashes and audit records stay. INV-08 does not change. The request log table is built (`privacy_request`, INV-35, issue #127). The block mark is built too (`app_user.not_in_use_at`, INV-36, issue #129).
 **Change in 1.3:** Follows Functional Requirements v1.3. The Coordinator may also correct the thesis title (FR-ACC-09, PRD D-29). No table changes.
 **Change in 1.2:** Follows Functional Requirements v1.2 (PRD D-24 to D-28). `document_state` loses `physical_received` and `mismatch` (FR-DOC-02). `critique_thread.page` added (FR-REV-04). `form_code` adds `TDW_01`, `TDW_02`, `TDW_04`, and `document_record.optional` marks the advising forms (FR-DOC-12). `template_version.advisee_limit` added (FR-TRK-06). The title is editable until Gate 1b (FR-ACC-09).
@@ -41,7 +42,7 @@
 | Files | Only the storage key, hash, size and type are in the database. The bytes are in Neon Object Storage (NFR-12). |
 | Hash | `sha256 text`, 64 lowercase hex characters (NFR-02). |
 | Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. An approved privacy request (FR-PRV-05) makes an account anonymous: the name and email change, and the row stays. |
-| Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`. The app role has INSERT and SELECT only. |
+| Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`, `blank_form`. The app role has INSERT and SELECT only. |
 | Grades | No column holds a subject grade or a grade equivalent (BR-15). |
 | Free text | Reasons, comments and notes are `text`, with no length limit in the database. The UI sets limits. |
 
@@ -80,7 +81,7 @@
 | `match_result` | `pending`, `matched`, `mismatch` | FR-DEF-04, 08 |
 | `clearance_kind` | `ipmo`, `rpo`, `gate_2`, `copyright`, `final_copy`, `conference_cert`, `journal_pub` | FR-CLR-01 |
 | `email_result` | `sent`, `failed` | FR-NTF-07 |
-| `event_code` | `A1` to `A6`, `B1` to `B7`, `C1` to `C6`, `E1` to `E3`, `F1`, `F2` | FR §4.10 |
+| `event_code` | `A1` to `A6`, `B1` to `B7`, `C1` to `C6`, `D1`, `E1` to `E3`, `F1`, `F2` | FR §4.10. `D1` (a blank form was updated, issue #139) is `[CONFIRM]`: FR-NTF-01 does not list it. |
 
 ## 3. Entity catalog
 
@@ -95,6 +96,7 @@
 | `template_required_item` | A deliverable or form for a version | D2 | TPL-01, DOC-01, DOC-08 |
 | `rubric_indicator` | A weighted rubric line (A1 to B3) | D2 | TPL-03, DEF-05 |
 | `email_template` | Versioned email wording per event | D2 | NTF-02, NTF-10 |
+| `blank_form` | One blank TDW form file (TDW 01 to TDW 13) that the Coordinator uploaded. The newest row of a form code is the live file. With no row, the original in `public/forms` is the live file. Append-only. | D2 | DOC-01, TPL-02 |
 | `submission_pr` | The container of commits for one milestone | D3 | REV-01, REV-07 |
 | `manuscript_commit` | One ordinal manuscript upload | D3 | REV-02, REV-08 |
 | `critique_thread` | Feedback tied to one commit | D4 | REV-04, 05, 06, 12 |
@@ -340,6 +342,16 @@ erDiagram
         uuid uploaded_by_user_id FK
         timestamptz uploaded_at
     }
+    blank_form {
+        uuid id PK
+        form_code form_code "TDW_01 to TDW_13"
+        text file_key UK "write-once"
+        text sha256
+        bigint size_bytes
+        text mime_type "doc or docx"
+        uuid uploaded_by_user_id FK "a Coordinator"
+        timestamptz created_at
+    }
     document_event {
         bigint id PK
         uuid document_record_id FK
@@ -543,6 +555,7 @@ erDiagram
     app_user ||--o{ notification_preference : "sets"
     app_user ||--o{ saved_filter : "saves"
     app_user ||--o{ audit_record : "acts in"
+    app_user ||--o{ blank_form : "uploads"
 ```
 
 ### 4.2 Derived facts (compute, do not store)
@@ -594,9 +607,9 @@ erDiagram
 | INV-06 | A new commit clears `submission_pr.ready_commit_id`. | `submission_pr` | DL (same transaction) | FR-REV-07 |
 | INV-07 | Only `critique_thread.author_user_id` can set `state` to `RESOLVED`. The same rule applies to `document_comment`. | `critique_thread`, `document_comment` | DL | BR-05, FR-REV-11 |
 | INV-08 | Append-only tables accept INSERT only. | §1 list | DB (grants + trigger) | BR-19, NFR-03 |
-| INV-09 | `file_key` is unique and never reused. No delete link exists. The server alone may delete a stored file for an approved privacy request (FR-PRV-05). The row, key and hash stay. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
-| INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file` | DB check + DL (T3) | NFR-02 |
-| INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript) or PDF or image (scan). | `manuscript_commit`, `document_file` | DB check + DL | NFR-10, AS-11 |
+| INV-09 | `file_key` is unique and never reused. No delete link exists. The server alone may delete a stored file for an approved privacy request (FR-PRV-05). The row, key and hash stay. | `manuscript_commit`, `document_file`, `blank_form` | DB unique + storage policy | BR-19 |
+| INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file`, `blank_form` | DB check + DL (T3). `blank_form`: DL only. | NFR-02 |
+| INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript), PDF or image (scan), or Word `.doc` or `.docx` (blank form). | `manuscript_commit`, `document_file`, `blank_form` | DB check + DL. `blank_form`: DL only. | NFR-10, AS-11 |
 | INV-12 | `defense_attempt.proposed_date` is at least `min_notice_days` after Gate 1b. | `defense_attempt` | DL | BR-09, FR-DEF-01 |
 | INV-13 | `scheduled_start_at` is set only when the FR-DOC-08 checklist is complete. | `defense_attempt` | DL | FR-DEF-03 |
 | INV-14 | An `evaluation_entry` is created or changed only after `scheduled_start_at` and before `verified_at`. | `evaluation_entry` | DL | BR-10, FR-DEF-06 |
@@ -676,6 +689,8 @@ A blocked account (`not_in_use_at` set, INV-36) has no row access for any role. 
 The record rules of an approved deletion are data in `src/server/domain/privacy-rules.ts`, one rule for each table. `src/server/data/privacy-delete.ts` runs them in one transaction: it never updates an append-only table (INV-08).
 
 `privacy_request`: only an active Coordinator reads and writes it, through `requirePrivacyActor` (`src/server/data/privacy-guard.ts`) and `recordPrivacyRequest` (`src/server/data/privacy-log.ts`). The guard refuses the Coordinator's own account and the last active Coordinator (FR-PRV-06, BR-18).
+
+`blank_form`: only an active Coordinator lists and adds rows (`src/server/data/blank-forms.ts`). Each active user gets a short read link to the newest file through `/forms/TDW-NN`. A signed-out user goes to the sign-in page. `D1` goes in-app to each active Student who is not blocked (issue #139).
 
 `sign_in_attempt` has no role scope. Only two actions read and write it (`src/server/data/sign-in-limit.ts`): the email sign-in, before any user is known, and the current-password check of the account settings panel.
 
