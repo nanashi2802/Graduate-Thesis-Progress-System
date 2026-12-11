@@ -125,27 +125,17 @@ function Shade({ children, className, treatment }: { children: ReactNode; classN
 
 const footLink = "underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** The note and the photo credit on a maroon wash with the landing page's triangle lattice (spec §5.1b). */
+/** The note and photo credit on the LOGIN frame, with the supplied book pattern (FR-ACC-01, FR-ACC-08, UX-D-18). */
 function FootnoteBand() {
-  const pattern = useId();
   return (
     <footer className="relative overflow-hidden bg-linear-to-b from-transparent via-footnote-mid to-footnote-ground px-4 pt-16 pb-6 sm:px-8">
-      <svg aria-hidden="true" className="absolute inset-0 size-full [mask-image:linear-gradient(to_top,black,transparent)]">
-        <defs>
-          <pattern id={pattern} width="40" height="69.28" patternUnits="userSpaceOnUse">
-            <path data-slot="auth-footnote-pattern" d="M0 0H40M0 34.64H40M0 0L40 69.28M40 0L0 69.28" fill="none" stroke="var(--footnote-line)" strokeWidth="1" />
-            <g fill="var(--footnote-node)">
-              <circle cx="0" cy="0" r="1.5" />
-              <circle cx="40" cy="0" r="1.5" />
-              <circle cx="20" cy="34.64" r="1.5" />
-              <circle cx="0" cy="69.28" r="1.5" />
-              <circle cx="40" cy="69.28" r="1.5" />
-            </g>
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#${pattern})`} />
-      </svg>
-      <div className="relative mx-auto max-w-[400px] text-footnote-fg">
+      <div
+        aria-hidden="true"
+        data-slot="auth-footnote-pattern"
+        className="pointer-events-none absolute inset-0 bg-repeat [mask-image:linear-gradient(to_top,black,transparent)]"
+        style={{ backgroundImage: "var(--footnote-pattern-image)", backgroundSize: "160px 128px" }}
+      />
+      <div className="relative z-10 mx-auto max-w-[400px] text-footnote-fg">
         <p className="text-[13px] leading-5 font-medium">{LOGIN_TEXT.note}</p>
         <p className="mt-1 text-xs leading-5">
           <Link className={footLink} href="/privacy">
