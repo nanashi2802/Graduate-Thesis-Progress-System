@@ -372,7 +372,7 @@ export default function Home() {
               <Eyebrow className="text-gold-300">The result</Eyebrow>
               <h2 id="result-title" className="mt-4 text-[clamp(2rem,4vw,3rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-white">
                 No more{" "}
-                <span className="font-[family-name:var(--font-landing-serif)] font-semibold text-gold-300 italic">
+                <span className="font-[family-name:var(--font-landing-serif)] font-semibold text-gold-300">
                   “Where is my thesis?”
                 </span>
               </h2>
