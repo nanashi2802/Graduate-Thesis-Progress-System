@@ -127,7 +127,7 @@ export async function studentTracker(ctx: DataContext, now: Date = new Date()): 
     ctx.db
       .select()
       .from(defenseAttempt)
-      .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held"])))
+      .where(and(eq(defenseAttempt.milestoneInstanceId, current.id), inArray(defenseAttempt.status, ["scheduled", "held", "closed"])))
       .orderBy(desc(defenseAttempt.attemptNo))
       .limit(1),
     titleLocked(ctx.db, thesis.id),
