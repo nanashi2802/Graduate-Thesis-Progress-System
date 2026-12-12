@@ -74,8 +74,8 @@ export async function afterSignInPath(user?: { id: string; email: string; emailV
     await getAuth().signOut();
     if (state.status === "no_account" && state.authUserId) {
       // AD-A-005. A failure must not hide the reason: `removeStrayAuthUser` is the fallback.
-      await removeUnknownGoogleUser(getDb(), state.authUserId).catch(() => {
-        console.error("The Neon Auth user of a sign-in with no account was not removed.");
+      await removeUnknownGoogleUser(getDb(), state.authUserId).catch((e) => {
+        console.error("The Neon Auth user of a sign-in with no account was not removed.", e instanceof Error ? e.message : "");
       });
     }
     // A blocked account has its own message (FR-PRV-04). Deactivated is checked first: it is the older state.

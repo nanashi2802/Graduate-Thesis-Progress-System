@@ -41,6 +41,19 @@ describe("removeStrayAuthUser", () => {
     expect((await authEmails()).map((r) => r.email)).toContain("linked@example.test");
   });
 
+  // Two requests for one address: the Neon Auth user of the first exists before its account row (FR-ACC-05).
+  it("keeps the sign-in of an account that another request is making", async () => {
+    const input = { fullName: "Fake New", email: "new@example.test", role: "adviser" as const };
+    const second = vi.fn<CreateAuthUser>().mockRejectedValue(new Error("already exists"));
+    const row = await createAccount({ db, actor: coordinator }, input, async ({ email }) => {
+      await db.execute(sql`insert into neon_auth."user" (id, email) values (${LINKED}::uuid, ${email})`);
+      await db.execute(sql`insert into neon_auth.account values (${LINKED}, 'credential')`);
+      await expect(createAccount({ db, actor: coordinator }, input, second)).rejects.toThrow("already exists");
+      return { authUserId: LINKED };
+    });
+    expect((await authEmails()).map((r) => r.id)).toContain(row.authUserId);
+  });
+
   it("is for the Coordinator only (NFR-01)", async () => {
     const adviser = await makeUser(db, "adviser");
     await expect(removeStrayAuthUser({ db, actor: { userId: adviser.id, role: "adviser", isActive: true } }, "stranger@example.test")).rejects.toThrow();

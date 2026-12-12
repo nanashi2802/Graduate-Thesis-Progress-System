@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
+import { isStrayAuthUser } from "./actors";
 import { InputProblem } from "./coordinator";
 import { appLink } from "@/server/notify/link";
 import { sendEmail } from "@/server/notify/email";
@@ -135,14 +136,10 @@ export const unfinishedMove = (email: string) => `The sign-in address is now ${e
 
 // Clears a Neon Auth user that holds the address but has no account, so the Coordinator can use the address
 // (AD-A-005). Sign-in removes most of them (`removeUnknownGoogleUser`). Sessions and links go too (ON DELETE CASCADE).
-// A Neon Auth user that an account names is never removed (FR-ACC-06).
 export async function removeStrayAuthUser(ctx: DataContext, email: string): Promise<void> {
   requireActive(ctx.actor);
   if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator removes a stray sign-in");
-  await ctx.db.execute(sql`
-    delete from neon_auth."user" nu
-    where lower(nu.email) = ${email.trim().toLowerCase()}
-      and not exists (select 1 from app.app_user au where au.auth_user_id = nu.id::text)`);
+  await ctx.db.execute(sql`delete from neon_auth."user" nu where lower(nu.email) = ${email.trim().toLowerCase()} and ${isStrayAuthUser}`);
 }
 
 // A Google link belongs to the Google account of the old address, so an email change removes it.

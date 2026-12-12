@@ -33,14 +33,15 @@ export async function resolveActor(db: Db, identity: AuthIdentity): Promise<Acto
   return { userId: row.id, role: row.role, isActive: row.isActive, isBlocked: row.notInUseAt !== null };
 }
 
+// A Neon Auth user `nu` that is safe to delete (AD-A-005): no account names it (FR-ACC-06), and it has no password.
+// The Coordinator makes a user with a password just before the `app_user` row, so that one stays (FR-ACC-05).
+export const isStrayAuthUser = sql`
+  not exists (select 1 from app.app_user au where au.auth_user_id = nu.id::text)
+  and not exists (select 1 from neon_auth.account a where a."userId"::text = nu.id::text and a."providerId" = 'credential')`;
+
 // Neon Auth has no switch to stop a Google sign-up (AD-A-005), so a Google sign-in with no app account makes
 // a Neon Auth user. Sign-in calls this to remove it. There is no actor here: the caller passes only the id from
-// the verified session, and the query removes nothing that an account names (FR-ACC-06, NFR-01).
-// A user with a password stays: the Coordinator makes that user just before the `app_user` row (FR-ACC-05).
+// the verified session (NFR-01).
 export async function removeUnknownGoogleUser(db: Db, authUserId: string): Promise<void> {
-  await db.execute(sql`
-    delete from neon_auth."user" nu
-    where nu.id::text = ${authUserId}
-      and not exists (select 1 from app.app_user au where au.auth_user_id = nu.id::text)
-      and not exists (select 1 from neon_auth.account a where a."userId"::text = nu.id::text and a."providerId" = 'credential')`);
+  await db.execute(sql`delete from neon_auth."user" nu where nu.id::text = ${authUserId} and ${isStrayAuthUser}`);
 }
