@@ -5,8 +5,7 @@ import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { notBlocked } from "./privacy-filter";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { afterAccountCreated, type AfterCreate, type CreateAuthUser } from "./accounts";
-import { DuplicateEmailError } from "./accounts";
+import { afterAccountCreated, DuplicateEmailError, removeStrayAuthUser, type AfterCreate, type CreateAuthUser } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import {
@@ -72,6 +71,7 @@ export async function createStudent(
   const [taken] = await ctx.db.select({ id: appUser.id }).from(appUser).where(eq(appUser.email, email));
   if (taken) throw new DuplicateEmailError();
 
+  await removeStrayAuthUser(ctx, email);
   const { authUserId } = await createAuthUser({ name: input.fullName.trim(), email, password });
   const versionId = await latestVersionId(ctx.db, "proposal");
   const created = await ctx.db.transaction(async (tx) => {

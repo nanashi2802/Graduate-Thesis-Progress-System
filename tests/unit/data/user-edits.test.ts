@@ -20,9 +20,6 @@ beforeEach(async () => {
   c = await makeThesisChain(db);
   coordinator = { userId: c.coordinator.id, role: "coordinator", isActive: true };
   move = vi.fn<MoveAuthEmail>(async () => {});
-  // Neon Auth owns this table. The app only deletes a Google link from it.
-  await db.execute(sql`create schema if not exists neon_auth`);
-  await db.execute(sql`create table neon_auth.account ("userId" text, "providerId" text)`);
 });
 
 describe("updateUser", () => {
@@ -140,7 +137,7 @@ describe("updateUser and the sign-in account (issue #91, FR-ACC-05, FR-NTF-08, D
   // Issue 5: the move replaced the password, so the put-back also sends a password link.
   it("puts the sign-in address back with a password link when the app save fails", async () => {
     const authUserId = await linked();
-    await db.execute(sql`drop table neon_auth.account`); // The transaction fails.
+    await db.execute(sql`drop table app.audit_record`); // The transaction fails.
     await expect(updateUser(as(), c.adviser.id, { email: "new@example.test" }, move)).rejects.toThrow(
       `The save did not finish, and the address is still ${c.adviser.email}. The old password no longer works`,
     );
@@ -157,7 +154,7 @@ describe("updateUser and the sign-in account (issue #91, FR-ACC-05, FR-NTF-08, D
   // Issue 6: the two addresses differ, so the Coordinator must see what to do.
   it("tells the Coordinator to save again when the put-back also fails", async () => {
     await linked();
-    await db.execute(sql`drop table neon_auth.account`);
+    await db.execute(sql`drop table app.audit_record`);
     move.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("down"));
     await expect(updateUser(as(), c.adviser.id, { email: "new@example.test" }, move)).rejects.toThrow(
       "The sign-in address is now new@example.test, but the save did not finish. Save new@example.test again.",
@@ -166,7 +163,7 @@ describe("updateUser and the sign-in account (issue #91, FR-ACC-05, FR-NTF-08, D
 
   it("sends no link and keeps the database error when the Coordinator's own save fails", async () => {
     await db.update(s.appUser).set({ authUserId: "auth-self" }).where(eq(s.appUser.id, coordinator.userId));
-    await db.execute(sql`drop table neon_auth.account`);
+    await db.execute(sql`drop table app.audit_record`);
     const err = await updateUser(as(), coordinator.userId, { email: "me@example.test" }, move).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).not.toContain("The save did not finish");

@@ -3,7 +3,7 @@
 import "server-only";
 import { and, asc, eq, ne, or } from "drizzle-orm";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, unfinishedMove, type MoveAuthEmail, type ResetAuthPassword } from "./accounts";
+import { deleteGoogleLink, DuplicateEmailError, passwordResetNotice, removeStrayAuthUser, unfinishedMove, type MoveAuthEmail, type ResetAuthPassword } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import { notBlocked } from "./privacy-filter";
@@ -119,6 +119,7 @@ export async function updateUser(ctx: DataContext, userId: string, edit: UserEdi
       ? { authUserId: user.authUserId, email: set.email, previousEmail: user.email, revokeAccess: userId !== ctx.actor.userId }
       : null;
   if (!move) return save();
+  await removeStrayAuthUser(ctx, move.email);
   await moveAuthEmail(move);
   try {
     return await save();
