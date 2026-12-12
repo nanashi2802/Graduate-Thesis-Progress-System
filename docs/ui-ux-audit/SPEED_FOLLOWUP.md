@@ -71,7 +71,7 @@ Not needed for speed now. The largest table has 233 rows (dev data).
 | Student, Adviser and Panel Member home pages | 634, 359 and 459 ms on a development machine. The target is about 300 ms. |
 | Deployment | Not measured |
 | Cold start | Not captured |
-| Production URL | `thesisko-pup.vercel.app` (since 6 Dec 2026; `thesisko-tau.vercel.app` still serves the app). Production builds from `main`, which takes a pull request from `dev` only. |
+| Production URL | `thesisko-pup.me` (since 11 Dec 2026, PRD D-36; it redirects to `www.thesisko-pup.me`). `thesisko-pup.vercel.app` and `thesisko-tau.vercel.app` still serve the app. Production builds from `main`, which takes a pull request from `dev` only. |
 | A click with a cold prefetch cache | Shows no loading mark |
 | Older laptops | Only a slowed processor was tested. The landing page froze for 1.9 s at 6 times slower. Test a real old laptop. |
 | PDF drawing speed | Not measured |
