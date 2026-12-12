@@ -67,6 +67,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** Block in the app. Neon Auth has `disableSignUp` for email and password (it is on), but the Neon project settings show no such switch for the shared Google provider. So a Google sign-in with a new email can make a row in `neon_auth.user`. The app treats only an `app_user` row that the Coordinator made as an account (FR-ACC-04, FR-ACC-05, D-23). After each sign-in, a user with no `app_user` row, or a deactivated one, is signed out at once and sees the reason. The first sign-in links `app_user.auth_user_id` by the email address. A linked row never moves to another Neon Auth user.
 - **Risk:** medium. A stray `neon_auth.user` row can stay for a Google user who has no account. It has no access, because each portal and each data-layer call needs an `app_user` row. The human must check with a real Google user (P0-E03-T03, open item). Linking by email trusts the email that Neon Auth gives. For Google, Google verifies the email.
 - **Undo:** revert the commits with AD-A-005. If Neon adds a Google sign-up switch, turn it on as well.
+- **Update (12 Dec 2026, owner, pull request #144):** a stray user held its address, so the Coordinator could not make an account with it or change an email to it. The app now deletes a stray user with SQL in `neon_auth."user"`: at sign-in after the sign-out, and before the Coordinator uses the address. A stray user has no `app_user` row and no password. **Risk:** medium. The delete is permanent: a revert does not bring the users back, but the person can sign in with Google again. The SQL depends on the Neon Auth tables and on ON DELETE CASCADE, so a Neon change can break it. At sign-in a failed delete is only logged, but in a Coordinator action it stops the action. A user with a password and no account (a save that stopped halfway) still holds its address, and only a manual delete in Neon clears it.
 
 ### AD-A-006 — Coordinator path and the bootstrap Coordinator
 - **Task:** P0-E03-T02
@@ -89,6 +90,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Risk:** low. The preview pattern lets any preview of this Vercel project use the bucket, which is intended. A new domain needs a new rule. CORS does not stop a holder of a valid signed link outside a browser; the short link life does.
 - **Undo:** edit the origin list and run `pnpm storage:cors` again.
 - **Update (6 Dec 2026, owner):** the production address is now `https://thesisko-pup.vercel.app`. The rule and the script add it and keep `https://thesisko-tau.vercel.app`, which Vercel still serves. Production `APP_URL` names the new address. Neon Auth trusted domains need the new address too (owner, Neon console).
+- **Update (11 Dec 2026, owner):** the production domain is now `thesisko-pup.me` (D-36). The rule on the bucket and the script add `https://thesisko-pup.me` and `https://www.thesisko-pup.me`. They keep the two `vercel.app` addresses.
 
 ### AD-A-009 — Spike screen `/coordinator/spike-files` and the PDF viewer
 - **Task:** P0-E04-T03
@@ -103,6 +105,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** Project `thesisko` in the personal Hobby scope. Vercel gave the production domain `thesisko-tau.vercel.app`, because `thesisko.vercel.app` is taken. Framework preset `nextjs`. Node.js `24.x` (the current LTS; `package.json` asks for 22 or newer). The Git production branch stays `main` (`AGENTS.md` §13.8). CORS origins sent to `agent-a`: the production origin, `https://thesisko-*-yushinbjornmatsuda-9110s-projects.vercel.app` for previews, and `http://localhost:3000`.
 - **Risk:** low. The domain name can change later with a custom domain. Then the CORS rule must change too.
 - **Undo:** Rename or delete the Vercel project. Update the CORS rule on `thesis-files`.
+- **Update (11 Dec 2026, owner):** the project has the custom domain `thesisko-pup.me` (D-36). The CORS rule has it (AD-A-008).
 
 ### AD-B-002 — Resend through its REST API, with no SDK
 - **Task:** P0-E05-T04
@@ -124,6 +127,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** The optional variable `NOTIFY_TEST_TO` in `.env.example`. It adds no new route to secure. It proves the cron and the email in one run. The email holds the event, the next action, the deadline and a link only (FR-NTF-02, `AGENTS.md` §10). Remove the variable in Vercel after the spike.
 - **Risk:** low. In Vercel, `NOTIFY_TEST_TO` is `delivered@resend.dev`, the Resend test address. It proves the send and puts no personal address in Vercel. With `onboarding@resend.dev`, Resend sends only to that address or to the account owner.
 - **Undo:** Remove the variable, and remove the test branch in `src/server/notify/daily.ts`.
+- **Update (11 Dec 2026, owner):** Production sends from the verified domain `mail.thesisko-pup.me` (D-36), so it can send to any address. Preview still uses `onboarding@resend.dev`.
 
 ### AD-B-005 — Start the P1-E04 domain part before the Phase 1 gates
 - **Task:** P1-E04-T01, P1-E04-T02

@@ -1,9 +1,10 @@
 // Signed links to Neon Object Storage (NFR-02, NFR-12, INV-09, BR-19, DFD T1 to T5). Server only.
 // The browser sends the bytes straight to storage. The server never receives them.
-// This module has no delete function, and it issues no delete link (BR-19).
+// It issues no delete link, and no route returns one (BR-19, AGENTS.md §10). The one delete is `deleteStoredFile`:
+// only the server runs it, for an approved privacy deletion (FR-PRV-05). The CORS rule keeps GET, HEAD and PUT.
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { base64ToHex, hexToBase64, newFileKey, uploadProblem, type UploadRequest } from "./rules";
 
@@ -71,6 +72,15 @@ export async function checkStoredFile(key: string, sha256: string, size: number)
 }
 
 // T5. A short-lived read link. The viewer loads page ranges with it.
-export async function createReadLink(key: string): Promise<string> {
-  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn: LINK_SECONDS });
+// `fileName` makes it a download with that name (issue #139: `TDW-07.docx`, not the key).
+export async function createReadLink(key: string, fileName?: string): Promise<string> {
+  const disposition = fileName ? `attachment; filename="${fileName}"` : undefined;
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key, ResponseContentDisposition: disposition }), { expiresIn: LINK_SECONDS });
+}
+
+// FR-PRV-05: remove one stored file for an approved privacy deletion. Server only, no link. The key stays in its row
+// and is never issued again (INV-09). Idempotent: storage answers success for a key that is already gone.
+// The caller (`deleteUser`, src/server/data/privacy-delete.ts) checks the Coordinator and the request first (NFR-01).
+export async function deleteStoredFile(key: string, client: Pick<S3Client, "send"> = s3()): Promise<void> {
+  await client.send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
 }

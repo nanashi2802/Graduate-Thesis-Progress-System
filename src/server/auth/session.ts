@@ -5,14 +5,14 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import type { Actor } from "@/server/data/access";
-import { resolveActor } from "@/server/data/actors";
+import { removeUnknownGoogleUser, resolveActor } from "@/server/data/actors";
 import { getDb } from "@/server/data/db";
 import type { UserRole } from "@/server/data/schema";
 import { getAuth } from "./neon-auth";
 
 export type SessionState =
   | { status: "signed_out" }
-  | { status: "no_account" }
+  | { status: "no_account"; authUserId?: string }
   | { status: "ok"; actor: Actor };
 
 // One session read per request: the role gate, the shell and the page share it (React cache).
@@ -28,7 +28,7 @@ async function stateFor(user: { id: string; email: string; emailVerified?: boole
   const actor = await resolveActor(getDb(), { authUserId: user.id, email: user.email,
     emailVerified: user.emailVerified === true,
   });
-  return actor ? { status: "ok", actor } : { status: "no_account" };
+  return actor ? { status: "ok", actor } : { status: "no_account", authUserId: user.id };
 }
 
 export const PORTAL: Record<UserRole, string> = {
@@ -58,21 +58,29 @@ export async function getRoleState(role: UserRole): Promise<SessionState> {
 }
 
 export function roleDecision(state: Exclude<SessionState, { status: "signed_out" }>, role: UserRole): RoleCheck {
-  if (state.status === "no_account" || !state.actor.isActive) return { ok: false, home: null };
+  if (state.status === "no_account" || !state.actor.isActive || state.actor.isBlocked) return { ok: false, home: null };
   if (state.actor.role !== role) return { ok: false, home: PORTAL[state.actor.role] };
   return { ok: true, actor: state.actor };
 }
 
-// Where a new sign-in goes (D-23). A sign-in with no app account, or a deactivated one,
+// Where a new sign-in goes (D-23). A sign-in with no app account, or a deactivated or blocked one,
 // is signed out at once, so it keeps no session. A server action passes the user from the
 // sign-in result, because the new session cookie is not readable in the same request.
 // Issue #93: `next` (the link the user opened) wins when it is a safe path in the user's own portal (`safeNext`).
 export async function afterSignInPath(user?: { id: string; email: string; emailVerified?: boolean }, next?: unknown): Promise<string> {
   const state = user ? await stateFor(user) : await getSessionState();
   if (state.status === "signed_out") return "/login";
-  if (state.status === "no_account" || !state.actor.isActive) {
+  if (state.status === "no_account" || !state.actor.isActive || state.actor.isBlocked) {
     await getAuth().signOut();
-    return `/login?error=${state.status === "no_account" ? "no_account" : "deactivated"}`;
+    if (state.status === "no_account" && state.authUserId) {
+      // AD-A-005. A failure must not hide the reason: `removeStrayAuthUser` is the fallback.
+      await removeUnknownGoogleUser(getDb(), state.authUserId).catch((e) => {
+        console.error("The Neon Auth user of a sign-in with no account was not removed.", e instanceof Error ? e.message : "");
+      });
+    }
+    // A blocked account has its own message (FR-PRV-04). Deactivated is checked first: it is the older state.
+    const error = state.status === "no_account" ? "no_account" : !state.actor.isActive ? "deactivated" : "blocked";
+    return `/login?error=${error}`;
   }
   const home = PORTAL[state.actor.role];
   return safeNext(next, home.slice(0, home.indexOf("/", 1))) ?? home;

@@ -1,6 +1,6 @@
 // Map a Neon Auth user to an app account (D-23, AD-A-005). Server only.
 import "server-only";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { Actor } from "./access";
 import type { Db } from "./db";
 import { appUser } from "./schema";
@@ -30,5 +30,18 @@ export async function resolveActor(db: Db, identity: AuthIdentity): Promise<Acto
       .set({ authUserId: identity.authUserId })
       .where(and(eq(appUser.id, row.id), isNull(appUser.authUserId)));
   }
-  return { userId: row.id, role: row.role, isActive: row.isActive };
+  return { userId: row.id, role: row.role, isActive: row.isActive, isBlocked: row.notInUseAt !== null };
+}
+
+// A Neon Auth user `nu` that is safe to delete (AD-A-005): no account names it (FR-ACC-06), and it has no password.
+// The Coordinator makes a user with a password just before the `app_user` row, so that one stays (FR-ACC-05).
+export const isStrayAuthUser = sql`
+  not exists (select 1 from app.app_user au where au.auth_user_id = nu.id::text)
+  and not exists (select 1 from neon_auth.account a where a."userId"::text = nu.id::text and a."providerId" = 'credential')`;
+
+// Neon Auth has no switch to stop a Google sign-up (AD-A-005), so a Google sign-in with no app account makes
+// a Neon Auth user. Sign-in calls this to remove it. There is no actor here: the caller passes only the id from
+// the verified session (NFR-01).
+export async function removeUnknownGoogleUser(db: Db, authUserId: string): Promise<void> {
+  await db.execute(sql`delete from neon_auth."user" nu where nu.id::text = ${authUserId} and ${isStrayAuthUser}`);
 }

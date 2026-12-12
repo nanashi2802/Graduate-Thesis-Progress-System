@@ -1,7 +1,7 @@
 # SITEMAP — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.2 draft · 3 Dec 2026 (UX-X-04, R7d-g A: `/login/reset` is a sub-route of Sign in). 1 Dec 2026 (issue #91: Account settings panel, failed-email message). 23 Nov 2026 (the owner added the public landing page `/`). 1.1 · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
+**Version:** 1.2 draft · 10 Dec 2026 (owner: C9 and C11 are two tabs of Users, Accounts and Privacy; C11 moves to `/coordinator/users/privacy`). 3 Dec 2026 (UX-X-04, R7d-g A: `/login/reset` is a sub-route of Sign in). 1 Dec 2026 (issue #91: Account settings panel, failed-email message). 23 Nov 2026 (the owner added the public landing page `/`). 1.1 · 24 Nov 2026 (design session: Thesis process route, locked sidebar items, design pointer)
 **Derived from:** Unified Thesis Process v1.1 (Parts 3 and 4), Operational Flow, DFD and Sitemap v3.1 (Part 4), Functional Requirements v1.1
 **Rule for this file:** This file holds no new rule. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `PRD.md`, `USERFLOW.md`, `DFD.md`, `ERD.md`
@@ -13,8 +13,8 @@
 | Item | Value |
 | :---- | :---- |
 | Portals | 4: `/student`, `/adviser`, `/panel`, `/coordinator` |
-| Routes | 33: 3 public (`/`, `/privacy` (draft privacy notice, NFR-07), and `/login` with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 11 Coordinator |
-| Screens | Landing page, Sign in, 26 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C10), and 1 shared submission view (SV) on 4 routes |
+| Routes | 34: 3 public (`/`, `/privacy` (draft privacy notice, NFR-07), and `/login` with its sub-route `/login/reset`), 8 Student, 6 Adviser, 5 Panel Member, 12 Coordinator |
+| Screens | Landing page, Sign in, 27 role screens (S1 to S6, PROCESS, A1 to A5, P1 to P4, C1 to C11), and 1 shared submission view (SV) on 4 routes |
 | Page-frame panels | 4, with no route: notification center, account settings, preferences, search |
 
 ## 2. Global access rules
@@ -67,7 +67,8 @@
 | `/coordinator/defense/[defenseId]` | Coordinator | Sheets, Minutes, close | C6 | DEF-08 to DEF-10, WFL-06, REV-13 |
 | `/coordinator/clearance` | Coordinator | Clearance and Gate 2 record | C7 | CLR-01 to CLR-04, WFL-07, WFL-10 |
 | `/coordinator/templates` | Coordinator | Milestone templates and parameters | C8 | TPL-01 to TPL-05, NTF-10 |
-| `/coordinator/users` | Coordinator | Users and roles | C9 | ACC-05, ACC-06 |
+| `/coordinator/users` | Coordinator | Users, Accounts tab: users and roles | C9 | ACC-05, ACC-06 |
+| `/coordinator/users/privacy` | Coordinator | Users, Privacy tab: block, unblock, delete, request log | C11 | PRV-01, PRV-04, PRV-05, PRV-06 |
 | `/coordinator/audit` | Coordinator | Audit trail and CSV export | C10 | RPT-01, RPT-02, NTF-07 |
 | `/coordinator/submission/[id]` | Coordinator | Shared submission view and dossier export | SV | SUB-01 to SUB-05, DOC-10 |
 
@@ -112,6 +113,7 @@ flowchart LR
     C --> C7["clearance (C7)"]
     C --> C8["templates (C8)"]
     C --> C9["users (C9)"]
+    C9 --> C11["users/privacy (C11)"]
     C --> C10["audit (C10)"]
     C --> SVc["submission/[id] (SV)"]
 ```
@@ -195,7 +197,8 @@ flowchart LR
 | C6 | Defense | Entry tracker, sheets, verdict, Minutes, revision items, Close, Certification | Close needs every sheet verified and the Minutes issued. |
 | C7 | Clearance | Outside-status selectors, Gate 2 tracker, evidence, Close | CLEARED needs every item verified. |
 | C8 | Templates | Milestone templates, parameters, target dates, email wording | A change makes a new template version. Running instances keep their version. |
-| C9 | Users | User table, role, email address, failed-email message | One role per account (BR-03). An email change also changes the sign-in address, ends the old access and sends a password link (FR-ACC-05, FR-ACC-08). |
+| C9 | Users, Accounts tab | User table, role, email address, failed-email message, Blocked or Deleted state (Edit then shows its reason) | One role per account (BR-03). An email change also changes the sign-in address, ends the old access and sends a password link (FR-ACC-05, FR-ACC-08). |
+| C11 | Users, Privacy tab | People with their state, Block and Unblock with the request fields (date, identity check code, approval reference), the request log. A blocked action shows its reason. | Only an active Coordinator. Not the own account, not the last active Coordinator (BR-18). A block ends the sessions and hides the data. Delete comes later (FR-PRV-05). |
 | C10 | Audit | Filters (Student, actor, action, date), result table, CSV export | Read only. Includes email events. |
 
 ### 7.5 Shared submission view (SV)

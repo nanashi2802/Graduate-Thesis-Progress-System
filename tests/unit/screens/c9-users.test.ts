@@ -47,6 +47,17 @@ describe("C9 view (R7d.9)", () => {
     expect(m[0]).toContain("Add faculty");
   });
 
+  // FR-PRV-04, BR-18: C9 marks a blocked or deleted account, and Edit names why it is closed. Only C11 changes it.
+  it("a blocked or deleted account shows its privacy state, not Active, and Edit shows the reason", () => {
+    const out = html({ users: [ME, user({ privacy: "blocked" }), user({ id: "u2", fullName: "Engr. Paolo Cruz (fake)", privacy: "deleted", isActive: false })] });
+    expect(out).toContain(">Blocked<");
+    expect(out).toContain(">Deleted<");
+    expect(out).not.toContain(">Deactivated<");
+    expect(out.match(/>Active</g)?.length).toBe(1); // only the Coordinator's own row
+    expect(out).toContain(C9_TEXT.privacy.blocked);
+    expect(out).toContain(C9_TEXT.privacy.deleted);
+  });
+
   it("the role chips filter the list", () => {
     const users = [ME, user(), user({ id: "u2", fullName: "Engr. Paolo Cruz (fake)", role: "panel_member" })];
     const out = html({ users, filter: "panel_member" });

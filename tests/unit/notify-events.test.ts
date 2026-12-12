@@ -11,8 +11,9 @@ import {
 const CODES = Object.keys(EVENTS) as EventCode[];
 
 describe("event catalog (FR §4.10)", () => {
-  it("has the 24 use cases of the email table", () => {
-    expect(CODES).toHaveLength(24);
+  it("has the 24 use cases of the email table, and the in-app event D1 (issue #139)", () => {
+    expect(CODES).toHaveLength(25);
+    expect(CODES).toContain("D1");
     for (const c of CODES) expect(EVENTS[c].code).toBe(c);
   });
 

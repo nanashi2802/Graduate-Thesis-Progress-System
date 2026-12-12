@@ -5,6 +5,7 @@
 // with an `email_log` row is never sent again.
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { notBlocked, studentNotBlocked } from "./privacy-filter";
 import { residency } from "@/server/domain/residency";
 import { digestHeadline, groupDigests, type DigestCode, type DigestItem } from "@/server/notify/digest";
 import { buildNotificationEmail, isOptional, type EventCode } from "@/server/notify/events";
@@ -69,7 +70,7 @@ export async function sendReminders(db: Db, now: Date, sendMail: EmailPort | nul
   const dayStart = new Date(`${today}T00:00:00+08:00`);
   const off = await turnedOffSet(db);
   let made = 0;
-  for (const thesis of await db.select().from(thesisInstance)) {
+  for (const thesis of await db.select().from(thesisInstance).where(studentNotBlocked())) {
     const ms = await db.select().from(milestoneInstance).where(eq(milestoneInstance.thesisInstanceId, thesis.id)).orderBy(desc(milestoneInstance.openedAt));
     const open = ms.find((m) => !(DONE as readonly string[]).includes(m.status));
     if (!open) continue;
@@ -119,7 +120,7 @@ export async function sendDigests(db: Db, sendMail: EmailPort | null, link: stri
     .from(notification)
     .innerJoin(appUser, eq(appUser.id, notification.recipientUserId))
     .leftJoin(emailLog, eq(emailLog.notificationId, notification.id))
-    .where(and(inArray(notification.eventCode, DIGEST_CODES), isNull(emailLog.id)))
+    .where(and(inArray(notification.eventCode, DIGEST_CODES), isNull(emailLog.id), notBlocked()))
     .orderBy(asc(notification.createdAt));
   const entries: { n: (typeof rows)[number]; item: DigestItem }[] = [];
   for (const n of rows) {

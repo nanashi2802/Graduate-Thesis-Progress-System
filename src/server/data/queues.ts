@@ -25,6 +25,7 @@ import {
   templateRequiredItem,
   thesisInstance,
 } from "./schema";
+import { studentNotBlocked } from "./privacy-filter";
 import { canReadManuscript } from "./scope";
 import { adviseeLoad } from "./templates";
 
@@ -112,7 +113,7 @@ export async function adviserDashboard(ctx: DataContext, now: Date = new Date())
     .innerJoin(thesisInstance, eq(thesisInstance.id, milestoneInstance.thesisInstanceId))
     .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
     .leftJoin(submissionPr, eq(submissionPr.milestoneInstanceId, milestoneInstance.id))
-    .where(eq(thesisInstance.adviserUserId, ctx.actor.userId))
+    .where(and(eq(thesisInstance.adviserUserId, ctx.actor.userId), studentNotBlocked()))
     .orderBy(asc(student.fullName), asc(milestoneInstance.openedAt));
 
   const daysSince = (d: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / DAY_MS));
@@ -285,7 +286,7 @@ export async function panelDashboard(ctx: DataContext, now: Date = new Date()): 
     .innerJoin(thesisInstance, eq(thesisInstance.id, milestoneInstance.thesisInstanceId))
     .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
     .leftJoin(submissionPr, eq(submissionPr.milestoneInstanceId, milestoneInstance.id))
-    .where(inArray(milestoneInstance.thesisInstanceId, thesisIds))
+    .where(and(inArray(milestoneInstance.thesisInstanceId, thesisIds), studentNotBlocked()))
     .orderBy(asc(milestoneInstance.openedAt));
 
   // One assignment for each role the member holds: each seat (the Evaluation Committee and the Final Panel can both

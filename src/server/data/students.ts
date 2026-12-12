@@ -3,9 +3,9 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { notBlocked } from "./privacy-filter";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
-import { afterAccountCreated, type AfterCreate, type CreateAuthUser } from "./accounts";
-import { DuplicateEmailError } from "./accounts";
+import { afterAccountCreated, DuplicateEmailError, removeStrayAuthUser, type AfterCreate, type CreateAuthUser } from "./accounts";
 import { recordAudit } from "./audit";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import {
@@ -66,10 +66,12 @@ export async function createStudent(
   // Check first, so a refusal leaves no Neon Auth user without an account.
   const [adviser] = await ctx.db.select().from(appUser).where(eq(appUser.id, input.adviserUserId));
   if (!adviser || adviser.role !== "adviser") throw new InputProblem("Pick an Adviser account (FR-ACC-07).");
+  if (adviser.notInUseAt || adviser.anonymizedAt) throw new InputProblem("This Adviser account is blocked. Pick another Adviser.");
   if (!adviser.isActive) throw new InputProblem("This Adviser account is deactivated. Pick an active Adviser.");
   const [taken] = await ctx.db.select({ id: appUser.id }).from(appUser).where(eq(appUser.email, email));
   if (taken) throw new DuplicateEmailError();
 
+  await removeStrayAuthUser(ctx, email);
   const { authUserId } = await createAuthUser({ name: input.fullName.trim(), email, password });
   const versionId = await latestVersionId(ctx.db, "proposal");
   const created = await ctx.db.transaction(async (tx) => {
@@ -190,6 +192,7 @@ export async function listStudents(ctx: DataContext, now: Date = new Date()): Pr
       .from(thesisInstance)
       .innerJoin(student, eq(student.id, thesisInstance.studentUserId))
       .innerJoin(adviser, eq(adviser.id, thesisInstance.adviserUserId))
+      .where(notBlocked(student))
       .orderBy(asc(student.fullName)),
     ctx.db
       .select({

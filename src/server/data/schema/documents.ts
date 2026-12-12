@@ -123,3 +123,18 @@ export const printedCopyReceipt = app.table(
   },
   (t) => [check("printed_copy_receipt_count", sql`${t.copyCount} > 0`)],
 );
+
+// Issue #139: a blank TDW form that the Coordinator uploads. Append-only (INV-08, BR-19). The newest row of a form
+// is the live file. A form with no row uses the original in `public/forms`.
+export const blankForm = app.table("blank_form", {
+  id: id(),
+  formCode: formCode("form_code").notNull(),
+  fileKey: text("file_key").notNull().unique(),
+  sha256: text("sha256").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  mimeType: text("mime_type").notNull(),
+  uploadedByUserId: uuid("uploaded_by_user_id")
+    .notNull()
+    .references(() => appUser.id),
+  createdAt: createdAt(),
+});

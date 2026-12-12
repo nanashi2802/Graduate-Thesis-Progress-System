@@ -1,11 +1,13 @@
 # ERD — PUP CpE Thesis Progress Monitoring System
 
 **Compliance standard:** Simplified Technical English (ASD-STE100) at about 80%
-**Version:** 1.3 draft · 5 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Version:** 1.5 draft · 11 Dec 2026 · `[CONFIRM]` first ERD, for owner review
+**Change in 1.5:** The Coordinator uploads new blank TDW forms on C8 (issue #139, PR #140, FR-DOC-01, FR-TPL-02). New table `blank_form`, append-only (INV-08). New event code `D1` "A blank form was updated", in-app only. `[CONFIRM]` FR-NTF-01 does not list `D1` yet.
+**Change in 1.4:** Follows Functional Requirements v1.4 (PRD D-34). An approved privacy request makes an account anonymous and deletes stored files (FR-PRV-05). Rows, file keys, hashes and audit records stay. INV-08 does not change. The request log table is built (`privacy_request`, INV-35, issue #127). The block mark is built too (`app_user.not_in_use_at`, INV-36, issue #129).
 **Change in 1.3:** Follows Functional Requirements v1.3. The Coordinator may also correct the thesis title (FR-ACC-09, PRD D-29). No table changes.
 **Change in 1.2:** Follows Functional Requirements v1.2 (PRD D-24 to D-28). `document_state` loses `physical_received` and `mismatch` (FR-DOC-02). `critique_thread.page` added (FR-REV-04). `form_code` adds `TDW_01`, `TDW_02`, `TDW_04`, and `document_record.optional` marks the advising forms (FR-DOC-12). `template_version.advisee_limit` added (FR-TRK-06). The title is editable until Gate 1b (FR-ACC-09).
 **Change in 1.1:** Checked against the Guidelines and TDW forms (`docs/reference/`). `GATE_2_SHEET` is now `SIGNED_FINAL_MANUSCRIPT` (C.23). `document_record.linked_commit_id` added (B.17, C.23). Access end added (BR-21, TDW 05 item 11). ERD-Q1 to Q3 resolved or sent to the Graduate School.
-**Derived from:** Functional Requirements v1.3 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
+**Derived from:** Functional Requirements v1.4 (§2 business rules, §4 FRs, §6.3 candidate entities), `DFD.md` (stores D1 to D13), `PRD.md` §11 (Neon Postgres, design rules)
 **Rule for this file:** This is the logical data model. It adds no process rule. It decides table shape only. If it disagrees with the Functional Requirements, the Functional Requirements win. Correct this file.
 **Companion files:** `DFD.md`, `USERFLOW.md`, `SITEMAP.md`
 
@@ -39,8 +41,8 @@
 | Time | `timestamptz`, stored in UTC. The app shows Philippine Standard Time (NFR-11). Calendar days use `date`. |
 | Files | Only the storage key, hash, size and type are in the database. The bytes are in Neon Object Storage (NFR-12). |
 | Hash | `sha256 text`, 64 lowercase hex characters (NFR-02). |
-| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. |
-| Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`. The app role has INSERT and SELECT only. |
+| Deletes | No hard delete on any table that holds a record of an action (BR-19). Accounts are deactivated, not deleted. An approved privacy request (FR-PRV-05) makes an account anonymous: the name and email change, and the row stays. |
+| Append-only | `manuscript_commit`, `document_file`, `document_event`, `gate_action`, `outside_status_event`, `email_log`, `audit_record`, `blank_form`. The app role has INSERT and SELECT only. |
 | Grades | No column holds a subject grade or a grade equivalent (BR-15). |
 | Free text | Reasons, comments and notes are `text`, with no length limit in the database. The UI sets limits. |
 
@@ -49,6 +51,10 @@
 | Enum | Values | Source |
 | :---- | :---- | :---- |
 | `user_role` | `student`, `adviser`, `panel_member`, `coordinator` | BR-03 |
+| `not_in_use_reason` | `privacy_block`, `retention` | FR-PRV-04, issue #115 |
+| `privacy_request_kind` | `access`, `correction`, `block`, `unblock`, `delete` | FR-PRV-01 |
+| `identity_check` | `id_in_person`, `id_copy`, `known_to_office`, `other_verified` | FR-PRV-01 |
+| `privacy_outcome` | `done`, `files_pending`, `auth_pending`, `refused` | FR-PRV-05 |
 | `degree_level` | `masters`, `doctoral` | FR-ACC-04 |
 | `writing1_course` | `RSH_641`, `RSH_741` | FR-ACC-04 |
 | `milestone_code` | `proposal`, `pre_final`, `final` | FR-TPL-02 |
@@ -75,7 +81,7 @@
 | `match_result` | `pending`, `matched`, `mismatch` | FR-DEF-04, 08 |
 | `clearance_kind` | `ipmo`, `rpo`, `gate_2`, `copyright`, `final_copy`, `conference_cert`, `journal_pub` | FR-CLR-01 |
 | `email_result` | `sent`, `failed` | FR-NTF-07 |
-| `event_code` | `A1` to `A6`, `B1` to `B7`, `C1` to `C6`, `E1` to `E3`, `F1`, `F2` | FR §4.10 |
+| `event_code` | `A1` to `A6`, `B1` to `B7`, `C1` to `C6`, `D1`, `E1` to `E3`, `F1`, `F2` | FR §4.10. `D1` (a blank form was updated, issue #139) is `[CONFIRM]`: FR-NTF-01 does not list it. |
 
 ## 3. Entity catalog
 
@@ -90,6 +96,7 @@
 | `template_required_item` | A deliverable or form for a version | D2 | TPL-01, DOC-01, DOC-08 |
 | `rubric_indicator` | A weighted rubric line (A1 to B3) | D2 | TPL-03, DEF-05 |
 | `email_template` | Versioned email wording per event | D2 | NTF-02, NTF-10 |
+| `blank_form` | One blank TDW form file (TDW 01 to TDW 13) that the Coordinator uploaded. The newest row of a form code is the live file. With no row, the original in `public/forms` is the live file. Append-only. | D2 | DOC-01, TPL-02 |
 | `submission_pr` | The container of commits for one milestone | D3 | REV-01, REV-07 |
 | `manuscript_commit` | One ordinal manuscript upload | D3 | REV-02, REV-08 |
 | `critique_thread` | Feedback tied to one commit | D4 | REV-04, 05, 06, 12 |
@@ -122,6 +129,7 @@
 | `email_log` | One email send attempt | D13 | NTF-07 |
 | `notification_preference` | A user turns an optional event off | D13 | NTF-05, 09 |
 | `sign_in_attempt` | One email sign-in attempt or one current-password check, for the rate limits (issue #57, #91). `purpose` (`sign_in`, `account_check`) keeps the two counts apart. It holds only a sha256 hash of the email address or the client address. It is not an audit record: rows older than 15 minutes are deleted. | D1 | ACC-01, NFR-01 |
+| `privacy_request` | One privacy action by the Coordinator: access, correction, block, unblock or delete. It holds ids, a date, fixed codes and a count. It has no free-text column. Append-only. | D1 | PRV-01, PRV-06 |
 
 ## 4. Diagram
 
@@ -136,6 +144,9 @@ erDiagram
         text email UK "emails go here (FR-NTF-08)"
         user_role role "exactly one role (BR-03)"
         bool is_active "deactivate, never delete"
+        timestamptz not_in_use_at "null, or when the account went out of use (INV-36)"
+        not_in_use_reason not_in_use_reason "null, or privacy_block or retention (INV-36)"
+        timestamptz anonymized_at "null, or when an approved deletion ran (FR-PRV-05)"
         timestamptz created_at
     }
     thesis_instance {
@@ -331,6 +342,16 @@ erDiagram
         uuid uploaded_by_user_id FK
         timestamptz uploaded_at
     }
+    blank_form {
+        uuid id PK
+        form_code form_code "TDW_01 to TDW_13"
+        text file_key UK "write-once"
+        text sha256
+        bigint size_bytes
+        text mime_type "doc or docx"
+        uuid uploaded_by_user_id FK "a Coordinator"
+        timestamptz created_at
+    }
     document_event {
         bigint id PK
         uuid document_record_id FK
@@ -470,6 +491,18 @@ erDiagram
         text bucket "sha256 of email or client address"
         timestamptz created_at
     }
+    privacy_request {
+        uuid id PK
+        privacy_request_kind kind "access, correction, block, unblock, delete"
+        uuid subject_user_id FK
+        uuid actor_user_id FK "a Coordinator"
+        date received_on
+        identity_check identity_check "fixed codes"
+        text approval_ref "pattern A-Z a-z 0-9 space . _ # -, 1 to 40"
+        privacy_outcome outcome "done, files_pending, auth_pending, refused"
+        int item_count
+        timestamptz created_at
+    }
     notification_preference {
         uuid user_id PK,FK
         event_code event_code PK "optional events only (FR-NTF-05)"
@@ -522,6 +555,7 @@ erDiagram
     app_user ||--o{ notification_preference : "sets"
     app_user ||--o{ saved_filter : "saves"
     app_user ||--o{ audit_record : "acts in"
+    app_user ||--o{ blank_form : "uploads"
 ```
 
 ### 4.2 Derived facts (compute, do not store)
@@ -573,9 +607,9 @@ erDiagram
 | INV-06 | A new commit clears `submission_pr.ready_commit_id`. | `submission_pr` | DL (same transaction) | FR-REV-07 |
 | INV-07 | Only `critique_thread.author_user_id` can set `state` to `RESOLVED`. The same rule applies to `document_comment`. | `critique_thread`, `document_comment` | DL | BR-05, FR-REV-11 |
 | INV-08 | Append-only tables accept INSERT only. | §1 list | DB (grants + trigger) | BR-19, NFR-03 |
-| INV-09 | `file_key` is unique and never reused. No delete link exists. | `manuscript_commit`, `document_file` | DB unique + storage policy | BR-19 |
-| INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file` | DB check + DL (T3) | NFR-02 |
-| INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript) or PDF or image (scan). | `manuscript_commit`, `document_file` | DB check + DL | NFR-10, AS-11 |
+| INV-09 | `file_key` is unique and never reused. No delete link exists. The server alone may delete a stored file for an approved privacy request (FR-PRV-05). The row, key and hash stay. | `manuscript_commit`, `document_file`, `blank_form` | DB unique + storage policy | BR-19 |
+| INV-10 | `sha256` matches `^[0-9a-f]{64}$`. The stored file hash equals it. | `manuscript_commit`, `document_file`, `blank_form` | DB check + DL (T3). `blank_form`: DL only. | NFR-02 |
+| INV-11 | `size_bytes` is 50 MB or less. `mime_type` is PDF (manuscript), PDF or image (scan), or Word `.doc` or `.docx` (blank form). | `manuscript_commit`, `document_file`, `blank_form` | DB check + DL. `blank_form`: DL only. | NFR-10, AS-11 |
 | INV-12 | `defense_attempt.proposed_date` is at least `min_notice_days` after Gate 1b. | `defense_attempt` | DL | BR-09, FR-DEF-01 |
 | INV-13 | `scheduled_start_at` is set only when the FR-DOC-08 checklist is complete. | `defense_attempt` | DL | FR-DEF-03 |
 | INV-14 | An `evaluation_entry` is created or changed only after `scheduled_start_at` and before `verified_at`. | `evaluation_entry` | DL | BR-10, FR-DEF-06 |
@@ -599,6 +633,8 @@ erDiagram
 | INV-32 | No table holds a grade or grade equivalent. | All | Review | BR-15 |
 | INV-33 | `[CONFIRM]` A Panel Member's read access to commits and files ends at the event in BR-21. Default: the Coordinator records the `final_copy` clearance item. No new signed read link is issued after that. | `manuscript_commit`, `document_file`, `clearance_item` | DL | BR-21, TDW 05 item 11 |
 | INV-34 | A `CERTIFICATION` or `SIGNED_FINAL_MANUSCRIPT` record has a `linked_commit_id` in the same milestone. Each milestone has at most one of each. | `document_record` | DB check + unique partial index | Guidelines B.17, C.23 |
+| INV-35 | `privacy_request` is append-only and has no free-text column. `approval_ref` matches a short pattern. `kind`, `identity_check` and `outcome` are fixed codes. | `privacy_request` | DB trigger + check + enums | FR-PRV-01, FR-PRV-06, BR-19 |
+| INV-36 | `not_in_use_at` and `not_in_use_reason` are both null or both set. A block sets both. Only Unblock clears a privacy block: reactivate, edit and password reset refuse a blocked account (BR-18). The last-Coordinator rule lives in `requirePrivacyActor`, not in a trigger. | `app_user` | DB check + DL | FR-PRV-04, FR-PRV-06 |
 
 ## 7. State machines
 
@@ -647,6 +683,14 @@ The data layer applies this on every read and write (NFR-01, FR-ACC-03).
 | Coordinator | All rows | Accounts, templates, committees, documents, outside statuses, schedule, sheets, Minutes, closes, clearance |
 
 No role reads another user's `notification`, `notification_preference` or `saved_filter` rows.
+
+A blocked account (`not_in_use_at` set, INV-36) has no row access for any role. Its Student's thesis and child rows match no read for Student, Adviser, Panel Member or Coordinator, and a blocked person gets no notice or email. The filter is `src/server/data/privacy-filter.ts`, applied in `scope.ts` and at each read that has its own query. Only `readBlockedPerson` (Coordinator, C11) returns a blocked person's data. `listUsers` and `getUser` (Coordinator, C9) still return the account row, so C9 shows its state (PRD D-35 exception). `tests/unit/data/privacy-hiding.test.ts` fails when a read path is not classified. A blocked Adviser or Panel Member keeps the name on existing seats and records.
+
+The record rules of an approved deletion are data in `src/server/domain/privacy-rules.ts`, one rule for each table. `src/server/data/privacy-delete.ts` runs them in one transaction: it never updates an append-only table (INV-08).
+
+`privacy_request`: only an active Coordinator reads and writes it, through `requirePrivacyActor` (`src/server/data/privacy-guard.ts`) and `recordPrivacyRequest` (`src/server/data/privacy-log.ts`). The guard refuses the Coordinator's own account and the last active Coordinator (FR-PRV-06, BR-18).
+
+`blank_form`: only an active Coordinator lists and adds rows (`src/server/data/blank-forms.ts`). Each active user gets a short read link to the newest file through `/forms/TDW-NN`. A signed-out user goes to the sign-in page. `D1` goes in-app to each active Student who is not blocked (issue #139).
 
 `sign_in_attempt` has no role scope. Only two actions read and write it (`src/server/data/sign-in-limit.ts`): the email sign-in, before any user is known, and the current-password check of the account settings panel.
 

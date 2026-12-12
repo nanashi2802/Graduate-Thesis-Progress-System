@@ -13,6 +13,12 @@ let migrated: Promise<Blob | File> | undefined;
 async function buildMigrated() {
   const client = new PGlite();
   await migrate(drizzle({ client, schema }), { migrationsFolder: "db/migrations" });
+  // Neon Auth owns these tables, so no migration makes them. The app reads the role, deletes a
+  // Google link and removes a stray sign-in (AD-A-005). Only the columns the app uses are here.
+  await client.exec(`
+    create schema neon_auth;
+    create table neon_auth."user" (id uuid primary key, email text, role text);
+    create table neon_auth.account ("userId" text, "providerId" text);`);
   const dump = await client.dumpDataDir("none");
   await client.close();
   return dump;
@@ -38,7 +44,7 @@ async function closeAll(set: Set<() => Promise<void>>) {
 }
 
 /** `onQuery` runs for each statement, so a test can count the database trips of a read (issue #97). */
-export async function makeTestDb(onQuery?: () => void): Promise<{ db: Db; close: () => Promise<void> }> {
+export async function makeTestDb(onQuery?: (query: string) => void): Promise<{ db: Db; close: () => Promise<void> }> {
   migrated ??= buildMigrated();
   const client = new PGlite({ loadDataDir: await migrated });
   const db = drizzle({ client, schema, logger: onQuery ? { logQuery: onQuery } : false });

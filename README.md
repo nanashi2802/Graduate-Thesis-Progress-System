@@ -16,6 +16,8 @@
     <a href="spec/PRD.md"><strong>Explore the docs »</strong></a>
     <br />
     <br />
+    <a href="https://thesisko-pup.me">Live Site</a>
+    &middot;
     <a href="design/stitch/document-ingestion-processor/code.html">View Prototype</a>
     &middot;
     <a href="https://github.com/nanashi2802/Graduate-Thesis-Progress-System/issues/new?labels=bug">Report Bug</a>
@@ -202,7 +204,7 @@ The governing documents are in [`docs/`](docs/) and [`spec/`](spec/). The agent 
 | [`spec/ERD.md`](spec/ERD.md) | Data model: tables, enums, invariants, state machines |
 | [`spec/BUILD_PLAN.md`](spec/BUILD_PLAN.md) | Build phases, epics and tasks |
 | [`DESIGN.md`](DESIGN.md) | Design system: colors, type, layout, components, tokens |
-| [Functional Requirements v1.3](docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.3.md) | FR, BR, NFR and AS IDs. The spec. |
+| [Functional Requirements v1.4](docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.4.md) | FR, BR, NFR and AS IDs. The spec. |
 | [Operational Flow, DFD and Sitemap v3.1](docs/PUP_CpE_Thesis_Progress_System_Operational_Flow_DFD_Sitemap_v3.1.md) | Process, data flows, 30 routes |
 | [Unified Thesis Process v1.2](docs/PUP_CpE_Thesis_Progress_System_Unified_Thesis_Process_v1.2.md) | Source of truth for the thesis process |
 

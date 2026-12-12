@@ -96,6 +96,7 @@ export const eventCode = app.enum("event_code", [
   "A1", "A2", "A3", "A4", "A5", "A6",
   "B1", "B2", "B3", "B4", "B5", "B6", "B7",
   "C1", "C2", "C3", "C4", "C5", "C6",
+  "D1",
   "E1", "E2", "E3",
   "F1", "F2",
 ]);
@@ -143,3 +144,6 @@ export const clearanceKind = app.enum("clearance_kind", [
   "journal_pub",
 ]);
 export type ClearanceKind = (typeof clearanceKind.enumValues)[number];
+
+// Why an account is out of use (issue #129, #115, INV-36). `privacy_block`: the Coordinator blocked it (FR-PRV-04).
+export const notInUseReason = app.enum("not_in_use_reason", ["privacy_block", "retention"]);

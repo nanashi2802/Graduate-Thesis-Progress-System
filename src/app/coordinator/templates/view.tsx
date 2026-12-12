@@ -1,10 +1,12 @@
 "use client";
 // The markup of the templates screen (C8, design/screens/C8.md, FR-TPL-01, FR-TPL-03 to FR-TPL-05, FR-TRK-06, BR-17,
 // BR-18, R7d-c, Task R7d.18). `page.tsx` loads the data and passes it here with the 2 server actions. /lab renders this
-// view with mock props. This file composes patterns only and imports nothing from src/server.
+// view with mock props. This file composes patterns. From src/server it imports only the file type list (FORM_TYPES).
 // Tabs: Templates (queue table and the template side sheet), Rubrics (the lines of TDW 08 and TDW 13; owner, 5 Dec 2026)
-// and Parameters (the advisee limit). Forms and Emails have no data yet (R7d-c A). The side sheet edits sizes, copies
+// Parameters (the advisee limit) and Blank forms (issue #139: the Coordinator uploads new TDW files). Emails has no data
+// yet (R7d-c A). The side sheet edits sizes, copies
 // and day counts; the deliverables and signers show read only. Each part says in one line what it is for (G2-3 A).
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { BlockedAction } from "@/components/patterns/blocked-action";
 import { EmptyState } from "@/components/patterns/empty-state";
@@ -16,6 +18,8 @@ import { RULED_HEADING } from "@/components/patterns/task-list";
 import { Tabs } from "@/components/patterns/tabs";
 import { useToast } from "@/components/patterns/toast";
 import { Button } from "@/components/patterns/button";
+import { FORM_TYPES } from "@/server/files/rules";
+import { SheetUpload, type ConfirmScan, type RequestScan } from "../defense/[defenseId]/sheet-upload";
 import { useSubmit, type Action } from "../_lib/use-submit";
 import { rubricLinesProblem, type RubricLine, type TemplateRow, type TemplateValues } from "./rows";
 
@@ -31,7 +35,47 @@ export const C8_TEXT = {
   rubrics: "The rubric builds the on-screen grading sheet. The system adds the total and shows no grade equivalent.",
   parameters: "A parameter applies to all milestones.",
   noRubric: "TDW 10 has comment boxes only. It has no rubric.",
+  forms: "Students download these blank forms. A new upload replaces the download at once and tells each Student. Earlier files stay in the record.",
 } as const;
+
+/** One row of the Blank forms tab (issue #139). */
+export type BlankFormViewRow = { code: string; name: string; file: string; updated: string; uploaded: boolean };
+export type BlankFormsProps = { rows: BlankFormViewRow[]; onRequest: RequestScan; onConfirm: ConfirmScan };
+
+const WORD_TYPES = [".doc", ".docx", ...FORM_TYPES].join(",");
+
+function BlankForms({ rows, onRequest, onConfirm }: BlankFormsProps) {
+  const router = useRouter();
+  const columns: QueueColumn<BlankFormViewRow>[] = [
+    { key: "form", label: "Form", width: "120px", text: (r) => r.name, render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: "file", label: "Current file", width: "200px", text: (r) => r.file },
+    { key: "updated", label: "Updated", wrap: true, text: (r) => r.updated },
+    {
+      key: "upload",
+      label: "New version",
+      width: "220px",
+      render: (r) => (
+        <SheetUpload
+          entryId={r.code}
+          name={r.name}
+          replace={r.uploaded}
+          onRequest={onRequest}
+          onConfirm={onConfirm}
+          onUploaded={() => router.refresh()}
+          accept={WORD_TYPES}
+          labels={["Upload new version", "Upload new version", "Form saved. Students can download it now."]}
+          overlay
+        />
+      ),
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{C8_TEXT.forms}</p>
+      <QueueTable caption="Blank TDW forms" columns={columns} rows={rows} rowKey={(r) => r.code} density="compact" empty={null} />
+    </div>
+  );
+}
 
 const RUBRIC_FORM: Record<TemplateRow["code"], string> = { proposal: "TDW 08", pre_final: "TDW 10", final: "TDW 13" };
 
@@ -41,7 +85,9 @@ export type TemplatesViewProps = {
   onTarget: Action;
   /** Lab only: open a sheet or a tab for a still shot. */
   sheet?: TemplateRow["code"];
-  tab?: "templates" | "rubrics" | "parameters";
+  tab?: "templates" | "rubrics" | "parameters" | "forms";
+  /** Issue #139: the Blank forms tab. Without it, the tab does not show. */
+  forms?: BlankFormsProps;
 };
 
 const FIELDS: { name: keyof TemplateValues; label: (t: TemplateRow) => string; min: number; required: boolean; hint?: string }[] = [
@@ -336,7 +382,7 @@ function Parameters({ t, onSave }: { t: TemplateRow | undefined; onSave: Action 
   );
 }
 
-export function TemplatesView({ templates, onSave, onTarget, sheet, tab }: TemplatesViewProps) {
+export function TemplatesView({ templates, onSave, onTarget, sheet, tab, forms }: TemplatesViewProps) {
   // `editing` keeps the last template while the sheet slides out; `open` drives the sheet.
   const [editing, setEditing] = useState<string | null>(sheet ?? null);
   const [open, setOpen] = useState(sheet !== undefined);
@@ -381,6 +427,7 @@ export function TemplatesView({ templates, onSave, onTarget, sheet, tab }: Templ
           { id: "rubrics", label: "Rubrics", panel: <Rubrics templates={templates} onSave={onSave} /> },
           // A new Proposal version resets the form to the saved value.
           { id: "parameters", label: "Parameters", panel: <Parameters key={proposal?.versionNo} t={proposal} onSave={onSave} /> },
+          ...(forms ? [{ id: "forms", label: "Blank forms", panel: <BlankForms {...forms} /> }] : []),
         ]}
       />
       <TemplateSheet t={templates.find((t) => t.code === editing) ?? null} open={open} onClose={() => setOpen(false)} onSave={onSave} onTarget={onTarget} />

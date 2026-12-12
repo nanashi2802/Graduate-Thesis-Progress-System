@@ -104,7 +104,7 @@ Dependencies: E01 → E02 → E03 → E04. E01 → E05. E04 and E05 → E06.
 - [x] Neon Auth is on for branch `main`. Email and password are on. Open sign-up is off (FR-ACC-04, FR-ACC-05).
 - [x] Google sign-in is on with the shared Neon key for development (D-23).
 - [x] Neon Object Storage has one private bucket, `thesis-files`. It holds all files, sorted by key prefix (NFR-12).
-- [x] Resend account and API key exist. It sends from `onboarding@resend.dev` only.
+- [x] Resend account and API key exist. It sends from `onboarding@resend.dev` only. (Since 11 Dec 2026, Production sends from `mail.thesisko-pup.me`: PRD D-36.)
 - [x] The human signed in to the Vercel CLI. No Vercel project exists yet.
 - [x] `.env.example` exists. `.env.local` is filled and ignored by git (AGENTS.md §11).
 - [x] The human turned on the commit hook: `git config core.hooksPath .githooks` (§1 gate).
@@ -1351,7 +1351,7 @@ Order: E01 → E02 → E03 → E04 → (E05, E06, E07, E08 in any order) → E09
 - **Depends on:** every other task in the §8 gap closure track
 - **Done when:**
   - [x] This command lists each FR ID that no commit, source file or test cites:
-    `f=docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.3.md; comm -23 <(grep -oE '\bFR-[A-Z]+-[0-9]+\b' $f | sort -u) <( (git log --format=%B origin/dev; grep -rhoE 'FR-[A-Z]+-[0-9]+' src tests) | grep -oE '\bFR-[A-Z]+-[0-9]+\b' | sort -u)`
+    `f=docs/PUP_CpE_Thesis_Progress_System_Functional_Requirements_v1.4.md; comm -23 <(grep -oE '\bFR-[A-Z]+-[0-9]+\b' $f | sort -u) <( (git log --format=%B origin/dev; grep -rhoE 'FR-[A-Z]+-[0-9]+' src tests) | grep -oE '\bFR-[A-Z]+-[0-9]+\b' | sort -u)`
   - [x] Each listed Must or Should FR is built, or it is Phase 4 (§6), deferred (`AGENTS.md` §9) or a role alias row (FR-ADM, FR-ADV, FR-PAN, FR-STU, FR-SYS). The phase summary lists each one with its reason.
 - **Tests:** the command above
 

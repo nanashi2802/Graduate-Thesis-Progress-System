@@ -2,7 +2,7 @@
 
 **Status:** Draft for the proposal, 5 December 2026. Not legal advice. PUP has not approved it.
 **Marker `[CONFIRM]`:** PUP (its Data Protection Officer or privacy office) or the owner must decide.
-**Covers:** NFR-01, NFR-07, BR-04, BR-08, BR-15, BR-19. Companion: `BREACH_RESPONSE_PLAN.md`. The user text is the `/privacy` page.
+**Covers:** NFR-01, NFR-07, BR-04, BR-08, BR-15, BR-19, FR-PRV-01 to FR-PRV-06. Companions: `BREACH_RESPONSE_PLAN.md`, `DATA_INVENTORY.md` (what we gather, and the record rules). The user text is the `/privacy` page.
 
 ## 1. Position
 
@@ -14,7 +14,7 @@ The Data Privacy Act of 2012 (Republic Act 10173) applies when the system holds 
 3. The "never delete" rule (BR-19) is a rule for development. A person can ask for the deletion of their data.
 4. Data that the process no longer uses is marked as not in use.
 
-Rules 3 and 4 are **not built yet** (section 8). `[CONFIRM]` the reading of rule 3 before a new Functional Requirements version changes BR-19.
+The owner approved the change of BR-19 on 6 December 2026 (Functional Requirements v1.4, PRD D-34). BR-19 keeps all rows, file keys, hashes and audit records. Its one exception is the stored file, which the Coordinator may delete for an approved request. Rules 3 and 4 are **not built yet** (section 8). The record rules are in `DATA_INVENTORY.md`. PUP has not approved them.
 
 ## 2. Roles
 
@@ -63,8 +63,10 @@ PUP picks the basis. If it picks consent, the system needs a recorded acknowledg
 | Be informed | The `/privacy` page | PUP approval |
 | Access | The Coordinator exports a Student dossier (FR-DOC-10) | No export for staff. The dossier is not every data item. |
 | Correction | The Coordinator corrects account data and titles | A locked file needs a Return and a new version |
-| Erasure or blocking | An account can be deactivated | No deletion path (section 8) |
+| Erasure or blocking | The Coordinator blocks an account (C11), then deletes it after a waiting period (30 days `[CONFIRM]`). Delete is final. Each step is logged. | Built (issues #127, #129, #130). The rules need PUP approval (`DATA_INVENTORY.md` §3 and §5). |
 | Complaint | The National Privacy Commission, named on `/privacy` | None |
+
+**Only Coordinator `[CONFIRM]`:** the app refuses a privacy action on the actor's own account and on the last active Coordinator (FR-PRV-06). If the only Coordinator asks for a block or a deletion, the owner handles it outside the app. The owner then writes the request log row by hand with the same fields (received date, identity check code, approval reference, outcome).
 
 **Request procedure `[CONFIRM]`:** the person writes to the privacy office. The office checks the identity, logs the request, decides, and answers with the reason. Target: 30 days.
 
@@ -110,12 +112,12 @@ Section 21 keeps PUP responsible for the data that these companies handle. `[CON
 | 3 | Lawful basis and approval of the notice | PUP |
 | 4 | Register the system with the National Privacy Commission, if the thresholds apply | PUP |
 | 5 | Retention periods, and the government records disposal rules that apply `[CONFIRM]` | PUP |
-| 6 | Deletion and "not in use" handling. Today database triggers and write-once file keys block deletion, and accounts are only deactivated. | Developer, after a requirements change |
+| 6 | Block and deletion are built (issues #127, #129, #130, fake data only). Still open: the "not in use" marking and retention (#115), export and correction (#128), and PUP approval of the record rules. | Developer, PUP |
 | 7 | Agreements with processors (sign the Neon DPA) | PUP |
 | 8 | Backup and restore plan | Developer, owner |
 | 9 | Access by staff from outside PUP property (§23(b) limits it and needs approval by the agency head). Ask how it applies to cloud hosting. | PUP |
 
-**Work items:** notice page #112, breach plan #113, access, correction and deletion by the Coordinator #114, unused data and retention #115, consent record #116, research #117.
+**Work items:** requirements and record rules #126, request log and guard #127, export and correction #128, block #129, deletion #130 (parent #114), notice page #112, breach plan #113, access, correction and deletion by the Coordinator #114, unused data and retention #115, consent record #116, research #117.
 
 ## 9. Sources
 
