@@ -1,6 +1,12 @@
 ThesIsko brand assets (transparent PNG)
 Made from the ThesIsko Design Principles and Brand Guidelines v1.0.
 
+IN THIS REPOSITORY
+  thesisko-logo-horizontal_reversed.png
+  book-pattern-tile_maroon-6pct_for-light.png
+  novie/*.webp
+  The lists below describe the full asset pack of the owner. Add a file here only when a page uses it.
+
 COLOURS
   Maroon         #800000  (primary)
   Golden Yellow  #F4B41A  (accent)

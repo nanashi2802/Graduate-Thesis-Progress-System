@@ -4,12 +4,10 @@
 // The live page keeps its old markup until gate 1 is approved (R7d.11).
 import { Suspense } from "react";
 import { loginErrorMessage } from "@/app/(auth)/login/errors";
-import type { PhotoTreatment } from "@/app/(auth)/login/view";
 import { Demo, LabHeader, OptionGroups, ThemeStack, flat } from "../../_mock/panels";
 import { LoginDemo, ResetDemo } from "../../_mock/r7d-demos";
 
 const STATES = ["default", "not-linked", "unknown-error", "forgot", "reset", "reset-no-token"] as const;
-const PHOTO_TREATMENTS = ["gradient", "blur"] as const satisfies readonly PhotoTreatment[];
 type State = (typeof STATES)[number];
 
 export default function Page(props: PageProps<"/lab/screens/LOGIN">) {
@@ -23,7 +21,6 @@ export default function Page(props: PageProps<"/lab/screens/LOGIN">) {
 async function Variant({ searchParams }: PageProps<"/lab/screens/LOGIN">) {
   const q = flat(await searchParams);
   const state: State = STATES.includes(q.state as State) ? (q.state as State) : "default";
-  const photoTreatment: PhotoTreatment = PHOTO_TREATMENTS.includes(q.treatment as PhotoTreatment) ? (q.treatment as PhotoTreatment) : "gradient";
   const urlError = state === "not-linked" ? loginErrorMessage("account_not_linked") : state === "unknown-error" ? loginErrorMessage("state_mismatch") : null;
   return (
     <>
@@ -42,17 +39,16 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/LOGIN">) {
       <OptionGroups
         base="/lab/screens/LOGIN"
         groups={[
-          { label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}&treatment=${photoTreatment}`, current: state === s })) },
-          { label: "Picture treatment", links: PHOTO_TREATMENTS.map((treatment) => ({ label: treatment, query: `?state=${state}&treatment=${treatment}`, current: photoTreatment === treatment })) },
+          { label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) },
         ]}
       />
       <ThemeStack>
         <Demo title={state}>
           <div className="w-full">
             {state === "reset" || state === "reset-no-token" ? (
-              <ResetDemo key={state} token={state === "reset" ? "lab-token" : ""} photoTreatment={photoTreatment} />
+              <ResetDemo key={state} token={state === "reset" ? "lab-token" : ""} />
             ) : (
-              <LoginDemo key={state} urlError={urlError} forgotOpen={state === "forgot"} photoTreatment={photoTreatment} />
+              <LoginDemo key={state} urlError={urlError} forgotOpen={state === "forgot"} />
             )}
           </div>
         </Demo>

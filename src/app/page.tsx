@@ -3,7 +3,7 @@
  * THESIS: One clear path for every thesis. A bright, product-led page: the thesis journey card
  *   floats over the campus, and every section shows the product doing its job.
  * OWN-WORLD: White ground, PUP maroon for actions and emphasis, gold for highlights and the
- *   result quote. IBM Plex Sans headings and body, Source Serif 4 for the wordmark, and Lora for the quote.
+ *   result quote. Inter headings and body, the official logo artwork, and Lora for the quote.
  *   Floating product windows with layered soft shadows; soft tinted panels; a dark result band.
  * STORY: Faculty and Graduate School users see one path from proposal to clearance, see how
  *   versions keep feedback, see a place for every role, and sign in.

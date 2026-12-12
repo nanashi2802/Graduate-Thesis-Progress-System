@@ -4,11 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loginErrorMessage } from "@/app/(auth)/login/errors";
-import { LOGIN_TEXT, LoginView, ResetView, type PhotoTreatment } from "@/app/(auth)/login/view";
+import { LOGIN_TEXT, LoginView, ResetView } from "@/app/(auth)/login/view";
 
 const idle = async () => ({});
-const login = (urlError: string | null = null, photoTreatment: PhotoTreatment = "gradient") =>
-  renderToStaticMarkup(createElement(LoginView, { urlError, signIn: idle, requestReset: idle, onGoogle: () => {}, photoTreatment }));
+const login = (urlError: string | null = null) =>
+  renderToStaticMarkup(createElement(LoginView, { urlError, signIn: idle, requestReset: idle, onGoogle: () => {} }));
 const reset = (token: string) => renderToStaticMarkup(createElement(ResetView, { token, setPassword: idle }));
 const alerts = (html: string) => [...html.matchAll(/role="alert"[^>]*>[\s\S]*?<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
@@ -41,19 +41,16 @@ describe("LOGIN view (R7d.6)", () => {
   it("has the photo brand side as decoration only, and the footnote band with the photo credit (spec §5.1)", () => {
     for (const html of [login(), reset("t")]) {
       expect(html).toMatch(/data-slot="auth-brand"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-slot="auth-brand"/);
-      expect(html).toContain("pup-main-building-vivid.jpg");
+      expect(html).toContain("pup-pylon.jpg");
       expect(html).toContain("CC BY-SA 4.0");
     }
   });
 
-  it("uses the official logo and keeps both photo treatments available (F1, UX-D-10)", () => {
-    const gradient = login();
-    const blur = login(null, "blur");
-    expect(gradient).toContain('src="/brand/thesisko-logo-horizontal_reversed.png"');
-    expect(gradient).toContain('data-photo-treatment="gradient"');
-    expect(gradient).toContain("from-black/70");
-    expect(blur).toContain('data-photo-treatment="blur"');
-    expect(blur).toContain("backdrop-blur-[5px]");
+  it("uses the official logo, and blurs the top and bottom photo edges (F1, UX-D-10)", () => {
+    const html = login();
+    expect(html).toContain('src="/brand/thesisko-logo-horizontal_reversed.png"');
+    // Two edges of 6 layers, the settings of the landing page band.
+    expect(html.match(/(?<!-)backdrop-filter:blur\(/g)).toHaveLength(12);
   });
 
   it("uses the shared fields: each label names its control, and the controls are the shared class (UX-013)", () => {
@@ -78,9 +75,9 @@ describe("LOGIN view (R7d.6)", () => {
     expect(html).toContain("Sign in with Google");
   });
 
-  it("shows the masthead rule and the brand mark (G4)", () => {
+  it("shows the brand mark, with no maroon rule above the form side (G4)", () => {
     const html = login();
-    expect(html).toMatch(/aria-hidden="true" class="h-\[3px\] bg-primary"/);
+    expect(html).not.toContain("h-[3px]");
     expect(html).toContain('data-slot="brand-mark"');
     expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/);
   });
