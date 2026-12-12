@@ -90,6 +90,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Risk:** low. The preview pattern lets any preview of this Vercel project use the bucket, which is intended. A new domain needs a new rule. CORS does not stop a holder of a valid signed link outside a browser; the short link life does.
 - **Undo:** edit the origin list and run `pnpm storage:cors` again.
 - **Update (6 Dec 2026, owner):** the production address is now `https://thesisko-pup.vercel.app`. The rule and the script add it and keep `https://thesisko-tau.vercel.app`, which Vercel still serves. Production `APP_URL` names the new address. Neon Auth trusted domains need the new address too (owner, Neon console).
+- **Update (11 Dec 2026, owner):** the production domain is now `thesisko-pup.me` (D-36). The rule on the bucket and the script add `https://thesisko-pup.me` and `https://www.thesisko-pup.me`. They keep the two `vercel.app` addresses.
 
 ### AD-A-009 — Spike screen `/coordinator/spike-files` and the PDF viewer
 - **Task:** P0-E04-T03
@@ -104,6 +105,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** Project `thesisko` in the personal Hobby scope. Vercel gave the production domain `thesisko-tau.vercel.app`, because `thesisko.vercel.app` is taken. Framework preset `nextjs`. Node.js `24.x` (the current LTS; `package.json` asks for 22 or newer). The Git production branch stays `main` (`AGENTS.md` §13.8). CORS origins sent to `agent-a`: the production origin, `https://thesisko-*-yushinbjornmatsuda-9110s-projects.vercel.app` for previews, and `http://localhost:3000`.
 - **Risk:** low. The domain name can change later with a custom domain. Then the CORS rule must change too.
 - **Undo:** Rename or delete the Vercel project. Update the CORS rule on `thesis-files`.
+- **Update (11 Dec 2026, owner):** the project has the custom domain `thesisko-pup.me` (D-36). The CORS rule has it (AD-A-008).
 
 ### AD-B-002 — Resend through its REST API, with no SDK
 - **Task:** P0-E05-T04
@@ -125,6 +127,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Decision and reason:** The optional variable `NOTIFY_TEST_TO` in `.env.example`. It adds no new route to secure. It proves the cron and the email in one run. The email holds the event, the next action, the deadline and a link only (FR-NTF-02, `AGENTS.md` §10). Remove the variable in Vercel after the spike.
 - **Risk:** low. In Vercel, `NOTIFY_TEST_TO` is `delivered@resend.dev`, the Resend test address. It proves the send and puts no personal address in Vercel. With `onboarding@resend.dev`, Resend sends only to that address or to the account owner.
 - **Undo:** Remove the variable, and remove the test branch in `src/server/notify/daily.ts`.
+- **Update (11 Dec 2026, owner):** Production sends from the verified domain `mail.thesisko-pup.me` (D-36), so it can send to any address. Preview still uses `onboarding@resend.dev`.
 
 ### AD-B-005 — Start the P1-E04 domain part before the Phase 1 gates
 - **Task:** P1-E04-T01, P1-E04-T02
