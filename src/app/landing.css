@@ -113,10 +113,10 @@
   outline-offset: 3px;
 }
 
-/* Hero journey on load (HeroJourney in mockups.tsx). The card rises, the track fills from the
-   Proposal to clearance in three eased steps, and each milestone checks off as the fill reaches
-   it. The last one sends out a gold ring, then the status row and the gold note come in. The
-   hero text starts after it (`--hb-intro`). Without motion, all shows at rest, all complete. */
+/* Hero journey on load (HeroJourney in mockups.tsx). The card rises, the track fills smoothly
+   from Proposal to clearance, and each milestone checks off as the fill reaches it. The last one
+   sends out a gold ring, then the status row and the gold note come in. The hero text starts
+   after it (`--hb-intro`). Without motion, all shows at rest, all complete. */
 :root:has(.hero-build) {
   /* The hero journey card plays first; the hero text builds after it. Keep in step with
      INTRO_MS in tech-title.tsx. */
@@ -137,13 +137,13 @@
     animation: hj-fill calc(var(--hj-step) * 3) linear var(--hj-line) both;
   }
   .hj-done {
-    animation: hj-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--hj-line) + var(--n) * var(--hj-step) - 0.05s) both;
+    animation: hj-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--hj-line) + var(--n) * var(--hj-step)) both;
   }
   .hj-ring {
-    animation: hj-ring 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hj-line) + 3 * var(--hj-step) + 0.1s) forwards;
+    animation: hj-ring 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hj-line) + 3 * var(--hj-step) + 0.34s) forwards;
   }
   .hj-status {
-    animation: hb-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hj-line) + 3 * var(--hj-step) + 0.2s) both;
+    animation: hb-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hj-line) + 3 * var(--hj-step) + 0.42s) both;
   }
   .hj-note {
     animation: hj-note 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--hb-intro) + 0.8s) both;
@@ -162,15 +162,14 @@
   to { translate: 0 0; }
 }
 @keyframes hj-fill {
-  0% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  33.333% { transform: scaleX(0.33333); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  66.667% { transform: scaleX(0.66667); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  0% { transform: scaleX(0); }
+  33.333% { transform: scaleX(0.33333); }
+  66.667% { transform: scaleX(0.66667); }
   100% { transform: scaleX(1); }
 }
 @keyframes hj-pop {
-  from { opacity: 0; transform: scale(0.4); }
-  60% { opacity: 1; transform: scale(1.12); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes hj-ring {
   from { opacity: 0.9; transform: scale(1); }

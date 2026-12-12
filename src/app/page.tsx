@@ -3,7 +3,7 @@
  * THESIS: One clear path for every thesis. A bright, product-led page: the thesis journey card
  *   floats over the campus, and every section shows the product doing its job.
  * OWN-WORLD: White ground, PUP maroon for actions and emphasis, gold for highlights and the
- *   result quote. IBM Plex Sans headings and body, Source Serif 4 for the wordmark and the quote.
+ *   result quote. IBM Plex Sans headings and body, Source Serif 4 for the wordmark, and Lora for the quote.
  *   Floating product windows with layered soft shadows; soft tinted panels; a dark result band.
  * STORY: Faculty and Graduate School users see one path from proposal to clearance, see how
  *   versions keep feedback, see a place for every role, and sign in.
@@ -19,7 +19,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Source_Serif_4 } from "next/font/google";
+import { Lora } from "next/font/google";
 import {
   ArrowDown,
   ArrowRight,
@@ -47,11 +47,11 @@ import { TechTitle } from "./_components/landing/tech-title";
 import { Wordmark } from "./_components/landing/wordmark";
 import "./landing.css";
 
-// The italic quote needs the italic face; it loads on this route only.
-const serif = Source_Serif_4({
+// Lora Bold Italic for the quote; it loads on this route only.
+const serif = Lora({
   subsets: ["latin"],
-  weight: ["600"],
-  style: ["normal", "italic"],
+  weight: ["700"],
+  style: ["italic"],
   variable: "--font-landing-serif",
   display: "swap",
 });
@@ -370,9 +370,9 @@ export default function Home() {
           <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-center lg:py-24">
             <div className="landing-reveal">
               <Eyebrow className="text-gold-300">The result</Eyebrow>
-              <h2 id="result-title" className="mt-4 text-[clamp(2rem,4vw,3rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-white">
+              <h2 id="result-title" className="mt-4 text-[clamp(1.5rem,3.6vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-white lg:whitespace-nowrap">
                 No more{" "}
-                <span className="font-[family-name:var(--font-landing-serif)] font-semibold text-gold-300">
+                <span className="whitespace-nowrap font-[family-name:var(--font-landing-serif)] font-bold italic text-gold-300">
                   “Where is my thesis?”
                 </span>
               </h2>
