@@ -26,7 +26,7 @@ function Initials({ name }: { name: string }) {
 /**
  * Hero card: the thesis journey, the core of the app, with no app chrome around it.
  * On load the track fills from the Proposal to clearance and each milestone checks off in
- * turn (`.hj-*` in landing.css). The hero text builds after it. Without motion it shows at rest.
+ * turn (`.hj-*` in landing.css). The hero text builds at the same time, after the logo reveal. Without motion it shows at rest.
  */
 export function HeroJourney() {
   return (

@@ -6,8 +6,12 @@
  * Count 1000, default spread and placement, no markers, no pulse on click and no hold to
  * gather. The three nearest ribbons start further apart: the middle, the bottom and the top
  * of the left edge (owner, 25 Nov 2026).
+ * Phones and tablets never load it: the GPU work can make them lag. They keep the static tint of
+ * `.landing-shards-bg` (landing.css). It loads after the logo reveal, so its start does not make the reveal stutter.
  */
+import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import { onHeroStart } from "./reveal-state";
 
 const AeroShards = dynamic(() => import("./aero-shards"), { ssr: false });
 
@@ -23,7 +27,20 @@ const SLOPES = [
   [0.8, 0.3],
 ];
 
+// A mouse or trackpad as the main pointer, on a screen wider than a phone.
+const DESKTOP_QUERY = "(min-width: 768px) and (hover: hover) and (pointer: fine)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(DESKTOP_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
 export function JourneyShards({ className }: { className?: string }) {
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
+  const [started, setStarted] = useState(false);
+  useEffect(() => onHeroStart(() => setStarted(true)), []);
+  if (!desktop || !started) return null;
   return (
     <div aria-hidden="true" className={className}>
       <AeroShards

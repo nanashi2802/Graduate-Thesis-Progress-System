@@ -40,11 +40,14 @@ import { cn } from "@/lib/utils";
 import { BRAND_LOGO_REVERSED, BrandMark } from "@/components/patterns/brand-mark";
 import { FeatureCards } from "./_components/landing/feature-cards";
 import GradualBlur from "./_components/landing/gradual-blur";
+import { HeroReveal } from "./_components/landing/hero-reveal";
+import { InlineScript } from "./_components/landing/inline-script";
 import { JourneyShards } from "./_components/landing/journey-shards";
 import { HeroJourney, VersionsMockup } from "./_components/landing/mockups";
+import { PageCurve } from "./_components/landing/page-curve";
+import { REVEAL_SCRIPT } from "./_components/landing/reveal-state";
 import { RoleSwitcher } from "./_components/landing/role-switcher";
 import { TechTitle } from "./_components/landing/tech-title";
-import { Wordmark } from "./_components/landing/wordmark";
 import "./landing.css";
 
 // Lora Bold Italic for the quote; it loads on this route only.
@@ -151,8 +154,11 @@ export default function Home() {
   return (
     // The landing page is light only: `light` keeps the light tokens under a dark theme (UX-D-01, DESIGN.md §5.7).
     <div id="top" className={cn(serif.variable, "landing light flex flex-1 flex-col [color-scheme:light]")}>
+      {/* Holds the hero for the logo reveal before the first paint. */}
+      <InlineScript html={REVEAL_SCRIPT} />
       {/* Header */}
-      <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-4 py-5 sm:px-8">
+      {/* Fixed height: the hero slides up under the header by the same 87px, so no page ground shows above the photo. */}
+      <header className="relative z-20 mx-auto flex h-[87px] w-full max-w-6xl items-center justify-between gap-6 px-4 sm:px-8">
         <Link
           href="#top"
           aria-label="ThesIsko home"
@@ -203,7 +209,7 @@ export default function Home() {
             />
             <div className="landing-hero-scrim absolute inset-0" />
           </div>
-          <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-4 pt-12 pb-28 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:pt-16 lg:pb-36">
+          <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-4 pt-12 pb-40 sm:px-8 sm:pb-44 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:pt-16 lg:pb-48">
             <div className="hero-build">
               <Eyebrow className="hero-eyebrow text-gold-300">PUP Graduate School · Computer Engineering</Eyebrow>
               <TechTitle
@@ -220,7 +226,7 @@ export default function Home() {
                 <p className="hero-note text-sm text-white/80">Your program coordinator sets up your account.</p>
               </div>
             </div>
-            <div className="hj-stage relative mx-auto w-full max-w-md lg:mr-0">
+            <div className="relative mx-auto w-full max-w-md lg:mr-0">
               <aside className="hj-note absolute -top-10 -right-2 z-10 hidden w-52 rounded-xl bg-gold-100 p-4 shadow-[0_14px_28px_-14px_rgb(122_92_0/0.55)] sm:block lg:-right-4">
                 <p className="flex gap-2.5 text-sm leading-snug font-semibold text-maroon-900">
                   <Sparkles aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold-600" />
@@ -239,14 +245,8 @@ export default function Home() {
               </figure>
             </div>
           </div>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1440 90"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 bottom-0 h-16 w-full fill-white sm:h-20"
-          >
-            <path d="M0 60 C 240 10, 480 0, 720 30 S 1200 90, 1440 40 L 1440 90 L 0 90 Z" />
-          </svg>
+          <HeroReveal />
+          <PageCurve />
         </section>
 
         {/* The thesis journey */}
@@ -331,7 +331,7 @@ export default function Home() {
         </section>
 
         {/* Versioned work */}
-        <section id="versions" aria-labelledby="versions-title" className="scroll-mt-6 px-4 py-16 sm:px-8 lg:py-20">
+        <section id="versions" aria-labelledby="versions-title" className="landing-versions-bg scroll-mt-6 px-4 py-16 sm:px-8 lg:py-20">
           <div className="landing-reveal landing-panel mx-auto grid w-full max-w-6xl gap-12 rounded-[2rem] px-6 py-14 shadow-[0_0_0_1px_rgb(30_22_23/0.05)] sm:px-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center">
             <div>
               <Eyebrow>Versioned work. Real feedback.</Eyebrow>
@@ -395,12 +395,12 @@ export default function Home() {
 
       {/* The bottom of the screen blurs, so content below the fold comes up out of focus and
           sharpens as it rises; the blur fades out at the end of the page (React Bits GradualBlur). */}
-      <GradualBlur target="page" position="bottom" height="7rem" strength={2} layers={6} curve="bezier" autoHide zIndex={40} />
+      <GradualBlur target="page" position="bottom" height="7rem" strength={2} layers={6} curve="bezier" autoHide zIndex={40} className="gradual-blur-band" />
       {/* Footer */}
       <footer className="bg-neutral-900 text-white/75">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1.2fr_1.6fr_1.2fr] md:items-center">
           <div>
-            <Wordmark onDark className="text-[1.65rem] leading-none" />
+            <BrandMark variant="full" artwork={BRAND_LOGO_REVERSED} className="h-auto w-36 sm:w-44 lg:w-48" />
             <p className="mt-3 max-w-[24ch] text-sm leading-relaxed">Because your thesis deserves a clear path.</p>
           </div>
           <nav aria-label="Footer" className="md:border-x md:border-white/15 md:px-10">

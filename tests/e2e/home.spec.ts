@@ -17,12 +17,14 @@ test("landing page loads and links to sign-in", async ({ page }) => {
 
 test("landing page uses the brand artwork, light pattern and milestone mascot (F1, UX-D-10)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('header [data-slot="brand-mark"]')).toHaveAttribute("src", "/brand/thesisko-logo-horizontal_reversed.png");
+  for (const region of ["header", "footer"]) {
+    await expect(page.locator(`${region} [data-slot="brand-mark"]`)).toHaveAttribute("src", "/brand/thesisko-logo-horizontal_reversed.png");
+  }
   await expect(page.locator('[data-slot="landing-milestone-mascot"]')).toBeVisible();
-  const pattern = await page.locator(".landing-panel").evaluate((element) => getComputedStyle(element).backgroundImage);
+  const pattern = await page.locator("#versions").evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
   expect(pattern).toContain("book-pattern-tile_maroon-6pct_for-light.png");
   const rolesPattern = await page.locator(".landing-roles-bg").evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
-  expect(rolesPattern).toContain("book-pattern-tile_maroon-6pct_for-light.png");
+  expect(rolesPattern).toBe("none");
   await expect(page.locator(".landing-hero-photo img")).toHaveAttribute("fetchpriority", "high");
 });
 
@@ -38,6 +40,41 @@ test("landing page has no horizontal scroll on a phone", async ({ page }) => {
   await page.goto("/");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
+});
+
+// The header is transparent: a gap above the hero shows as a white strip.
+for (const width of [360, 768, 1440]) {
+  test(`hero photo starts at the top edge at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    expect((await page.locator(".landing-hero-photo").boundingBox())?.y).toBe(0);
+  });
+}
+
+test.describe("Aero Shards background", () => {
+  const shards = "#journey canvas";
+
+  test("loads on a desktop", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(shards)).toBeAttached();
+  });
+
+  for (const [device, viewport] of [
+    ["phone", { width: 390, height: 844 }],
+    ["phone on its side", { width: 844, height: 390 }],
+    ["tablet", { width: 1024, height: 1366 }],
+  ] as const) {
+    test(`never loads on a ${device}`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, viewport, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto("/", { waitUntil: "networkidle" });
+      // The role pills answer a tap only after hydration, when the canvas would mount.
+      await page.getByRole("tab", { name: "Adviser" }).tap();
+      await expect(page.getByRole("tab", { name: "Adviser" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(shards)).toHaveCount(0);
+      await context.close();
+    });
+  }
 });
 
 // The landing page is light only. Under a dark theme it keeps the light status tones, so text on its white cards stays readable (UX-D-01).

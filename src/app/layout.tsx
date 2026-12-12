@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Poppins } from "next/font/google";
 import { ToastProvider } from "@/components/patterns/toast";
+import { HYDRATION_GUARD_SCRIPT } from "@/lib/hydration-guard";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -42,11 +43,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: HYDRATION_GUARD_SCRIPT }} />
       </head>
       {/* Browser extensions add attributes to <body> before React loads. Ignore those attribute mismatches only. */}
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         {/* R2.8 (UX-D-04): one toast region for small confirmations. */}
-        <ToastProvider>{children}</ToastProvider>
+        {/* Not a <div>: in <body>, React skips a tag of another type, such as a <div> from a browser extension
+            (src/lib/hydration-guard.ts). */}
+        <section className="contents" data-slot="app-root">
+          <ToastProvider>{children}</ToastProvider>
+        </section>
       </body>
     </html>
   );

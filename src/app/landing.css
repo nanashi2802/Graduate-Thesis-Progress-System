@@ -27,25 +27,114 @@
     0 8px 16px -8px rgb(30 22 23 / 0.12);
 }
 
-/* Soft panel for the journey and versions sections. */
+/* Soft panel of the versions section. It is opaque: the book pattern shows only around it. */
 .landing-panel {
   background-image:
-    url("/brand/book-pattern-tile_maroon-6pct_for-light.png"),
     radial-gradient(60% 80% at 100% 0%, rgb(244 196 48 / 0.08), transparent 70%),
     radial-gradient(50% 70% at 0% 100%, rgb(128 0 0 / 0.05), transparent 70%);
-  background-position: 0 0, center, center;
-  background-repeat: repeat, no-repeat, no-repeat;
-  background-size: 480px 384px, auto, auto;
+  background-repeat: no-repeat;
   background-color: #fdfbfb;
 }
 
+/* Versions section ground: the book pattern, full width, at half size.
+   It fades out at the bottom, so no glyph is cut. */
+.landing-versions-bg {
+  position: relative;
+  isolation: isolate;
+}
+.landing-versions-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/brand/book-pattern-tile_maroon-6pct_for-light.png") 0 0 / 240px 192px repeat;
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+
 /* Thesis Journey ground: a faint red glass tint. The Aero Shards canvas draws over it, and
-   it stays as the whole background where WebGPU is missing (journey-shards.tsx). */
+   it stays as the whole background on phones and tablets, and where WebGPU is missing
+   (journey-shards.tsx). */
 .landing-shards-bg {
   background:
     radial-gradient(55% 70% at 85% 30%, rgb(200 16 46 / 0.06), transparent 70%),
     radial-gradient(45% 60% at 10% 90%, rgb(217 138 143 / 0.08), transparent 70%),
     #ffffff;
+}
+
+/* Page Curve at the hero's bottom edge (page-curve.tsx): the line draws from left to right and each
+   milestone dot lands as the line reaches it. At rest, and with reduced motion, all of it shows. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-curve:not([data-drawn]) .page-curve-line { animation: page-curve-draw 1.6s linear 0.3s both; }
+  .page-curve:not([data-drawn]) .page-curve-dot { animation: page-curve-dot 0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(0.65s + var(--i) * 0.38s) both; }
+}
+@keyframes page-curve-draw {
+  from { clip-path: inset(-20px 100% -20px 0); }
+  to { clip-path: inset(-20px 0 -20px 0); }
+}
+@keyframes page-curve-dot { from { opacity: 0; scale: 0.4; } }
+
+/* Logo reveal (hero-reveal.tsx, reveal-state.ts). While <html> has data-reveal, the hero waits at the
+   first frame of its own animations, and the header logo waits for the one that flies in. */
+html[data-reveal] :is(.hero-build, .hero-build *, .hero-journey, .hero-journey *, .hj-note, .page-curve *) {
+  /* Important: each `animation` shorthand sets the play state back to running. */
+  animation-play-state: paused !important;
+}
+html[data-reveal] .landing > header [data-slot="brand-mark"] { opacity: 0; }
+/* The blur band at the screen bottom would cover Novie on the curve. */
+html[data-reveal] .landing > .gradual-blur-band { visibility: hidden; }
+.hero-reveal {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero-reveal [data-part] { position: absolute; }
+.hero-reveal [data-part="dim"] { inset: 0; background: #0c0c0c; opacity: 0; }
+.hero-reveal [data-part="novie"] {
+  top: 0;
+  left: 0;
+  z-index: 25;
+  width: clamp(5.5rem, 10vw, 8.875rem);
+  max-width: none;
+  height: auto;
+  transform-origin: 0 0;
+}
+.hero-reveal [data-part="logo"] {
+  top: 0;
+  left: 0;
+  z-index: 26;
+  width: min(78%, 35rem);
+  aspect-ratio: 1604 / 464;
+  transform-origin: 0 0;
+}
+.hero-reveal [data-part="logo"] > * { inset: 0; width: 100%; max-width: none; height: 100%; }
+.hero-reveal [data-part="logo"] > [data-part="tile"] {
+  inset: 6.9% auto auto 2%;
+  width: 24.9%;
+  height: 86.2%;
+  border-radius: 24%;
+  background: #ffffff;
+}
+.hero-reveal [data-part="logo"] > [data-part="head"] {
+  inset: 21.5% auto auto 11.97%;
+  width: 5%;
+  height: 17.3%;
+  border-radius: 50%;
+  background: #f4b41a;
+}
+.hero-reveal [data-part="book"] { overflow: visible; }
+.hero-reveal [data-part="name"] { clip-path: inset(0 0 0 31%); }
+.hero-reveal [data-part="fly"] {
+  top: 0;
+  left: 0;
+  z-index: 27;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem;
+  border-radius: 50%;
+  background: #f4b41a;
+  opacity: 0;
 }
 
 /* Dotted grid behind the journey diagram. */
@@ -113,18 +202,12 @@
   outline-offset: 3px;
 }
 
-/* Hero journey on load (HeroJourney in mockups.tsx). The card rises, the track fills smoothly
-   from Proposal to clearance, and each milestone checks off as the fill reaches it. The last one
-   sends out a gold ring, then the status row and the gold note come in. The hero text starts
-   after it (`--hb-intro`). Without motion, all shows at rest, all complete. */
-:root:has(.hero-build) {
-  /* The hero journey card plays first; the hero text builds after it. Keep in step with
-     INTRO_MS in tech-title.tsx. */
-  --hb-intro: 2s;
-}
+/* Hero on load: the text and the thesis journey card play together. The card rises, the track fills
+   from Proposal to clearance, and each milestone checks off as the fill reaches it. The last one sends
+   out a gold ring, then the status row and the gold note come in. Without motion, all shows at rest. */
 .hero-journey {
-  --hj-line: 0.55s;
-  --hj-step: 0.4s;
+  --hj-line: 0.2s;
+  --hj-step: 0.2s;
 }
 .hj-ring {
   opacity: 0;
@@ -146,20 +229,8 @@
     animation: hb-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hj-line) + 3 * var(--hj-step) + 0.42s) both;
   }
   .hj-note {
-    animation: hj-note 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--hb-intro) + 0.8s) both;
+    animation: hj-note 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s both;
   }
-}
-/* Two columns: the card plays in the middle of the hero, then slides right into its column
-   while the hero text builds. The card is 28rem wide and sits at the right edge of the 72rem
-   container (2rem side padding), so this offset puts its centre on the container centre. */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .hj-stage {
-    animation: hj-slide 0.9s cubic-bezier(0.65, 0, 0.35, 1) var(--hb-intro) both;
-  }
-}
-@keyframes hj-slide {
-  from { translate: calc(14rem - (min(100vw, 72rem) - 4rem) / 2) 0; }
-  to { translate: 0 0; }
 }
 @keyframes hj-fill {
   0% { transform: scaleX(0); }
@@ -584,9 +655,9 @@
    step times are custom properties on .hero-build. Without motion, all shows at rest. */
 .hero-build {
   --hb-draw: 1.2s;
-  --hb-fill: calc(var(--hb-intro) + var(--hb-draw) + 0.15s);
-  --hb-copy: calc(var(--hb-intro) + 1.7s);
-  --hb-cta: calc(var(--hb-intro) + 2s);
+  --hb-fill: calc(var(--hb-draw) + 0.15s);
+  --hb-copy: 1.7s;
+  --hb-cta: 2s;
 }
 .hero-stroke-svg {
   position: absolute;
@@ -616,14 +687,14 @@
   .hero-stroke-svg tspan {
     stroke-dasharray: 900;
     stroke-dashoffset: 900;
-    animation: sw-draw var(--hb-draw) cubic-bezier(0.33, 1, 0.68, 1) calc(var(--hb-intro, 0s) + var(--i) * 35ms) forwards;
+    animation: sw-draw var(--hb-draw) cubic-bezier(0.33, 1, 0.68, 1) calc(var(--i) * 35ms) forwards;
   }
   .hero-build .hero-fill {
     clip-path: inset(-25% 100% -25% 0);
     animation: sw-wipe 0.7s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--hb-fill) + var(--w, 0) * 90ms) forwards;
   }
   .hero-build .hero-eyebrow {
-    animation: hb-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hb-intro) + 0.1s) both;
+    animation: hb-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
   }
   .hero-build .hero-copy {
     animation: hb-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--hb-copy) both;
@@ -731,25 +802,12 @@
 
 
 /* ── Roles section: geometric backdrop ─────────────────────────────────────────────────
-   A fine triangle lattice (maroon hairlines, gold nodes) that fades out toward the content,
-   with two large outline shapes, a gold ring and a tilted maroon square, at the edges. */
+   Two large outline shapes, a gold ring and a tilted maroon square, at the edges. */
 .landing-roles-bg {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: linear-gradient(180deg, #ffffff 0%, #fdf9f6 55%, #ffffff 100%);
-}
-.landing-roles-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* Official book glyphs have 6% opacity in the source tile. Keep that opacity unchanged. */
-  background-image: url("/brand/book-pattern-tile_maroon-6pct_for-light.png");
-  background-size: 480px 384px;
-  background-repeat: repeat;
-  mask-image: radial-gradient(120% 90% at 50% 40%, transparent 30%, #000 75%);
-  -webkit-mask-image: radial-gradient(120% 90% at 50% 40%, transparent 30%, #000 75%);
 }
 .landing-roles-bg::after {
   content: "";
