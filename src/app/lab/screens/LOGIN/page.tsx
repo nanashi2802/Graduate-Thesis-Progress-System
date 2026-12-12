@@ -36,7 +36,12 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/LOGIN">) {
           "reset with no token",
         ]}
       />
-      <OptionGroups base="/lab/screens/LOGIN" groups={[{ label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) }]} />
+      <OptionGroups
+        base="/lab/screens/LOGIN"
+        groups={[
+          { label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) },
+        ]}
+      />
       <ThemeStack>
         <Demo title={state}>
           <div className="w-full">
