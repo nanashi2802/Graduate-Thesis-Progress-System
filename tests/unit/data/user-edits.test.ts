@@ -20,9 +20,6 @@ beforeEach(async () => {
   c = await makeThesisChain(db);
   coordinator = { userId: c.coordinator.id, role: "coordinator", isActive: true };
   move = vi.fn<MoveAuthEmail>(async () => {});
-  // Neon Auth owns this table. The app only deletes a Google link from it.
-  await db.execute(sql`create schema if not exists neon_auth`);
-  await db.execute(sql`create table neon_auth.account ("userId" text, "providerId" text)`);
 });
 
 describe("updateUser", () => {

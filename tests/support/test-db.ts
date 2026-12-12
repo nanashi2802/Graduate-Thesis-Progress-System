@@ -13,6 +13,12 @@ let migrated: Promise<Blob | File> | undefined;
 async function buildMigrated() {
   const client = new PGlite();
   await migrate(drizzle({ client, schema }), { migrationsFolder: "db/migrations" });
+  // Neon Auth owns these tables, so no migration makes them. The app reads the role, deletes a
+  // Google link and removes a stray sign-in (AD-A-005). Only the columns the app uses are here.
+  await client.exec(`
+    create schema neon_auth;
+    create table neon_auth."user" (id uuid primary key, email text, role text);
+    create table neon_auth.account ("userId" text, "providerId" text);`);
   const dump = await client.dumpDataDir("none");
   await client.close();
   return dump;

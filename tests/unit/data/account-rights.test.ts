@@ -27,9 +27,6 @@ const SECOND = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(async () => {
   ({ db } = await makeTestDb());
-  // Neon Auth owns this table. The app only reads the role.
-  await db.execute(sql`create schema if not exists neon_auth`);
-  await db.execute(sql`create table neon_auth."user" (id uuid primary key, role text)`);
 });
 
 describe("accountRights", () => {

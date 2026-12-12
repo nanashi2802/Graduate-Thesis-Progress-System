@@ -5,14 +5,14 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import type { Actor } from "@/server/data/access";
-import { resolveActor } from "@/server/data/actors";
+import { removeUnknownGoogleUser, resolveActor } from "@/server/data/actors";
 import { getDb } from "@/server/data/db";
 import type { UserRole } from "@/server/data/schema";
 import { getAuth } from "./neon-auth";
 
 export type SessionState =
   | { status: "signed_out" }
-  | { status: "no_account" }
+  | { status: "no_account"; authUserId?: string }
   | { status: "ok"; actor: Actor };
 
 // One session read per request: the role gate, the shell and the page share it (React cache).
@@ -28,7 +28,7 @@ async function stateFor(user: { id: string; email: string; emailVerified?: boole
   const actor = await resolveActor(getDb(), { authUserId: user.id, email: user.email,
     emailVerified: user.emailVerified === true,
   });
-  return actor ? { status: "ok", actor } : { status: "no_account" };
+  return actor ? { status: "ok", actor } : { status: "no_account", authUserId: user.id };
 }
 
 export const PORTAL: Record<UserRole, string> = {
@@ -72,6 +72,12 @@ export async function afterSignInPath(user?: { id: string; email: string; emailV
   if (state.status === "signed_out") return "/login";
   if (state.status === "no_account" || !state.actor.isActive || state.actor.isBlocked) {
     await getAuth().signOut();
+    if (state.status === "no_account" && state.authUserId) {
+      // AD-A-005. A failure must not hide the reason: `removeStrayAuthUser` is the fallback.
+      await removeUnknownGoogleUser(getDb(), state.authUserId).catch(() => {
+        console.error("The Neon Auth user of a sign-in with no account was not removed.");
+      });
+    }
     // A blocked account has its own message (FR-PRV-04). Deactivated is checked first: it is the older state.
     const error = state.status === "no_account" ? "no_account" : !state.actor.isActive ? "deactivated" : "blocked";
     return `/login?error=${error}`;

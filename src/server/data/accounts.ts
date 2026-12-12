@@ -46,6 +46,7 @@ export async function createAccount(
   // Check first, so a duplicate email leaves no Neon Auth user without an account.
   const [taken] = await ctx.db.select({ id: appUser.id }).from(appUser).where(eq(appUser.email, email));
   if (taken) throw new DuplicateEmailError();
+  await removeStrayAuthUser(ctx, email);
   const { authUserId } = await createAuthUser({ name: input.fullName, email, password });
   const [row] = await ctx.db
     .insert(appUser)
@@ -131,6 +132,18 @@ export type ResetAuthPassword = (input: { authUserId: string; onPasswordSet: () 
 export const passwordResetNotice = (email: string) =>
   `The save did not finish, and the address is still ${email}. The old password no longer works, so a password link went to ${email}. If it does not arrive, tell the user to use Forgot password.`;
 export const unfinishedMove = (email: string) => `The sign-in address is now ${email}, but the save did not finish. Save ${email} again.`;
+
+// Clears a Neon Auth user that holds the address but has no account, so the Coordinator can use the address
+// (AD-A-005). Sign-in removes most of them (`removeUnknownGoogleUser`). Sessions and links go too (ON DELETE CASCADE).
+// A Neon Auth user that an account names is never removed (FR-ACC-06).
+export async function removeStrayAuthUser(ctx: DataContext, email: string): Promise<void> {
+  requireActive(ctx.actor);
+  if (ctx.actor.role !== "coordinator") throw new AccessDeniedError("only the Coordinator removes a stray sign-in");
+  await ctx.db.execute(sql`
+    delete from neon_auth."user" nu
+    where lower(nu.email) = ${email.trim().toLowerCase()}
+      and not exists (select 1 from app.app_user au where au.auth_user_id = nu.id::text)`);
+}
 
 // A Google link belongs to the Google account of the old address, so an email change removes it.
 // The next Google sign-in with the new address links again (D-23). Neon Auth has no admin call
