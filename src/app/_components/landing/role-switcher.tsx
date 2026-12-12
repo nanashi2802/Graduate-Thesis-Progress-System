@@ -9,6 +9,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Check, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NovieStand } from "./novie-stands";
 import { ChibiRig, type Act, type PropKey, type RoleKey } from "./chibi-rig";
 import { FeatureScene, type SceneKey } from "./feature-scenes";
 
@@ -166,8 +167,9 @@ export function RoleSwitcher() {
         tabIndex={0}
         data-paused={paused}
         style={{ "--dir": dir } as CSSProperties}
-        className="feature-tour landing-window mt-8 grid overflow-hidden rounded-3xl bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-maroon-600 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+        className="feature-tour landing-window relative mt-8 grid overflow-hidden rounded-3xl bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-maroon-600 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
       >
+        <NovieStand id="role-card" className="top-0 left-[74%]" />
         <div
           data-side={cardLeft ? "left" : "right"}
           className="rig-stage relative flex items-end justify-start px-6 pt-14 pb-8 sm:px-10"

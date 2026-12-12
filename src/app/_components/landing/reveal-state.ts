@@ -1,7 +1,8 @@
 /*
  * The logo reveal holds the hero with `data-reveal` on <html>: "wait" until React loads,
  * "load" until the images are ready, then "run".
- * While it is there, the hero animations are paused at their first frame (landing.css). When it goes, they play.
+ * `data-reveal-novie` is there while Novie plays in it, until Novie is in the hero card.
+ * While `data-reveal` is there, the hero animations are paused at their first frame (landing.css). When it goes, they play.
  */
 const KEY = "thesisko-reveal";
 
@@ -22,18 +23,28 @@ export function markRevealSeen() {
   } catch {}
 }
 
-/** Calls back when the hero may play: now, or when the reveal ends. */
+/** Calls back when the hero may play: now, or when the reveal lets it. */
 export function onHeroStart(start: () => void): () => void {
+  return onceGone(start, ["data-reveal"]);
+}
+
+/** Calls back when Novie is free: now, or when Novie is in the hero card. */
+export function onRevealEnd(start: () => void): () => void {
+  return onceGone(start, ["data-reveal", "data-reveal-novie"]);
+}
+
+function onceGone(start: () => void, names: string[]): () => void {
   const root = document.documentElement;
-  if (!root.dataset.reveal) {
+  const waits = () => names.some((name) => root.hasAttribute(name));
+  if (!waits()) {
     start();
     return () => {};
   }
   const observer = new MutationObserver(() => {
-    if (root.dataset.reveal) return;
+    if (waits()) return;
     observer.disconnect();
     start();
   });
-  observer.observe(root, { attributeFilter: ["data-reveal"] });
+  observer.observe(root, { attributeFilter: names });
   return () => observer.disconnect();
 }

@@ -46,6 +46,8 @@ import { JourneyShards } from "./_components/landing/journey-shards";
 import { HeroJourney, VersionsMockup } from "./_components/landing/mockups";
 import { PageCurve } from "./_components/landing/page-curve";
 import { REVEAL_SCRIPT } from "./_components/landing/reveal-state";
+import { NovieGuide } from "./_components/landing/novie-guide";
+import { NovieStand } from "./_components/landing/novie-stands";
 import { RoleSwitcher } from "./_components/landing/role-switcher";
 import { TechTitle } from "./_components/landing/tech-title";
 import "./landing.css";
@@ -153,7 +155,7 @@ function SignInButton({ className, build = false }: { className?: string; build?
 export default function Home() {
   return (
     // The landing page is light only: `light` keeps the light tokens under a dark theme (UX-D-01, DESIGN.md §5.7).
-    <div id="top" className={cn(serif.variable, "landing light flex flex-1 flex-col [color-scheme:light]")}>
+    <div id="top" className={cn(serif.variable, "landing light relative flex flex-1 flex-col [color-scheme:light]")}>
       {/* Holds the hero for the logo reveal before the first paint. */}
       <InlineScript html={REVEAL_SCRIPT} />
       {/* Header */}
@@ -270,7 +272,9 @@ export default function Home() {
                 <ArrowDown aria-hidden="true" strokeWidth={2} className="size-4" />
               </a>
             </div>
-            <figure className="landing-reveal-late landing-window landing-grid rounded-3xl bg-white px-5 py-8 sm:px-8">
+            <figure className="landing-reveal-late landing-window landing-grid relative rounded-3xl bg-white px-5 py-8 sm:px-8">
+              {/* Above Pre-Final Defense, the milestone in progress. */}
+              <NovieStand id="journey" className="top-0 left-[39%]" />
               <figcaption className="sr-only">Sample thesis journey: four milestones and the steps inside each.</figcaption>
               <ol className="landing-stagger grid grid-cols-2 gap-y-8 sm:grid-cols-4">
                 {MILESTONES.map((m, i) => (
@@ -318,7 +322,11 @@ export default function Home() {
             <div className="landing-reveal">
               <Eyebrow>Different roles. One system.</Eyebrow>
               <h2 id="roles-title" className="mt-4 text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.02em]">
-                Built for Everyone Involved
+                Built for Everyone{" "}
+                <span className="relative">
+                  Involved
+                  <NovieStand id="roles-title" className="top-[0.21em] left-[74%]" />
+                </span>
               </h2>
               <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-neutral-700">
                 Each role has a clear view and purpose. ThesIsko keeps everyone aligned, informed and moving forward.
@@ -379,16 +387,19 @@ export default function Home() {
               <p className="mt-4 text-lg text-white/85">One status. One version. One next action.</p>
               <SignInButton className="mt-9" />
             </div>
-            <ul className="landing-reveal-late landing-glass landing-stagger-blur space-y-4 rounded-2xl p-7">
-              {GIVES.map((line, i) => (
-                <li key={line} className="flex items-center gap-3 text-[15px] text-white" style={{ "--i": i + 1 } as CSSProperties}>
-                  <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold-400 text-maroon-900">
-                    <CircleCheck strokeWidth={2} className="size-4" />
-                  </span>
-                  {line}
-                </li>
-              ))}
-            </ul>
+            <div className="relative">
+              <NovieStand id="result" className="top-0 left-[17%]" />
+              <ul className="landing-reveal-late landing-glass landing-stagger-blur space-y-4 rounded-2xl p-7">
+                {GIVES.map((line, i) => (
+                  <li key={line} className="flex items-center gap-3 text-[15px] text-white" style={{ "--i": i + 1 } as CSSProperties}>
+                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold-400 text-maroon-900">
+                      <CircleCheck strokeWidth={2} className="size-4" />
+                    </span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       </main>
@@ -398,7 +409,9 @@ export default function Home() {
       <GradualBlur target="page" position="bottom" height="7rem" strength={2} layers={6} curve="bezier" autoHide zIndex={40} className="gradual-blur-band" />
       {/* Footer */}
       <footer className="bg-neutral-900 text-white/75">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1.2fr_1.6fr_1.2fr] md:items-center">
+        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1.2fr_1.6fr_1.2fr] md:items-center">
+          {/* Beside the Sign in button above: Novie waves at it. */}
+          <NovieStand id="footer" className="top-0 left-[13.875rem]" />
           <div>
             <BrandMark variant="full" artwork={BRAND_LOGO_REVERSED} className="h-auto w-36 sm:w-44 lg:w-48" />
             <p className="mt-3 max-w-[24ch] text-sm leading-relaxed">Because your thesis deserves a clear path.</p>
@@ -451,6 +464,7 @@ export default function Home() {
           <p lang="fil">Iskolar ng Bayan</p>
         </div>
       </footer>
+      <NovieGuide />
     </div>
   );
 }

@@ -5,21 +5,22 @@
  * Curve, the book of the logo opens, the gold dot of Clearance lands as its head, and the logo moves to the header.
  * Then the hero plays its own animations (`onHeroStart`), and Novie leaps into the thesis journey card.
  * Where the curve is below the fold (phones, short windows), the hops are left out and Novie drops into the card.
+ * Each hop has a crouch on the dot and a jump in the air. At Clearance, Novie has the idea while the book opens.
  * A scroll, click, key press or resize ends it at once. Novie only hops and scales: no tilt, stretch or recolor.
  */
 import { useEffect, useRef } from "react";
-import Image from "next/image";
 import { BRAND_LOGO_REVERSED } from "@/components/patterns/brand-mark";
+import { FEET, loadPoses, Novie, showPose, type Pose } from "./novie";
 import { curveY, DOTS } from "./page-curve";
 import { drawBook, mix } from "./reveal-book";
 import { markRevealSeen } from "./reveal-state";
 
-/** In the Novie file, the feet are at 93.75% of the height; the rest is clear space. Novie fills 64% of the width. */
-const FEET = 0.9375;
+/** Novie fills 64% of the width of the box. */
 const HALF_WIDTH = 0.32;
 const OUT = "cubic-bezier(0.2, 0, 0, 1)";
-const HOP = 280;
-const REST = 40;
+/** The jump, and the crouch between two jumps. Shorter, and the two poses look like one. */
+const HOP = 400;
+const REST = 240;
 const FIRST = 150;
 const land = (i: number) => FIRST + (i + 1) * HOP + i * REST;
 
@@ -33,7 +34,18 @@ const NAME = HIT + 80;
 const SETTLE = NAME + 950;
 const HERO = SETTLE + 600; // the hero plays from here
 const LEAP = HERO + 780;
-const END = LEAP + 480;
+const IN_CARD = LEAP + 480;
+const END = IN_CARD + 120;
+
+function poseAt(t: number): Pose {
+  for (let i = 0; i < 4; i++) {
+    if (t < land(i)) return "jump";
+    if (t < land(i) + REST) return "crouch";
+  }
+  if (t < LEAP - REST) return "think2";
+  if (t < LEAP) return "crouch";
+  return t < IN_CARD ? "jump" : "crouch";
+}
 
 const SKIP_EVENTS = ["wheel", "touchmove", "pointerdown", "keydown", "resize"] as const;
 const MODIFIERS = ["Control", "Shift", "Alt", "Meta"];
@@ -59,7 +71,7 @@ export function HeroReveal() {
     }
 
     const part = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-part="${name}"]`)!;
-    const novie = part<HTMLImageElement>("novie");
+    const novie = part("novie");
     const book = part<SVGSVGElement>("book");
     // All parts run on one clock (`tick`): the animations stay paused and take their time from it. So a slow
     // frame cannot pull the logo, Novie and the book apart.
@@ -87,6 +99,7 @@ export function HeroReveal() {
       slot.style.opacity = "";
       SKIP_EVENTS.forEach((name) => window.removeEventListener(name, skip));
       delete html.dataset.reveal;
+      delete html.dataset.revealNovie;
     };
 
     const skip = (event: Event) => {
@@ -106,6 +119,7 @@ export function HeroReveal() {
       if (dead) return;
       window.clearTimeout(limit);
       html.dataset.reveal = "run";
+      html.dataset.revealNovie = "";
       markRevealSeen();
       root.style.display = "block";
       slot.style.opacity = "0";
@@ -205,7 +219,6 @@ export function HeroReveal() {
         const row = slot.closest(".hj-status");
         const rise = row ? new DOMMatrix(getComputedStyle(row).transform).m42 : 0;
         const end: [number, number] = [to.x + to.w / 2, to.y + to.h * FEET - rise];
-        // The file has clear space around Novie, so the two boxes have the same scale ratio.
         const scale = to.h / nh;
         const start: [number, number] = hops ? stand : [end[0] - 70, end[1] - 190];
         const height = hops ? 90 : 20;
@@ -219,7 +232,7 @@ export function HeroReveal() {
             };
           }),
           0,
-          END - LEAP,
+          IN_CARD - LEAP,
         );
       };
 
@@ -230,6 +243,7 @@ export function HeroReveal() {
         clock += Math.min(MAX_STEP, Math.max(0, now - last));
         last = now;
         const t = clock + offset;
+        showPose(novie, poseAt(t));
         if (t < NAME + 600) drawBook(book, t - OPEN, t - TURN);
         if (!released && t >= HERO) {
           released = true;
@@ -252,7 +266,7 @@ export function HeroReveal() {
 
     html.dataset.reveal = "load";
     limit = window.setTimeout(finish, LOAD_LIMIT);
-    Promise.all([novie.decode(), part<HTMLImageElement>("full").decode(), document.fonts.ready]).then(run, finish);
+    Promise.all([loadPoses(novie), part<HTMLImageElement>("full").decode(), document.fonts.ready]).then(run, finish);
 
     return () => {
       // Strict mode mounts twice: keep the hold when nothing ran yet, so the second mount can start.
@@ -266,7 +280,7 @@ export function HeroReveal() {
   return (
     <div ref={rootRef} aria-hidden="true" className="hero-reveal">
       <div data-part="dim" />
-      <Image data-part="novie" src="/brand/novie_standard.png" alt="" width={400} height={400} sizes="200px" preload />
+      <Novie data-part="novie" poses={["jump", "crouch", "think2"]} pose="jump" />
       <div data-part="logo">
         <div data-part="tile" />
         <svg data-part="book" viewBox="0 0 1604 464" />

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // The landing page loads, offers one way in (Sign in) and no sign-up (FR-ACC-01, FR-ACC-04).
 test("landing page loads and links to sign-in", async ({ page }) => {
@@ -26,6 +26,74 @@ test("landing page uses the brand artwork, light pattern and milestone mascot (F
   const rolesPattern = await page.locator(".landing-roles-bg").evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
   expect(rolesPattern).toBe("none");
   await expect(page.locator(".landing-hero-photo img")).toHaveAttribute("fetchpriority", "high");
+});
+
+// Novie goes with the reader: nine stands, one Novie at a time (FR-ACC-01, DESIGN.md §5.7).
+test.describe("Novie on the landing page", () => {
+  const card = '[data-slot="landing-milestone-mascot"]';
+  const guide = '[data-slot="novie-guide"]';
+  const hit = '[data-slot="novie-hit"]';
+  const scrollTo = (page: Page, top: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  /** Ends the logo reveal and waits for the pose files. */
+  const start = async (page: Page) => {
+    await page.goto("/");
+    await page.keyboard.press("a");
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll<HTMLImageElement>('[data-slot="novie-guide"] img[src]')];
+      return images.length > 0 && images.every((image) => image.complete);
+    });
+  };
+
+  test("lands on each stand, and goes back to the hero card", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await start(page);
+    const poses = { curve: "idea", journey: "presentation", "roles-title": "standard", "role-card": "proud", comments: "laptop", "version-history": "presentation2", result: "think2", footer: "standard" };
+    for (const [id, pose] of Object.entries(poses)) {
+      const mark = page.locator(`[data-novie-stand="${id}"]`);
+      await scrollTo(page, await mark.evaluate((el) => el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.6));
+      await expect(page.locator(guide)).toHaveAttribute("data-pose", pose);
+      await expect(page.locator(hit)).toBeVisible();
+      await expect(page.locator(guide)).toHaveCSS("opacity", "1");
+      await expect(page.locator(card)).toHaveCSS("opacity", "0");
+      // The feet are on the ground of the stand, after the card has faded in.
+      await expect
+        .poll(async () => {
+          const box = (await page.locator(guide).boundingBox())!;
+          const ground = (await mark.boundingBox())!;
+          return Math.max(Math.abs(box.x + box.width / 2 - ground.x), Math.abs(box.y + box.height * 0.9375 - ground.y));
+        })
+        .toBeLessThan(3);
+    }
+    await scrollTo(page, 0);
+    await expect(page.locator(card)).toHaveCSS("opacity", "1");
+    await expect(page.locator(guide)).toHaveCSS("opacity", "0");
+  });
+
+  test("answers a hover and a click", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await start(page);
+    const mark = page.locator('[data-novie-stand="comments"]');
+    await scrollTo(page, await mark.evaluate((el) => el.getBoundingClientRect().top + window.scrollY - 500));
+    await expect(page.locator(guide)).toHaveAttribute("data-pose", "laptop");
+    await page.locator(hit).hover();
+    await expect(page.locator(guide)).toHaveAttribute("data-pose", "focused");
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.locator(guide)).toHaveAttribute("data-pose", "focused2");
+  });
+
+  for (const [name, width, reducedMotion] of [["a phone", 390, "no-preference"], ["reduced motion", 1440, "reduce"]] as const) {
+    test(`stays in the hero card with ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.keyboard.press("a");
+      await scrollTo(page, 1200);
+      await page.waitForTimeout(800);
+      await expect(page.locator(card)).toHaveCSS("opacity", "1");
+      await expect(page.locator(guide)).toHaveCSS("opacity", "0");
+    });
+  }
 });
 
 test("browser and Apple icons use the official ThesIsko symbol", async ({ page }) => {
@@ -56,7 +124,8 @@ test.describe("Aero Shards background", () => {
 
   test("loads on a desktop", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(shards)).toBeAttached();
+    // It loads after the logo reveal, which plays for about 5.5 seconds before the hero.
+    await expect(page.locator(shards)).toBeAttached({ timeout: 15_000 });
   });
 
   for (const [device, viewport] of [

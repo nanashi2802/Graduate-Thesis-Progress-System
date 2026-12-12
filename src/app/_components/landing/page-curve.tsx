@@ -6,6 +6,7 @@
  */
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { NovieStand } from "./novie-stands";
 
 const CURVE = "M0 780 H40 Q520 780 1200 508 Q1880 236 2320 96 L2400 71";
 
@@ -37,6 +38,8 @@ export function PageCurve() {
         <path d={`${CURVE} V840 H0 Z`} className="fill-white" />
         <path d={CURVE} vectorEffect="non-scaling-stroke" className="page-curve-line fill-none stroke-maroon-500 stroke-[4] sm:stroke-[6]" />
       </svg>
+      {/* On the Pre-Final dot. */}
+      <NovieStand id="curve" className="top-[calc(65.4%-0.75rem)] left-[45.58%]" />
       {DOTS.map(([left, top], i) => (
         <span
           key={left}

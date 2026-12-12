@@ -20,7 +20,11 @@ COLOURS
   Clear space: half the symbol height on every side.
 
 02-Novie
-  novie_standard.png              448 x 622   for white or light surfaces
+  novie/*.webp                    512 x 512   13 poses, made from the 2000 x 2000 PNG files of the owner (13 Dec 2026)
+                                  standard, crouch, jump, idea, presentation, presentation2, laptop, focused,
+                                  focused2, think, think2, proud, proud2
+  The floor shadows of crouch, jump, proud and proud2, and the motion lines of jump, proud and proud2, are removed
+  (owner, 13 Dec 2026). The page draws its own shadow. Keep the PNG files as the masters, outside the repository.
   novie_on-backdrop-disc.png      696 x 696   for maroon surfaces (Maroon 50 disc)
   This is Novie's supplied artwork at its full source resolution.
   Do not show her above about 620 px tall.
