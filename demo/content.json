@@ -1,0 +1,375 @@
+{
+  "juan-dela-cruz": {
+    "manuscript": {
+      "problem": "Termites damage timber from the inside. Owners of old wooden houses find the damage late, when a post already fails.",
+      "objectives": [
+        "Record the sound of termite activity in three local wood species.",
+        "Train a classifier that separates termite sound from household noise.",
+        "Build a hand-held device that gives a result in two minutes."
+      ],
+      "related": "Commercial acoustic tools exist for export timber. They cost more than PHP 300,000, and no study covers local species such as narra and yakal.",
+      "method": "A contact microphone records at 44.1 kHz. Mel spectrograms feed a small convolutional network that runs on a microcontroller. The test uses 60 wood samples, half of them infested.",
+      "last": "The work plan covers 9 months: sample collection, recording, training, device assembly and the blind test."
+    },
+    "proposal": {
+      "adviserThreads": [
+        {
+          "page": 3,
+          "body": "Objective 3 promises two minutes. Show where this limit comes from.",
+          "reply": "The limit comes from interviews with 6 pest control technicians. I added the table."
+        },
+        {
+          "page": 5,
+          "body": "Explain how you keep household noise out of the training data.",
+          "reply": "I added a noise set: fan, rain, traffic and footsteps, 40 minutes each."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "Recording setup and the list of wood species",
+          "recommendations": "Start with narra, yakal and coconut lumber. Log the humidity at each recording."
+        },
+        {
+          "topic": "Preparation for the Proposal Defense",
+          "recommendations": "Prepare a live recording demo of one minute. Bring the infested sample in a sealed box."
+        }
+      ],
+      "returnReason": "Good first draft. Add the source of the two-minute limit and the noise set, then mark it Ready again.",
+      "changeNote": "v2: source of the two-minute limit, new noise data set.",
+      "panelThreads": [
+        {
+          "page": 5,
+          "body": "60 samples is small for a network. Will you use cross-validation?",
+          "reply": "Yes. I added 5-fold cross-validation, and the samples stay grouped by house."
+        },
+        {
+          "page": 4,
+          "body": "Add one study on non-acoustic detection, such as thermal or moisture methods, for comparison.",
+          "reply": "I added two studies on thermal imaging and one on moisture meters."
+        }
+      ]
+    }
+  },
+  "gabriel-evangelista": {
+    "manuscript": {
+      "problem": "Public schools near main roads have no air quality data. Principals cannot tell when to move outdoor classes inside.",
+      "objectives": [
+        "Build a PM2.5 node that runs on a small solar panel.",
+        "Connect the nodes of one school in a low-power mesh.",
+        "Give the school a simple color guide for outdoor activity."
+      ],
+      "related": "City stations are far apart and report one value for a whole district. Low-cost sensors drift, so they need calibration.",
+      "method": "Eight nodes run in two schools in Quezon City. Each node is calibrated beside a reference monitor for 14 days. The mesh sends one reading every 5 minutes.",
+      "last": "After 60 days, the nodes followed the reference monitor with a mean error of 4.1 micrograms for each cubic meter. The mesh delivered 97.6% of the readings."
+    },
+    "proposal": {
+      "adviserThreads": [
+        {
+          "page": 3,
+          "body": "Objective 3 needs the source of the color levels.",
+          "reply": "I cited the DENR air quality index and added the table."
+        },
+        {
+          "page": 5,
+          "body": "Calibration of 14 days: say what you do when a sensor fails the test.",
+          "reply": "I added the rule. A sensor with an error over 15% is replaced."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "Choice of schools and the permit from the division office",
+          "recommendations": "Send the letter to the division office now. The permit takes about 3 weeks."
+        },
+        {
+          "topic": "Preparation for the Proposal Defense",
+          "recommendations": "Show the battery computation on one slide."
+        }
+      ],
+      "returnReason": "Add the index source and the rule for a failed sensor.",
+      "changeNote": "v2: DENR index, rule for a failed sensor.",
+      "panelThreads": [
+        {
+          "page": 5,
+          "body": "Two schools are enough for a prototype, but say why you chose these two.",
+          "reply": "I added the criteria: distance to a main road and consent of the principal."
+        },
+        {
+          "page": 4,
+          "body": "Include one study on the drift of low-cost sensors in humid weather.",
+          "reply": "I added a study from Thailand with the same sensor type."
+        }
+      ],
+      "verdict": "approved_with_revisions",
+      "sheetComments": [
+        {
+          "body": "Clear problem and a useful output for schools. Tighten the calibration part."
+        },
+        {
+          "body": "The power budget is strong. Add the rainy season case."
+        },
+        {
+          "body": "Good delivery. The color guide needs a test with teachers."
+        }
+      ],
+      "revisionItems": [
+        {
+          "page": 5,
+          "body": "Add the power budget for a week with no sun.",
+          "fix": "The power budget now covers 7 days with no sun. The battery is 6,000 mAh."
+        },
+        {
+          "page": 3,
+          "body": "State how teachers will test the color guide.",
+          "fix": "Ten teachers in each school will test the guide for 2 weeks."
+        }
+      ],
+      "revisionNote": "v3: revisions from the Proposal Defense, power budget and teacher test.",
+      "minutes": "The committee approved the proposal with two revisions: the power budget for a week with no sun, and a test of the color guide with teachers."
+    },
+    "pre_final": {
+      "adviserThreads": [
+        {
+          "page": 6,
+          "body": "You report a mean error of 4.1, but not the spread. Add the standard deviation and a plot.",
+          "reply": "I added the standard deviation of 1.8 and a Bland-Altman plot."
+        },
+        {
+          "page": 6,
+          "body": "The delivery rate of 97.6%: what happened on the days below 90%?",
+          "reply": "Two nodes lost power during the typhoon. I added the list of days."
+        },
+        {
+          "page": 5,
+          "body": "Chapter 3 still says 'will be installed'. Change it to past tense.",
+          "reply": "I changed the whole chapter to past tense."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "First look at the 60-day data",
+          "recommendations": "Separate the typhoon week from the normal weeks in each table."
+        }
+      ],
+      "returnReason": "Answer the three threads, then mark v2 Ready.",
+      "changeNote": "v2: spread of the error, list of low delivery days, past tense in Chapter 3."
+    }
+  },
+  "liza-navarro": {
+    "manuscript": {
+      "problem": "The esteros of Manila rise fast in heavy rain. Barangays get a warning only when water is already in the street, and nobody measures the water quality.",
+      "objectives": [
+        "Design a low-cost station for water level, turbidity and dissolved oxygen.",
+        "Build a forecast model that gives a flood warning 45 minutes ahead.",
+        "Show that barangay staff can run the network for one year."
+      ],
+      "related": "National stations watch the large rivers. No open data covers the small urban channels. Studies in Jakarta and Bangkok show the same gap.",
+      "method": "Sixteen stations run on four esteros for 18 months. Each station sends data every 5 minutes. A graph network uses the links between the channels for the forecast.",
+      "last": "The network warned of 22 of 24 flood events, with a median lead time of 52 minutes. Barangay staff did 91% of the maintenance work with no outside help."
+    },
+    "proposal": {
+      "adviserThreads": [
+        {
+          "page": 2,
+          "body": "A dissertation needs a clear gap. State what is new compared with the Jakarta study.",
+          "reply": "I added the gap: no earlier study joins flood level and water quality in one low-cost network."
+        },
+        {
+          "page": 5,
+          "body": "Explain the choice of the four esteros.",
+          "reply": "I added the criteria: flood history, access and the support of the barangay."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "Contribution of the dissertation and the choice of sites",
+          "recommendations": "Meet the four barangay captains before the defense."
+        },
+        {
+          "topic": "Preparation for the Proposal Defense",
+          "recommendations": "Bring one station. The panel will want to see the cage."
+        }
+      ],
+      "returnReason": "State the contribution in one paragraph on the first page of Chapter 1.",
+      "changeNote": "v2: research gap, criteria for the four esteros.",
+      "panelThreads": [
+        {
+          "page": 5,
+          "body": "How will you protect the stations from theft and trash?",
+          "reply": "I added the steel cage design and the cleaning schedule."
+        },
+        {
+          "page": 3,
+          "body": "Objective 3 is about people. Name the method that measures it.",
+          "reply": "I added a monthly log and an interview guide for the staff."
+        },
+        {
+          "page": 4,
+          "body": "Include the work on graph networks for river systems.",
+          "reply": "I added four studies from 2022 to 2024."
+        }
+      ],
+      "verdict": "approved_with_revisions",
+      "sheetComments": [
+        {
+          "body": "The contribution is clear and the method is sound."
+        },
+        {
+          "body": "Strong link to the community. Add the data sharing terms."
+        },
+        {
+          "body": "The forecast part needs a baseline model."
+        },
+        {
+          "body": "Excellent organization. Add a risk table."
+        }
+      ],
+      "revisionItems": [
+        {
+          "page": 5,
+          "body": "Add a baseline model for the flood forecast.",
+          "fix": "The manuscript now compares the graph network with a linear model."
+        },
+        {
+          "page": 6,
+          "body": "Add a risk table for the 18 months of field work.",
+          "fix": "The risk table lists 9 risks and the action for each one."
+        }
+      ],
+      "revisionNote": "v3: revisions from the Proposal Defense, baseline and risk table.",
+      "minutes": "The committee approved the proposal with two revisions: a baseline model and a risk table."
+    },
+    "pre_final": {
+      "adviserThreads": [
+        {
+          "page": 6,
+          "body": "Two missed events are important. Describe both.",
+          "reply": "Both came from a blocked culvert. I added a section on them."
+        },
+        {
+          "page": 6,
+          "body": "Give the lead time for each estero, not only the median.",
+          "reply": "I added the table. The range is 38 to 71 minutes."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "Structure of Chapter 4",
+          "recommendations": "Give each objective its own section."
+        },
+        {
+          "topic": "Preparation for the Pre-Final Defense",
+          "recommendations": "Show the event of July as a timeline."
+        }
+      ],
+      "returnReason": "The results are strong. Describe the two missed events before the committee reads this.",
+      "changeNote": "v2: analysis of the missed events, lead time for each estero.",
+      "panelThreads": [
+        {
+          "page": 6,
+          "body": "Add the error of the dissolved oxygen sensor after 6 months.",
+          "reply": "I added the drift: 0.3 mg/L after 6 months."
+        },
+        {
+          "page": 5,
+          "body": "Explain how the graph changes when a station is offline.",
+          "reply": "I added the rule and a test with 1 to 4 stations offline."
+        },
+        {
+          "page": 6,
+          "body": "Compare the cost with one national station.",
+          "reply": "I added the comparison. One national station costs as much as 11 of ours."
+        }
+      ],
+      "verdict": "approved_with_revisions",
+      "sheetComments": [
+        {
+          "body": "Chapter 4 answers all three objectives.",
+          "section": "chapter_4"
+        },
+        {
+          "body": "Add the limits of the interview data.",
+          "section": "chapter_3"
+        },
+        {
+          "body": "State the policy value for the city.",
+          "section": "chapter_5"
+        },
+        {
+          "body": "The appendices need a data dictionary.",
+          "section": "references_appendices"
+        }
+      ],
+      "revisionItems": [
+        {
+          "page": 5,
+          "body": "State the limits of the interview data.",
+          "fix": "Chapter 3 now states the limits of the interview data."
+        },
+        {
+          "page": 6,
+          "body": "Add a short policy recommendation for the city.",
+          "fix": "Chapter 5 now has a policy recommendation in five points."
+        }
+      ],
+      "revisionNote": "v3: revisions from the Pre-Final Defense.",
+      "minutes": "The committee approved the manuscript with two revisions: the limits of the interview data and a policy recommendation."
+    },
+    "final": {
+      "adviserThreads": [
+        {
+          "page": 6,
+          "body": "Chapter 5 must repeat the three contributions of Chapter 1 in the same order.",
+          "reply": "I put the contributions in the same order."
+        },
+        {
+          "page": 3,
+          "body": "Check that Objective 2 and its result use the same lead time.",
+          "reply": "Both now say 45 minutes as the target and 52 minutes as the result."
+        }
+      ],
+      "consultations": [
+        {
+          "topic": "Final Panel and the timeline of the clearance",
+          "recommendations": "Submit the conference paper before the Final Defense."
+        },
+        {
+          "topic": "Preparation for the Final Defense",
+          "recommendations": "Keep the talk at 30 minutes. Leave the model details for the questions."
+        }
+      ],
+      "returnReason": "Final polish only. Two small points for consistency.",
+      "changeNote": "v2: same order of contributions, same lead time.",
+      "panelThreads": [
+        {
+          "page": 6,
+          "body": "Explain how the city can take over the network after your study.",
+          "reply": "The manuscript has a handover plan with a yearly cost for the city."
+        },
+        {
+          "page": 5,
+          "body": "State the license of the open data set.",
+          "reply": "The data set uses a CC BY 4.0 license, as stated in the data part."
+        }
+      ],
+      "verdict": "approved",
+      "sheetComments": [
+        {
+          "body": "A complete dissertation with a clear public value."
+        },
+        {
+          "body": "The forecast work is publishable."
+        },
+        {
+          "body": "Community results are well supported."
+        },
+        {
+          "body": "Excellent defense of the method."
+        },
+        {
+          "body": "The open data set is a strong output."
+        }
+      ],
+      "minutes": "The Final Panel approved the dissertation. The Student answers the Defense Day threads before Gate 2."
+    }
+  }
+}

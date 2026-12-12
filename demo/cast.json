@@ -1,0 +1,116 @@
+{
+  "note": "Fictional people for the demo. No entry is a real person (AGENTS.md section 11). `members[0]` holds the Panel Chair seat in Milestones 1 and 2.",
+  "coordinator": {
+    "fullName": "Dr. Arturo S. Cruz",
+    "email": "arturo.cruz@demo.thesisko.test",
+    "rank": "Program Chair and GS Secretary"
+  },
+  "advisers": [
+    {
+      "fullName": "Dr. Elena C. Reyes, PECE",
+      "email": "elena.reyes@demo.thesisko.test",
+      "rank": "Professor VI"
+    }
+  ],
+  "panelMembers": [
+    {
+      "fullName": "Engr. Marco V. Santos, PECE, Ph.D.",
+      "email": "marco.santos@demo.thesisko.test",
+      "rank": "Associate Professor IV"
+    },
+    {
+      "fullName": "Dr. Clara M. Mendoza",
+      "email": "clara.mendoza@demo.thesisko.test",
+      "rank": "Professor III"
+    },
+    {
+      "fullName": "Dr. Josefina T. Valdez",
+      "email": "josefina.valdez@demo.thesisko.test",
+      "rank": "Professor II"
+    },
+    {
+      "fullName": "Engr. Noel B. Katigbak, PECE",
+      "email": "noel.katigbak@demo.thesisko.test",
+      "rank": "Assistant Professor IV"
+    },
+    {
+      "fullName": "Dr. Isidro L. Panganiban",
+      "email": "isidro.panganiban@demo.thesisko.test",
+      "rank": "Associate Professor I"
+    }
+  ],
+  "students": [
+    {
+      "slug": "juan-dela-cruz",
+      "fullName": "Juan Dela Cruz",
+      "email": "juan.delacruz@demo.thesisko.test",
+      "rank": "MSCpE",
+      "adviser": 0,
+      "committee": {
+        "lead": 0,
+        "members": [
+          1
+        ]
+      },
+      "degreeLevel": "masters",
+      "programStartTerm": "2025-2",
+      "title": "EchoWood: Acoustic Detection of Termite Activity in Timber Structures",
+      "story": "m1_gate1b",
+      "liveFiles": [
+        "proposal/TDW_03.jpg",
+        "proposal/TDW_07.jpg",
+        "proposal/OR.jpg"
+      ]
+    },
+    {
+      "slug": "gabriel-evangelista",
+      "fullName": "Gabriel P. Evangelista",
+      "email": "gabriel.evangelista@demo.thesisko.test",
+      "rank": "MSCpE",
+      "adviser": 0,
+      "committee": {
+        "lead": 0,
+        "members": [
+          3
+        ]
+      },
+      "degreeLevel": "masters",
+      "programStartTerm": "2025-1",
+      "title": "Low-Power Air Quality Mesh for Public Schools",
+      "story": "m2_review",
+      "liveFiles": [
+        "pre_final/manuscript-v2.pdf"
+      ]
+    },
+    {
+      "slug": "liza-navarro",
+      "fullName": "Engr. Liza Navarro, PECE",
+      "email": "liza.navarro@demo.thesisko.test",
+      "rank": "D.Eng - CpE",
+      "adviser": 0,
+      "committee": {
+        "lead": 0,
+        "members": [
+          1,
+          4
+        ]
+      },
+      "finalPanel": {
+        "chair": 0,
+        "lead": 4,
+        "members": [
+          1,
+          2,
+          3
+        ]
+      },
+      "degreeLevel": "doctoral",
+      "programStartTerm": "2023-1",
+      "title": "Urban Estero Telemetry: A Low-Cost Network for Flood and Water Quality Monitoring",
+      "story": "m3_clearance",
+      "liveFiles": [
+        "final/JOURNAL_PUB.jpg"
+      ]
+    }
+  ]
+}
