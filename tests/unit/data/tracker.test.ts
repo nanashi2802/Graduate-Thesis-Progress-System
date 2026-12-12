@@ -78,6 +78,12 @@ describe("studentTracker", () => {
     expect(t.defense!.printedCopiesDue).toBe("2026-12-05");
   });
 
+  it("keeps the defense after the Coordinator closes it, so the sidebar can open the results (FR-DEF-11)", async () => {
+    const [att] = await db.insert(s.defenseAttempt).values({ milestoneInstanceId: seed.milestone.id, attemptNo: 1, status: "closed", scheduledStartAt: new Date("2026-12-15T01:00:00Z"), roomOrLink: "Room 301" }).returning();
+    const t = (await studentTracker(asStudent()))!;
+    expect(t.defense?.attemptId).toBe(att!.id);
+  });
+
   // Issue #97: the busy case (committee, Gate 1b passed, defense scheduled), with a bound on the database trips.
   it("shows the earliest defense date after Gate 1b, in 20 queries or fewer (BR-09, NFR-04)", async () => {
     const member = seed.panel[0]!;

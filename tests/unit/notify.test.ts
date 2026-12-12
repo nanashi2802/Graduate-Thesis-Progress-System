@@ -144,3 +144,17 @@ describe("GET /api/cron/daily", () => {
     expect(await res.json()).toMatchObject({ testEmailId: null });
   });
 });
+
+describe("sendEmail to a demo account", () => {
+  it("calls Resend for a real address only: a demo address would bounce and hurt the sender", async () => {
+    const asked: string[] = [];
+    const fake = (async (_url: unknown, init: RequestInit) => {
+      asked.push(...JSON.parse(String(init.body)).to);
+      return new Response(JSON.stringify({ id: "re_1" }));
+    }) as typeof fetch;
+    const cfg = { apiKey: "k", from: "a@b.c", fetch: fake };
+    await sendEmail("juan.delacruz@demo.thesisko.test", { subject: "s", text: "t" }, cfg);
+    await sendEmail("inbox@example.com", { subject: "s", text: "t" }, cfg);
+    expect(asked).toEqual(["inbox@example.com"]);
+  });
+});

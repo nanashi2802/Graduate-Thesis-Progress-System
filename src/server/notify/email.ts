@@ -42,6 +42,8 @@ export type SendConfig = {
 
 /** Sends one email through Resend. Returns the Resend email ID. */
 export async function sendEmail(to: string, msg: EmailMessage, cfg: SendConfig): Promise<string> {
+  // The demo people (demo/cast.json) have no mailbox. A real send would bounce and hurt the sender domain.
+  if (to.endsWith("@demo.thesisko.test")) return "demo-not-sent";
   const doFetch = cfg.fetch ?? fetch;
   const res = await doFetch("https://api.resend.com/emails", {
     method: "POST",
