@@ -52,6 +52,31 @@ for (const [name, skip] of [
   });
 }
 
+// Novie hops in the logo reveal at every size, also where the curve is below the fold (owner, 13 Dec 2026; DESIGN.md §5.7).
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 600], [1440, 900]] as const) {
+  test(`Novie hops across the screen in the logo reveal at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("html")).toHaveAttribute("data-reveal", "run", { timeout: 10_000 });
+    const novie = page.locator('.hero-reveal [data-part="novie"]');
+    // At rest on Clearance, when the book opens: whole on the screen, at the right, above the last dot.
+    await expect(novie).toHaveAttribute("data-pose", "think2", { timeout: 10_000 });
+    const box = (await novie.boundingBox())!;
+    const dot = (await page.locator(".page-curve-dot").last().boundingBox())!;
+    expect(box.x).toBeGreaterThan(width / 2);
+    expect(box.y).toBeGreaterThan(0);
+    expect(dot.y + dot.height).toBeLessThan(height);
+    expect(Math.abs(box.y + box.height - dot.y)).toBeLessThan(30);
+    // The whole logo does not touch Novie.
+    await expect(page.locator('.hero-reveal [data-part="full"]')).toHaveCSS("opacity", "1", { timeout: 10_000 });
+    const logo = (await page.locator('.hero-reveal [data-part="full"]').boundingBox())!;
+    expect(logo.x + logo.width <= box.x || logo.y + logo.height <= box.y).toBe(true);
+    // After the leap, the curve is back in its place.
+    await expect(page.locator("html")).not.toHaveAttribute("data-reveal-novie", /./, { timeout: 15_000 });
+    await expect(page.locator(".page-curve")).toHaveCSS("translate", "none");
+  });
+}
+
 // src/lib/hydration-guard.ts: an extension can put an element first in <body> before React loads.
 test("an element from a browser extension does not break hydration", async ({ page }) => {
   const errors: string[] = [];
