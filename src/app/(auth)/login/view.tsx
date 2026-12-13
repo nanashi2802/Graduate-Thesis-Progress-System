@@ -30,9 +30,7 @@ export const LOGIN_TEXT = {
 } as const;
 
 // LOGIN uses the shared 44 px tablet and 36 px laptop control sizes (FR-ACC-01, UX-012, UX-013).
-const FORM_CONTENT = "w-full max-w-[300px]";
-const INPUT = cn(control.input, "max-w-[300px]");
-const BUTTON = "mx-auto h-11 w-full max-w-[300px]";
+const BUTTON = "h-11 w-full";
 
 // The blur at the top and bottom edges of the photo (React Bits GradualBlur), with the settings of the landing page band. On the short stacked band, the two blurs leave the middle of the photo clear.
 const PHOTO_BLUR = { height: "min(7rem, 28%)", strength: 2, layers: 6, curve: "bezier", zIndex: 0 } as const;
@@ -71,7 +69,7 @@ function AuthFrame({ title, children, className, embedded }: { title: string; ch
           sizes="(min-width: 1024px) max(70vw, 134vh), (min-width: 768px) and (orientation: landscape) max(50vw, 134vh), 150vw"
           className="object-cover origin-[0%_70%] scale-150 object-[50%_36%] split:scale-100 split:max-lg:object-[46%_50%] lg:portrait:object-[46%_50%] lg:landscape:object-[20%_50%]"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="pointer-events-none absolute inset-0">
           {/* The shades keep the logo and the white text readable; the blur alone does not darken the photo.
               The headline needs 4.5:1 on the brightest part of the photo under it (tests/e2e/login.spec.ts). */}
           <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-black/45 to-transparent" />
@@ -94,8 +92,8 @@ function AuthFrame({ title, children, className, embedded }: { title: string; ch
           <ThemeToggle compact />
         </div>
         <Main id={embedded ? undefined : "main"} className="flex flex-1 items-center justify-center px-4 py-(--auth-gap) sm:px-8">
-          <div className="flex w-full max-w-[400px] flex-col gap-(--auth-gap)">
-            <h1 className={cn("mx-auto font-serif text-[28px] leading-9 font-semibold split:mb-4", FORM_CONTENT)}>{title}</h1>
+          <div className="flex w-full max-w-[300px] flex-col gap-(--auth-gap)">
+            <h1 className="font-serif text-[28px] leading-9 font-semibold split:mb-4">{title}</h1>
             {children}
           </div>
         </Main>
@@ -113,7 +111,7 @@ const footLink = "underline underline-offset-2 outline-none focus-visible:outlin
 function FootnoteBand() {
   return (
     <footer className="px-4 pt-[calc(var(--auth-gap)*1.5)] pb-[max(0.75rem,calc(var(--auth-gap)*0.75))] sm:px-8">
-      <div className="mx-auto max-w-[400px] text-footnote-fg split:max-w-[300px]">
+      <div className="ml-[max(0px,calc(50%-150px))] max-w-[400px] max-[374px]:ml-0 text-footnote-fg split:max-w-[300px]">
         <p className="text-[13px] leading-5 font-medium">{LOGIN_TEXT.note}</p>
         <p className="mt-1 text-xs leading-5">
           <Link className={footLink} href="/privacy">
@@ -162,20 +160,18 @@ export function LoginView({ urlError, signIn, requestReset, onGoogle, forgotOpen
   const shown = submitted ? state : { error: urlError ?? undefined };
   return (
     <AuthFrame title="Sign in" {...frame}>
-      <form action={action} onSubmit={() => setSubmitted(true)} className="flex w-full flex-col items-center gap-[min(1rem,var(--auth-gap))]">
+      <form action={action} onSubmit={() => setSubmitted(true)} className="flex flex-col gap-[min(1rem,var(--auth-gap))]">
         {next ? <input type="hidden" name="next" value={next} /> : null}
-        <FormField label="Email address" id="login-email" reserve={false} className={FORM_CONTENT}>
-          <input name="email" type="email" autoComplete="email" required className={INPUT} />
+        <FormField label="Email address" id="login-email" reserve={false}>
+          <input name="email" type="email" autoComplete="email" required className={control.input} />
         </FormField>
-        <FormField label="Password" id="login-password" reserve={false} className={FORM_CONTENT}>
-          <input name="password" type="password" autoComplete="current-password" required className={INPUT} />
+        <FormField label="Password" id="login-password" reserve={false}>
+          <input name="password" type="password" autoComplete="current-password" required className={control.input} />
         </FormField>
         <PendingButton pending={pending} label="Sign in" pendingLabel="Signing in…" className={cn(BUTTON, "split:mt-2")} />
-        <div className={FORM_CONTENT}>
-          <FormFeedback id="login" state={feedback(shown, pending)} lines={3} />
-        </div>
+        <FormFeedback id="login" state={feedback(shown, pending)} lines={3} />
       </form>
-      <div className={cn("mx-auto flex items-center gap-3 text-xs text-muted-foreground", FORM_CONTENT)} aria-hidden="true">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />
         or
         <span className="h-px flex-1 bg-border" />
@@ -200,7 +196,7 @@ function ForgotPassword({ requestReset, initialOpen }: { requestReset: AuthActio
     if (open && clicked.current) field.current?.focus();
   }, [open]);
   return (
-    <div className={cn("mx-auto flex flex-col gap-2", FORM_CONTENT)}>
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         aria-expanded={open}
@@ -215,14 +211,12 @@ function ForgotPassword({ requestReset, initialOpen }: { requestReset: AuthActio
       </button>
       <div id={regionId}>
         <Reveal open={open}>
-          <form action={action} className="flex w-full flex-col items-center gap-3 pt-2">
-            <FormField label="Email address for the reset link" id="reset-email" reserve={false} className={FORM_CONTENT}>
-              <input ref={field} name="email" type="email" autoComplete="email" required className={INPUT} />
+          <form action={action} className="flex flex-col gap-3 pt-2">
+            <FormField label="Email address for the reset link" id="reset-email" reserve={false}>
+              <input ref={field} name="email" type="email" autoComplete="email" required className={control.input} />
             </FormField>
             <PendingButton pending={pending} label="Send reset link" pendingLabel="Sending…" variant="outline" className={BUTTON} />
-            <div className={FORM_CONTENT}>
-              <FormFeedback id="reset" state={feedback(state, pending)} lines={2} />
-            </div>
+            <FormFeedback id="reset" state={feedback(state, pending)} lines={2} />
           </form>
         </Reveal>
       </div>
@@ -238,22 +232,20 @@ export function ResetView({ token, setPassword, ...frame }: ResetViewProps) {
   return (
     <AuthFrame title="Set a password" {...frame}>
       {token ? (
-        <form action={action} className="flex w-full flex-col items-center gap-[min(1rem,var(--auth-gap))]">
+        <form action={action} className="flex flex-col gap-[min(1rem,var(--auth-gap))]">
           <input type="hidden" name="token" value={token} />
-          <FormField label="New password" id="reset-password" hint={LOGIN_TEXT.passwordHint} className={FORM_CONTENT}>
-            <input name="password" type="password" autoComplete="new-password" minLength={8} required className={INPUT} />
+          <FormField label="New password" id="reset-password" hint={LOGIN_TEXT.passwordHint}>
+            <input name="password" type="password" autoComplete="new-password" minLength={8} required className={control.input} />
           </FormField>
           <PendingButton pending={pending} label="Save password" pendingLabel="Saving…" className={BUTTON} />
-          <div className={FORM_CONTENT}>
-            <FormFeedback id="set-password" state={feedback(state, pending)} lines={2} />
-          </div>
+          <FormFeedback id="set-password" state={feedback(state, pending)} lines={2} />
         </form>
       ) : (
         <FormFeedback id="set-password" state={{ status: "error", message: LOGIN_TEXT.noToken }} lines={2} />
       )}
       <Link
         href="/login"
-        className={cn("mx-auto text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring", FORM_CONTENT)}
+        className="text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         Back to sign in
       </Link>

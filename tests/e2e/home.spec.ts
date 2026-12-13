@@ -28,6 +28,49 @@ test("landing page uses the brand artwork, light pattern and milestone mascot (F
   await expect(page.locator(".landing-hero-photo img")).toHaveAttribute("fetchpriority", "high");
 });
 
+// The logo reveal holds the hero text, so the reader can end it at any time, also while its images load (DESIGN.md §5.7).
+for (const [name, skip] of [
+  ["a key press", (page: Page) => page.keyboard.press("a")],
+  ["a scroll", (page: Page) => page.mouse.wheel(0, 900)],
+  ["a click", (page: Page) => page.mouse.click(720, 600)],
+] as const) {
+  test(`${name} ends the logo reveal while its images load`, async ({ page }) => {
+    await page.route("**/brand/novie/*.webp", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-reveal", "load");
+    await skip(page);
+    await expect(html).not.toHaveAttribute("data-reveal", /./, { timeout: 500 });
+    // It does not come back when the images are there.
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>(".hero-reveal .novie img")].every((image) => image.complete));
+    await page.waitForTimeout(300);
+    await expect(html).not.toHaveAttribute("data-reveal", /./);
+    await expect(page.locator(".hero-reveal")).toBeHidden();
+  });
+}
+
+// src/lib/hydration-guard.ts: an extension can put an element first in <body> before React loads.
+test("an element from a browser extension does not break hydration", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && /hydrat|#418|#423/i.test(message.text()) && errors.push(message.text()));
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.body) return;
+      observer.disconnect();
+      document.body.prepend(Object.assign(document.createElement("div"), { id: "extension" }));
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Adviser" }).click();
+  await expect(page.getByRole("tab", { name: "Adviser" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#extension")).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
 // Novie goes with the reader: nine stands, one Novie at a time (FR-ACC-01, DESIGN.md §5.7).
 test.describe("Novie on the landing page", () => {
   const card = '[data-slot="landing-milestone-mascot"]';
@@ -101,6 +144,15 @@ test("browser and Apple icons use the official ThesIsko symbol", async ({ page }
   await expect(page.locator('link[rel="icon"][href*="favicon.ico"]')).toBeAttached();
   await expect(page.locator('link[rel="icon"][href*="icon.png"]')).toBeAttached();
   await expect(page.locator('link[rel="apple-touch-icon"][href*="apple-icon.png"]')).toBeAttached();
+});
+
+test("only the landing page hides the scroll bar, and it still scrolls", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveCSS("scrollbar-width", "none");
+  await page.keyboard.press("End");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveCSS("scrollbar-width", "auto");
 });
 
 test("landing page has no horizontal scroll on a phone", async ({ page }) => {

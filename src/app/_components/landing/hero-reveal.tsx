@@ -106,6 +106,8 @@ export function HeroReveal() {
       // A key that is still down from a page refresh, and the address bar of a phone, must not end it.
       if (event instanceof KeyboardEvent && (event.repeat || MODIFIERS.includes(event.key))) return;
       if (event.type === "resize" && window.innerWidth === width) return;
+      // The reader has seen enough: no reveal on the next visit of the session.
+      markRevealSeen();
       finish();
     };
 
@@ -117,6 +119,8 @@ export function HeroReveal() {
 
     const run = () => {
       if (dead) return;
+      // The reader is already below the hero (the scroll bar sends no event of the list).
+      if (window.scrollY > 40) return finish();
       window.clearTimeout(limit);
       html.dataset.reveal = "run";
       html.dataset.revealNovie = "";
@@ -124,7 +128,6 @@ export function HeroReveal() {
       root.style.display = "block";
       slot.style.opacity = "0";
       curve.dataset.drawn = "";
-      SKIP_EVENTS.forEach((name) => window.addEventListener(name, skip, { passive: true }));
 
       const W = hero.clientWidth;
       const line = box(curve.querySelector("svg")!);
@@ -265,14 +268,18 @@ export function HeroReveal() {
     };
 
     html.dataset.reveal = "load";
+    // From here, not from the start of the play: the reader can also skip while the images load.
+    SKIP_EVENTS.forEach((name) => window.addEventListener(name, skip, { passive: true }));
     limit = window.setTimeout(finish, LOAD_LIMIT);
     Promise.all([loadPoses(novie), part<HTMLImageElement>("full").decode(), document.fonts.ready]).then(run, finish);
 
     return () => {
       // Strict mode mounts twice: keep the hold when nothing ran yet, so the second mount can start.
       window.clearTimeout(limit);
-      if (html.dataset.reveal === "load") dead = true;
-      else finish();
+      if (html.dataset.reveal === "load") {
+        dead = true;
+        SKIP_EVENTS.forEach((name) => window.removeEventListener(name, skip));
+      } else finish();
     };
   }, []);
 

@@ -288,6 +288,10 @@ html[data-reveal] .landing > .gradual-blur-band { visibility: hidden; }
   from { opacity: 0; transform: translateY(8px) rotate(-4deg) scale(0.9); }
   to { opacity: 1; transform: none; }
 }
+/* No scroll bar on the landing page (owner, 13 Dec 2026). The wheel, touch and the keyboard still scroll. */
+html:has(.landing) { scrollbar-width: none; }
+html:has(.landing)::-webkit-scrollbar { display: none; }
+
 /* Anchor links glide to their section. */
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) {

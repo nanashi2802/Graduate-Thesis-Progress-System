@@ -126,8 +126,7 @@
   --scrim: rgb(15 23 42 / 0.45);
   /* LOGIN note and photo credit (FR-ACC-01, FR-ACC-08). */
   --footnote-fg: var(--color-maroon-700);
-  /* LOGIN photo side (R7d, spec §5.1a): a soft shade behind white text on the clear photo. The same in both themes. */
-  --photo-shade: rgb(0 0 0 / 0.6);
+  /* LOGIN photo side (R7d, spec §5.1a): the shadow of the white text on the photo. The same in both themes. */
   --photo-text-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 12px rgb(0 0 0 / 0.35);
 }
 

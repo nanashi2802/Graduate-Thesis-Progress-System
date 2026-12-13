@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef } from "react";
 import { FEET, loadPoses, Novie, showPose, type Pose } from "./novie";
+import { mix } from "./reveal-book";
 import { onRevealEnd } from "./reveal-state";
 import { pickStand, STANDS, standAt } from "./novie-stands";
 
@@ -25,8 +26,6 @@ const REACT = 1000;
 
 type Spot = { x: number; y: number; size: number };
 type Step = { ms: number; pose: Pose; move?: (u: number) => void };
-
-const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 export function NovieGuide() {
   const novieRef = useRef<HTMLDivElement>(null);
