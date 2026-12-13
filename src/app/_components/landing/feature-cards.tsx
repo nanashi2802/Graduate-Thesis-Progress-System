@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, Layers, MessageSquare, MessagesSquare, Pin, Tag, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NovieStand } from "./novie-stands";
 import { FixTagScene, ReplyScene } from "./scene-motion";
 
 /*
@@ -125,6 +126,7 @@ export function FeatureCards({ className }: { className?: string }) {
                 : "border-neutral-200",
             )}
           >
+            {i === 0 ? <NovieStand id="version-history" className="top-0 left-1/2" /> : null}
             <div
               aria-hidden="true"
               className="flex min-h-36 flex-1 items-center rounded-xl border border-neutral-100 bg-neutral-50 px-4 py-4"
