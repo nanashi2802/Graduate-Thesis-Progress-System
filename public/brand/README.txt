@@ -4,6 +4,7 @@ Made from the ThesIsko Design Principles and Brand Guidelines v1.0.
 IN THIS REPOSITORY
   thesisko-logo-horizontal_reversed.png
   book-pattern-tile_maroon-6pct_for-light.png
+  email-logo.png   367 x 96, thesisko-logo-horizontal_full-color.png, trimmed, on white. The header of each email.
   novie/*.webp
   The lists below describe the full asset pack of the owner. Add a file here only when a page uses it.
 
