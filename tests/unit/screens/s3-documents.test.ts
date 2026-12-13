@@ -41,6 +41,15 @@ describe("S3 documents view (R7a.4)", () => {
     expect(out).not.toContain("data-upload");
   });
 
+  // The lock reason and the upload message are wider than a button. In the old flex row they moved the buttons left.
+  it("keeps the buttons of each row in the same 2 fixed columns, in every state", () => {
+    const states = ["not_started", "locked_as_submitted", "verified", "returned"] as const;
+    const out = html({ ...base, rows: states.map((state) => row({ id: state, state })) });
+    const grids = out.match(/data-slot="row-actions" class="[^"]*"/g) ?? [];
+    expect(grids).toHaveLength(states.length);
+    for (const g of grids) expect(g).toContain("grid-cols-[repeat(2,var(--row-action-w))]");
+  });
+
   it("shows a Returned reason word for word and the Upload new scan action", () => {
     const out = html({ ...base, rows: [row({ state: "returned", returnReason: "Page 2 is cut off. Scan it again." })] });
     expect(out).toContain("Page 2 is cut off. Scan it again.");

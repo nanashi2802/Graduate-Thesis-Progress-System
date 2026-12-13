@@ -16,6 +16,7 @@ import { setOutsideStatus } from "@/server/data/outside";
 import { manuscriptAccessEnded } from "@/server/data/scope";
 import * as s from "@/server/data/schema";
 import { makeUser } from "../../support/fixtures";
+import { freeOn } from "../../support/free-slots";
 import { as, daysAgo, files, isoDay, nextKey, runMilestone2, SHA } from "../../support/flow";
 import { makeTestDb } from "../../support/test-db";
 
@@ -93,7 +94,8 @@ describe("Milestone 3: Final Defense and clearance with every role", () => {
 
     // Date and checklist: TDW 03, TDW 11 verified, every NDA verified, TDW 12, OR (INV-13).
     const date = isoDay(10);
-    const { attemptId } = await proposeDefenseDate(as(student), mid, date);
+    await freeOn(db, members.map((u) => u.id), date); // the Final Panel, without the Adviser (FR-DEF-06)
+    const { attemptId } = await proposeDefenseDate(as(student), mid, date, daysAgo(29));
     const start = new Date(`${date}T02:00:00Z`);
     await expect(confirmDefenseDate(as(coordinator), mid, { startsAt: start, roomOrLink: "Room 303" })).rejects.toMatchObject({ code: "checklist_incomplete" });
     for (const code of ["TDW_03", "TDW_12", "OR"]) await scan(code);

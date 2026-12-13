@@ -22,6 +22,7 @@ import { createStudent } from "@/server/data/students";
 import type { Designation, MilestoneCode } from "@/server/domain/milestone";
 import { cast, content, demoScore, milestonesOf, type DemoStudent, type Story } from "./demo-cast";
 import type { Kit } from "./demo-kit";
+import { freeOn } from "./free-slots";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -199,7 +200,9 @@ export async function runStory(input: { db: Db; staff: Staff; student: DemoStude
     if (stopAt("m1_gate1b")) return result;
 
     // The defense date and its checklist (FR-DEF-01, FR-DEF-03, INV-13).
-    const { attemptId } = await proposeDefenseDate(as(student), mid, new Date(start!.getTime() + 8 * HOUR).toISOString().slice(0, 10));
+    const defenseDay = new Date(start!.getTime() + 8 * HOUR).toISOString().slice(0, 10);
+    await freeOn(db, (code === "final" ? members : [adviser, ...members]).map((u) => u.id), defenseDay); // D-37
+    const { attemptId } = await proposeDefenseDate(as(student), mid, defenseDay, gate1bAt);
     for (const form of ["TDW_03", ENDORSEMENT[code], "OR"]) await scan(form);
     await confirmDefenseDate(as(coordinator), mid, { startsAt: start!, roomOrLink: "CEA Building, Room 312" });
     await recordPrintedCopies(as(coordinator), attemptId, person.degreeLevel === "doctoral" ? 6 : 5, new Date(start!.getTime() - 8 * DAY));

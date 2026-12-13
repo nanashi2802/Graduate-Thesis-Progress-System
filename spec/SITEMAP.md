@@ -162,7 +162,7 @@ flowchart LR
 | PROCESS | Show the whole process and its forms | Step-by-step of Proposal, Pre-Final, Final, Clearance, with "You are here", gates and forms with Download form | Student only. Stage 0 is not a step. Only the Student's degree level. |
 | S2 | Write, upload versions, answer comments | Header with commit selector and Mark Ready, PDF viewer, thread feed (All, Open, Resolved), upload bar, change note and Addressed tag, comment-response export, lock banner | The Student replies but cannot resolve (BR-05). An upload clears Ready and marks older open threads Outdated. Uploads are blocked after Gate 1b (BR-07). |
 | S3 | Show deliverables and collect uploads | Current-milestone task list (Download form, Upload scan), read-only rows (Minutes, sheets, Certification), completed milestones (collapsed), Advising forms · optional (FR-DOC-12), History tab | A scan locks on upload. A replacement needs a Return (BR-19). |
-| S4 | Book consultations and choose the defense date | Consultation tab (slots, agenda, linked threads, meeting link), defense date tab (calendar), Propose date | The defense date tab is locked until Gate 1b. Dates under 7 days after Gate 1b are greyed out with the reason (BR-09). |
+| S4 | Book consultations and choose the defense date | Consultation tab (slots, agenda, linked threads, meeting link), defense date tab (calendar), Propose date | The defense date tab is locked until Gate 1b. The calendar highlights the days when every required member is free, and only those can be chosen (D-37). Dates under 7 days after Gate 1b are blocked with the reason (BR-09). |
 | S5 | Show results after verification | Verdict banner, member results, Minutes, attempt history, next steps | Shows after verification (BR-11). No grade equivalent (BR-15). |
 | S6 | Track clearance | Status list (IPMO, RPO, Gate 2, copyright), final copy receipt, evidence uploads, exit checklist | The Coordinator verifies each item. |
 
@@ -173,7 +173,7 @@ flowchart LR
 | A1 | Action queue and roster | Action queue (Gate 1a, 1b, 2, log entries, TDW 03, data gathering), review queue with days waiting, advisee roster with pacing flags | Approve data gathering after CERTIFIED (FR-WFL-11). Flags are information only. |
 | A2 | Review and gates | Shared workspace, gate button, Return, revision-check box (Milestone 3, Gate 1b) | A gate button is enabled only when its conditions are met. The blocker shows beside it. |
 | A3 | Consultation log | Log table, TDW 03 form view, recommendations, signed scan upload | The signed TDW 03 is needed before date confirmation. |
-| A4 | Availability | Publish slot (Consultation or Defense, In person or Online, meeting link), requests | Confirm or Decline a request. Slots can recur. |
+| A4 | Availability | Requests. One calendar of own times with a Consultation and Defense switch. The chosen day shows three times at most, and "Edit times" changes, adds (also weekly) and removes times | Confirm or Decline a request. Slots can recur. |
 | A5 | Defense Day | Member entry form (Proposal, Pre-Final), read-only results (Final) | Opens at the scheduled start. Editable until verified. No TDW 13 sheet for the Adviser. |
 
 ### 7.3 Panel Member
@@ -182,7 +182,7 @@ flowchart LR
 | :---- | :---- | :---- | :---- |
 | P1 | Assignments | Assignment list (Student, milestone, designation, access status, action required), review queue, defense schedule | Access shows Locked until the form and the NDA are recorded (BR-08). |
 | P2 | Manuscript workspace | Shared workspace, Final Panel read-only banner, bottom bar (Gate 1b, Gate 2, Return) | Before the Final Defense starts, the Final Panel reads only (FR-REV-15). From the start to Gate 2, Panel Members post and resolve their own threads. |
-| P3 | Availability | Publish defense slot | — |
+| P3 | Availability | Defense availability calendar. The chosen day shows three times at most, and "Edit times" changes, adds (also weekly) and removes times | — |
 | P4 | Defense Day and verdict | Header with substitute banner, My evaluation tab, Manuscript and comments tab (Final only), Verdict tab | The Verdict tab is for the Lead Panel Member or Panel Chair only, on or after the defense date (FR-DEF-07). |
 
 ### 7.4 Coordinator

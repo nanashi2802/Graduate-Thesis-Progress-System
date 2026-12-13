@@ -7,8 +7,9 @@ import { addDays, addMonths, DATE_REASON, DatePicker, moveDay, phtDay } from "@/
 
 // 18 Jan 2027, 17:00 UTC is 19 Jan 2027, 01:00 PHT: the PHT day differs from the UTC day.
 const earliest = new Date("2027-01-18T17:00:00Z");
-const render = (value: string | null = null) =>
-  renderToStaticMarkup(createElement(DatePicker, { id: "defense-date", label: "Defense date", name: "date", earliest, value, onChange: () => {} }));
+const render = (value: string | null = null, over: Partial<Parameters<typeof DatePicker>[0]> = {}) =>
+  renderToStaticMarkup(createElement(DatePicker, { id: "defense-date", label: "Defense date", name: "date", earliest, value, onChange: () => {}, ...over }));
+const day = (html: string, key: string) => html.match(new RegExp(`<button[^>]*data-day="${key}"[^>]*>`))![0];
 
 describe("date picker day keys (PHT, UTC+8)", () => {
   it("takes the day in Philippine time, not in UTC", () => {
@@ -81,6 +82,42 @@ describe("date picker (R6.2)", () => {
     const html = render();
     expect(html).toContain('aria-label="Tuesday 19 January 2027"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+  });
+});
+
+// Defense calendars (FR-SCH-07, FR-SCH-08, FR-DEF-01, BR-18): marked days, and the other days blocked with a reason.
+describe("date picker with marked days", () => {
+  const REASON = "Not every member is free on this day.";
+  const marked = { days: ["2027-01-15", "2027-02-02"], label: "Every member is free", othersBlocked: REASON };
+
+  it("blocks an unmarked day with its reason and opens a marked day", () => {
+    const html = render(null, { marked });
+    expect(day(html, "2027-02-02")).not.toContain("aria-disabled");
+    expect(day(html, "2027-02-02")).toContain("Tuesday 2 February 2027, every member is free");
+    const blocked = day(html, "2027-02-03");
+    expect(blocked).toContain('aria-disabled="true"');
+    expect(blocked).not.toContain("line-through");
+    const reasonId = blocked.match(/aria-describedby="([^"]+)"/)![1];
+    expect(html).toMatch(new RegExp(`id="${reasonId}"[^>]*>${REASON.replace(/\./g, "\\.")}`));
+  });
+
+  it("opens on the month of the first day that can be chosen", () => {
+    expect(render(null, { marked })).toMatch(/<h3[^>]*>February 2027</); // 15 Jan is marked, but it is too early
+  });
+
+  it("does not mark a day before the earliest day, and keeps its strike and its own reason", () => {
+    const early = day(render("2027-01-20", { marked }), "2027-01-15");
+    expect(early).not.toContain("tone-done");
+    expect(early).not.toContain("every member is free");
+    expect(early).toContain("line-through");
+    expect(early).toContain('aria-describedby="defense-date-reason"');
+  });
+
+  it("marks days and blocks none without `othersBlocked`", () => {
+    const html = render("2027-02-03", { marked: { days: ["2027-02-02"], label: "You are available" }, earliest: undefined });
+    expect(html).not.toContain('aria-disabled="true"');
+    expect(day(html, "2027-02-02")).toContain("tone-done");
+    expect(day(html, "2027-02-04")).not.toContain("tone-done");
   });
 });
 

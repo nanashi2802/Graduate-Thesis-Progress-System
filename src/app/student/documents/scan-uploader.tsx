@@ -76,7 +76,10 @@ export function ScanUploader({ label, ...target }: Target & { label: string }) {
           The scan matches the signed paper.
         </label>
       ) : null}
-      <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" className="h-(--row-action-h)" />
+      <PendingButton pending={busy} label={`Upload ${label}`} pendingLabel="Uploading…" variant="outline" size="sm" className="h-(--row-action-h)">
+        {/* The advising rows all show "Upload copy". The form code tells them apart for a screen reader. */}
+        {target.advisingForm ? <span className="sr-only">{target.advisingForm.replace("_", " ")}: </span> : null}
+      </PendingButton>
       <FormFeedback state={state} id={inputId} lines={2} />
     </form>
   );

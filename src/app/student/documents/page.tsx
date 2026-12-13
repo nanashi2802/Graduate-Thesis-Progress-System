@@ -75,7 +75,7 @@ export default async function Page() {
       advising={copies.map((c) => ({ formCode: c.formCode, label: ADVISING_NAME[c.formCode], state: c.state }))}
       renderUpload={(row, kind) =>
         kind === "copy" ? (
-          <ScanUploader advisingForm={(row as AdvisingRow).formCode as AdvisingForm} label={`copy of ${(row as AdvisingRow).formCode.replace("_", " ")}`} />
+          <ScanUploader advisingForm={(row as AdvisingRow).formCode as AdvisingForm} label="copy" />
         ) : milestone ? (
           <ScanUploader milestoneId={milestone.id} requiredItemId={(row as DocRow).id} label={row.state === "returned" ? "new scan" : "scan"} />
         ) : null

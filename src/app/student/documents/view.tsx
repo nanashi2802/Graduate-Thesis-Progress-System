@@ -74,6 +74,23 @@ function Download({ row }: { row: Pick<DocRow, "formCode" | "downloadHref"> }) {
   );
 }
 
+/**
+ * The 2 action columns of a row: Download form, then Upload. The columns are fixed, so a long lock reason or upload
+ * message never moves a button. The text takes the line under both buttons: the blocked action and the upload form
+ * give their parts to this grid (`contents`).
+ */
+function RowActions({ download, upload }: { download: ReactNode; upload?: ReactNode }) {
+  return (
+    <div
+      data-slot="row-actions"
+      className="grid grid-cols-[repeat(2,var(--row-action-w))] items-start gap-x-3 gap-y-1 [&_[data-slot=blocked-action]]:contents [&_[data-slot=blocked-action]>span]:col-span-2 [&_[data-slot=form-feedback]]:col-span-2 [&_form]:contents"
+    >
+      <div className="col-start-1 grid">{download}</div>
+      {upload}
+    </div>
+  );
+}
+
 // The "i" button next to a document name: what the document is and how to process it (FR-DOC-01).
 export function DocumentInfo({ formCode, label }: { formCode: string; label: string }) {
   const guide = documentGuide(formCode);
@@ -132,15 +149,18 @@ function currentItem(row: DocRow, renderUpload: DocumentsViewProps["renderUpload
     ),
     reason: reasonOf(row),
     actions: (
-      <>
-        <Download row={row} />
-        {mine && open ? renderUpload(row, "scan") : null}
-        {mine && !open ? (
-          <BlockedAction type="button" variant="secondary" size="compact" reason={row.state === "verified" ? S3_TEXT.verified : S3_TEXT.locked}>
-            Upload scan
-          </BlockedAction>
-        ) : null}
-      </>
+      <RowActions
+        download={<Download row={row} />}
+        upload={
+          mine && open ? (
+            renderUpload(row, "scan")
+          ) : mine ? (
+            <BlockedAction type="button" variant="secondary" size="compact" reason={row.state === "verified" ? S3_TEXT.verified : S3_TEXT.locked}>
+              Upload scan
+            </BlockedAction>
+          ) : null
+        }
+      />
     ),
   };
 }
@@ -172,16 +192,18 @@ export function DocumentsView(props: DocumentsViewProps) {
         stamp: { kind: "document", form: c.formCode, state: c.state },
         label: withInfo(c.formCode, c.label),
         actions: (
-          <>
-            <Download row={{ formCode: c.formCode, downloadHref: blankFormHref(c.formCode) }} />
-            {c.state === "not_started" || OPEN.includes(c.state) ? (
-              props.renderUpload(c, "copy")
-            ) : (
-              <BlockedAction type="button" variant="secondary" size="compact" reason={S3_TEXT.copySaved}>
-                Upload copy
-              </BlockedAction>
-            )}
-          </>
+          <RowActions
+            download={<Download row={{ formCode: c.formCode, downloadHref: blankFormHref(c.formCode) }} />}
+            upload={
+              OPEN.includes(c.state) ? (
+                props.renderUpload(c, "copy")
+              ) : (
+                <BlockedAction type="button" variant="secondary" size="compact" reason={S3_TEXT.copySaved}>
+                  Upload copy
+                </BlockedAction>
+              )
+            }
+          />
         ),
       })),
     });

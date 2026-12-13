@@ -30,10 +30,10 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/P3">) {
         ];
   return (
     <>
-      <LabHeader title="P3 · Availability (R7c.3)" round="R7c · UX-P-07c" states={["first day", "slots (defense only)", "Publish a slot side sheet (no kind field)", "loading"]} />
+      <LabHeader title="P3 · Availability (R7c.3)" round="R7c · UX-P-07c" states={["first day", "slots (defense only)", "Edit times (side sheet)", "loading"]} />
       <OptionGroups base="/lab/screens/P3" groups={[{ label: "State", links: STATES.map((s) => ({ label: s, query: `?state=${s}`, current: state === s })) }]} />
       <ThemeStack>
-        <P3Demo slots={slots} />
+        <P3Demo slots={slots} today={at(1, 8)} />
       </ThemeStack>
       <div className="mt-6">
         <ThemeStack>

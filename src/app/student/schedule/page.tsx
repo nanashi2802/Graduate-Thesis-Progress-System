@@ -3,11 +3,12 @@
 // The data calls and the 3 server actions are the ones of the live page. New: `listSlots` without the status filter,
 // so the first-day text can tell "no slot ever" from "no open slot now" (an existing function, the same access check).
 import { loadStudentTracker } from "@/app/_lib/dashboards";
-import { pst, pstRange } from "@/app/_lib/format";
+import { pst } from "@/app/_lib/format";
 import { proposeDateAction, requestBookingAction, topicAction } from "@/app/_lib/schedule-actions";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { blankFormHref } from "@/lib/forms";
-import { formatPhtDate } from "@/lib/date";
+import { formatPhtDate, formatPhtTimes } from "@/lib/date";
+import { groupByDay } from "@/lib/day-groups";
 import { getRoleState } from "@/server/auth/session";
 import { AccessDeniedError } from "@/server/data/access";
 import { commonDefenseWindows, listBookings, listLogEntries, listSlots } from "@/server/data/consultations";
@@ -15,7 +16,7 @@ import { getDb } from "@/server/data/db";
 import { listAttempts } from "@/server/data/defense";
 import { readableMilestones } from "@/server/data/documents";
 import { listThreads } from "@/server/data/manuscript";
-import { ScheduleView } from "./view";
+import { ScheduleView, proposalState } from "./view";
 
 export default async function Page() {
   const state = await getRoleState("student");
@@ -73,10 +74,11 @@ export default async function Page() {
         proposed: proposed?.proposedDate
           ? {
               date: formatPhtDate(new Date(`${proposed.proposedDate}T00:00:00+08:00`)),
+              state: proposalState(milestone.status, proposed.scheduledStartAt),
               confirmed: proposed.scheduledStartAt ? `Confirmed for ${pst(proposed.scheduledStartAt)}${proposed.roomOrLink ? ` at ${proposed.roomOrLink}` : ""}.` : null,
             }
           : null,
-        windows: windows.slice(0, 12).map((w) => pstRange(w.start, w.end)),
+        freeDays: groupByDay(windows.map((w) => ({ startsAt: w.start, endsAt: w.end }))).map((g) => ({ day: g.day, times: g.items.map((i) => formatPhtTimes(i.startsAt, i.endsAt)) })),
         formHref: blankFormHref("TDW_07"),
       }}
       onRequest={requestBookingAction}

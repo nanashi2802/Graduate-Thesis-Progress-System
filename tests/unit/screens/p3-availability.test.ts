@@ -9,7 +9,7 @@ type Props = Parameters<typeof AvailabilityView>[0];
 
 const saved = async () => ({ ok: true as const });
 const at = (day: number, h = 9) => new Date(Date.UTC(2027, 0, day, h - 8));
-const firstDay: Props = { role: "panel_member", slots: [], onWithdraw: saved, onPublish: { defense: saved } };
+const firstDay: Props = { role: "panel_member", slots: [], onSave: saved };
 const html = (p: Props) => renderToStaticMarkup(createElement(AvailabilityView, p));
 const slot = { id: "s1", kind: "defense" as const, startsAt: at(14), endsAt: at(14, 12), mode: "in_person" as const, meetingLink: null, status: "available" as const, student: null };
 
@@ -22,12 +22,30 @@ describe("P3 view (R7c.3)", () => {
     expect(out).not.toContain("Consultation");
   });
 
-  // The side sheet renders its form only when open, so the kind field is checked in the R7c.5 browser walk.
-  it("defense slots only, and Publish a slot is the one maroon action (G1)", () => {
-    const out = html({ ...firstDay, slots: [slot] });
-    const maroon = out.match(/<button[^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*>[\s\S]*?<\/button>/g) ?? [];
+  it("defense times only, and Edit times is the one maroon action (G1)", () => {
+    const out = html({ ...firstDay, slots: [slot], today: at(6) });
+    const maroon = out.match(/<button(?![^>]*data-day)[^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*>[\s\S]*?<\/button>/g) ?? [];
     expect(maroon).toHaveLength(1);
-    expect(maroon[0]).toContain("Publish a slot");
-    expect(out).toContain("Remove");
+    expect(maroon[0]).toContain("Edit times");
+    expect(out).not.toContain("aria-pressed");
+  });
+
+  it("shows the defense slots on a calendar, with the slots of the next day (FR-SCH-07)", () => {
+    const out = html({ ...firstDay, slots: [slot], today: at(6) });
+    expect(out).toMatch(/role="grid"/);
+    expect(out).toContain("Thursday 14 January 2027, you are available");
+    expect(out).toMatch(/<td[^>]*aria-selected="true"[^>]*>\s*<button[^>]*data-day="2027-01-14"/);
+    expect(out).toContain("1 time, from 09:00 to 12:00");
+  });
+
+  it("opens on today with no slot, and says so", () => {
+    const out = html({ ...firstDay, today: at(6) });
+    expect(out).toMatch(/<td[^>]*aria-selected="true"[^>]*>\s*<button[^>]*data-day="2027-01-06"/);
+    expect(out).toContain("No times on this day.");
+    expect(out).toContain("Add a time");
+  });
+
+  it("a past day has no button", () => {
+    expect(html({ ...firstDay, today: at(6), initialDay: "2027-01-04" })).not.toMatch(/Add a time|Edit times/);
   });
 });

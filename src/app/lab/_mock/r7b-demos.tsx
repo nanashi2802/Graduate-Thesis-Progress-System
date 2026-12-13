@@ -80,8 +80,8 @@ export function A3Demo(props: Omit<A3Props, "onDraft" | "onConfirm" | "renderUpl
 type A4Props = Extract<ComponentProps<typeof AvailabilityView>, { role: "adviser" }>;
 
 /** A4 with mock actions. */
-export function A4Demo(props: Omit<A4Props, "role" | "onDecide" | "onWithdraw" | "onPublish">) {
-  return <AvailabilityView role="adviser" {...props} onDecide={saved} onWithdraw={saved} onPublish={{ consultation: saved, defense: saved }} />;
+export function A4Demo(props: Omit<A4Props, "role" | "onDecide" | "onSave">) {
+  return <AvailabilityView role="adviser" {...props} onDecide={saved} onSave={saved} />;
 }
 
 type A5Props = ComponentProps<typeof AdviserDefenseView>;
