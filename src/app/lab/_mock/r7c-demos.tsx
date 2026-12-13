@@ -39,8 +39,8 @@ export function P2Demo(props: Omit<P2Props, "role" | "viewer" | "onGate1b" | "on
 type P3Props = Extract<ComponentProps<typeof AvailabilityView>, { role: "panel_member" }>;
 
 /** P3 with mock actions. */
-export function P3Demo(props: Pick<P3Props, "slots">) {
-  return <AvailabilityView role="panel_member" {...props} onWithdraw={saved} onPublish={{ defense: saved }} />;
+export function P3Demo(props: Pick<P3Props, "slots" | "today">) {
+  return <AvailabilityView role="panel_member" {...props} onSave={saved} />;
 }
 
 type P4Props = ComponentProps<typeof PanelDefenseView>;

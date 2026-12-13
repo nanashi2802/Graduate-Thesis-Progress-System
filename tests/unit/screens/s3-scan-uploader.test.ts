@@ -19,6 +19,11 @@ describe("S3 ScanUploader on the form-feedback contract (R7a.10)", () => {
     expect(html).toContain('type="file"');
   });
 
+  it("names the form of an advising copy for a screen reader, with a short button text", () => {
+    const html = renderToStaticMarkup(createElement(ScanUploader, { advisingForm: "TDW_01", label: "copy" }));
+    expect(html).toMatch(/<button[^>]*><span class="sr-only">TDW 01: <\/span>[\s\S]*Upload copy/);
+  });
+
   it("has no ad-hoc status line, and keeps the 3 server actions and the saved-scan result on the screen", () => {
     expect(src).not.toMatch(/role="status" aria-live="polite"/);
     expect(src).not.toContain("text-destructive");

@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/cron/daily/route";
 import { isCronAuthorized, runDailyJob } from "@/server/notify/daily";
 import { buildEventEmail, sendEmail } from "@/server/notify/email";
+import { LOGO_URL } from "@/server/notify/email-html";
 import { pstDate } from "@/server/notify/time";
 
 // P0-E05-T02: region and cron (FR-NTF-06, DFD T6).
@@ -54,10 +55,28 @@ describe("buildEventEmail", () => {
     expect(email.text.split("\n")).toEqual([
       "Event: Gate 1b passed",
       "Next action: Print three copies.",
-      "Deadline: 2026-12-01 (PST)",
+      "Deadline: Tue 1 Dec 2026 (PHT)",
       "Open the system: https://thesisko-tau.vercel.app/student",
     ]);
     expect(email.subject).toBe("Thesis progress: Gate 1b passed");
+  });
+  it("shows the same four facts in the HTML body (DESIGN.md §11)", () => {
+    expect(email.html).toContain(">Gate 1b passed</h1>");
+    expect(email.html).toContain("Print three copies.");
+    expect(email.html).toContain("Tue 1 Dec 2026 (PHT)");
+    expect(email.html.match(/href="https:\/\/thesisko-tau\.vercel\.app\/student"/g)).toHaveLength(2);
+  });
+  it("holds one image only: the ThesIsko logo, from a file in public/ (F1)", () => {
+    expect(email.html.match(/<img /g)).toHaveLength(1);
+    expect(email.html).toContain(`src="${LOGO_URL}"`);
+    expect(existsSync(`public${new URL(LOGO_URL).pathname}`)).toBe(true);
+  });
+  it("escapes HTML in each field", () => {
+    const e = buildEventEmail({ event: "<b>A</b>", nextAction: `"x" & <i>`, deadline: null, link: "https://a.b/?x=1&y='2'" });
+    expect(e.html).not.toMatch(/<b>|<i>/);
+    expect(e.html).toContain("&lt;b&gt;A&lt;/b&gt;</h1>");
+    expect(e.html).toContain("&quot;x&quot; &amp; &lt;i&gt;");
+    expect(e.html).not.toContain("x=1&y");
   });
   it("puts a line break from a field on one line", () => {
     const e = buildEventEmail({ event: "A\nB", nextAction: "x", deadline: null, link: "https://a.b/" });
@@ -74,7 +93,7 @@ describe("buildEventEmail", () => {
 describe("sendEmail", () => {
   it("posts to Resend and returns the ID", async () => {
     const fetchMock = vi.fn(async () => Response.json({ id: "em_1" }));
-    const id = await sendEmail("a@example.com", { subject: "s", text: "t" }, {
+    const id = await sendEmail("a@example.com", { subject: "s", text: "t", html: "<p>t</p>" }, {
       apiKey: "k",
       from: "onboarding@resend.dev",
       fetch: fetchMock as unknown as typeof fetch,
@@ -87,12 +106,25 @@ describe("sendEmail", () => {
       to: ["a@example.com"],
       subject: "s",
       text: "t",
+      html: "<p>t</p>",
+      headers: { "X-Entity-Ref-ID": expect.stringMatching(/^[0-9a-f-]{36}$/) },
     });
+  });
+  it("gives each email its own reference ID, so Gmail does not thread equal notices", async () => {
+    const ids: string[] = [];
+    const fake = (async (_url: unknown, init: RequestInit) => {
+      ids.push(JSON.parse(String(init.body)).headers["X-Entity-Ref-ID"]);
+      return Response.json({ id: "em" });
+    }) as typeof fetch;
+    const msg = { subject: "s", text: "t", html: "h" };
+    await sendEmail("a@example.com", msg, { apiKey: "k", from: "f", fetch: fake });
+    await sendEmail("a@example.com", msg, { apiKey: "k", from: "f", fetch: fake });
+    expect(new Set(ids).size).toBe(2);
   });
   it("throws on an error status", async () => {
     const fetchMock = vi.fn(async () => new Response("no", { status: 403 }));
     await expect(
-      sendEmail("a@example.com", { subject: "s", text: "t" }, {
+      sendEmail("a@example.com", { subject: "s", text: "t", html: "<p>t</p>" }, {
         apiKey: "k",
         from: "f",
         fetch: fetchMock as unknown as typeof fetch,
@@ -153,8 +185,8 @@ describe("sendEmail to a demo account", () => {
       return new Response(JSON.stringify({ id: "re_1" }));
     }) as typeof fetch;
     const cfg = { apiKey: "k", from: "a@b.c", fetch: fake };
-    await sendEmail("juan.delacruz@demo.thesisko.test", { subject: "s", text: "t" }, cfg);
-    await sendEmail("inbox@example.com", { subject: "s", text: "t" }, cfg);
+    await sendEmail("juan.delacruz@demo.thesisko.test", { subject: "s", text: "t", html: "<p>t</p>" }, cfg);
+    await sendEmail("inbox@example.com", { subject: "s", text: "t", html: "<p>t</p>" }, cfg);
     expect(asked).toEqual(["inbox@example.com"]);
   });
 });

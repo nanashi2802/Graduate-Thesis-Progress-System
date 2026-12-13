@@ -62,7 +62,7 @@ describe("buildNotificationEmail (FR-NTF-03)", () => {
     expect(msg.text.split("\n")).toEqual([
       "Event: A document was returned",
       "Next action: Read the reason and upload a corrected scan.",
-      "Deadline: 2027-01-12 (PST)",
+      "Deadline: Tue 12 Jan 2027 (PHT)",
       "Open the system: https://thesisko-tau.vercel.app/student/documents",
     ]);
   });

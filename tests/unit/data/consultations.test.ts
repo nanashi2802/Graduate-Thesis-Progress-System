@@ -14,8 +14,8 @@ import {
   publishSlots,
   requestBooking,
   setLogTopic,
+  saveSlots,
   updateAgenda,
-  withdrawSlot,
 } from "@/server/data/consultations";
 import type { Db } from "@/server/data/db";
 import { commonFree, expandWeekly, slotProblem } from "@/server/data/schedule-rules";
@@ -94,15 +94,94 @@ describe("publishSlots and listSlots (FR-SCH-01, INV-28)", () => {
     expect(await listSlots(as(other.student), {}, NOW)).toHaveLength(0);
   });
 
-  it("refuses an overlap with an own slot, and a removal of a requested slot", async () => {
+  it("refuses an overlap with an own slot", async () => {
     const t = await setup();
-    const { slotIds } = await publishSlots(as(t.adviser), slotIn(2), NOW);
+    await publishSlots(as(t.adviser), slotIn(2), NOW);
     await expect(publishSlots(as(t.adviser), slotIn(2, { startsAt: at(2, 9.5), endsAt: at(2, 10.5) }), NOW)).rejects.toThrow(/overlaps/);
-    await requestBooking(as(t.student), { slotId: slotIds[0]! }, NOW);
-    await expect(withdrawSlot(as(t.adviser), slotIds[0]!)).rejects.toThrow(/nobody requested/);
-    const free = await publishSlots(as(t.adviser), slotIn(3), NOW);
-    await expect(withdrawSlot(as(t.student), free.slotIds[0]!)).rejects.toThrow();
-    await withdrawSlot(as(t.adviser), free.slotIds[0]!);
+  });
+});
+
+// "Edit times" of A4 and P3 (owner, 13 Dec 2026): the changes of one day are saved together, or not at all.
+describe("saveSlots (FR-SCH-01, FR-SCH-07, NFR-01)", () => {
+  const time = (days: number, from: number, to: number) => ({ mode: "in_person" as const, meetingLink: null, startsAt: at(days, from), endsAt: at(days, to) });
+  const none = { slotType: "consultation" as const, changed: [], added: [], removed: [], repeatWeeks: 0 };
+  const hours = async (u: { id: string }) =>
+    (await db.select().from(s.slot).where(eq(s.slot.ownerUserId, u.id))).map((r) => [r.startsAt.getTime(), r.endsAt.getTime()]).sort((a, b) => a[0]! - b[0]!);
+  const h = (days: number, from: number, to: number) => [at(days, from).getTime(), at(days, to).getTime()];
+
+  it("changes, adds and removes in one save, and records each one (NFR-03)", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    const b = (await publishSlots(as(t.adviser), slotIn(2, { startsAt: at(2, 11), endsAt: at(2, 12) }), NOW)).slotIds[0]!;
+    await saveSlots(as(t.adviser), { ...none, changed: [{ id: a, ...time(2, 8, 9) }], added: [time(2, 13, 14)], removed: [b] }, NOW);
+    expect(await hours(t.adviser)).toEqual([h(2, 8, 9), h(2, 13, 14)]);
+    const kinds = (await db.select().from(s.auditRecord).where(eq(s.auditRecord.actorUserId, t.adviser.id))).map((r) => r.action);
+    expect(kinds).toEqual(expect.arrayContaining(["slot.change", "slot.withdraw", "slot.publish"]));
+  });
+
+  it("repeats only the added times each week", async () => {
+    const t = await setup();
+    await saveSlots(as(t.adviser), { ...none, added: [time(2, 9, 10)], repeatWeeks: 2 }, NOW);
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10), h(9, 9, 10), h(16, 9, 10)]);
+  });
+
+  it("lets a changed time take the place of a removed one, and two times swap", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    const b = (await publishSlots(as(t.adviser), slotIn(2, { startsAt: at(2, 11), endsAt: at(2, 12) }), NOW)).slotIds[0]!;
+    await saveSlots(as(t.adviser), { ...none, changed: [{ id: a, ...time(2, 11, 12) }, { id: b, ...time(2, 9, 10) }] }, NOW);
+    await saveSlots(as(t.adviser), { ...none, changed: [{ id: a, ...time(2, 9, 10) }], removed: [b] }, NOW);
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10)]);
+  });
+
+  it("names the own time that overlaps, also of the other kind, and saves nothing", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    await publishSlots(as(t.adviser), slotIn(2, { slotType: "defense", startsAt: at(2, 13), endsAt: at(2, 15) }), NOW);
+    await expect(saveSlots(as(t.adviser), { ...none, added: [time(2, 14, 16)], removed: [a] }, NOW)).rejects.toThrow(/overlaps your defense time/);
+    await expect(saveSlots(as(t.adviser), { ...none, added: [time(3, 9, 11), time(3, 10, 12)] }, NOW)).rejects.toThrow(/overlaps your consultation time/);
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10), h(2, 13, 15)]);
+  });
+
+  it("keeps the slot rules for a changed and an added time", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    await expect(saveSlots(as(t.adviser), { ...none, changed: [{ id: a, ...time(2, 9, 8) }] }, NOW)).rejects.toThrow(/after the start/);
+    await expect(saveSlots(as(t.adviser), { ...none, added: [time(-1, 9, 10)] }, NOW)).rejects.toThrow(/future/);
+    await expect(saveSlots(as(t.adviser), { ...none, added: [{ ...time(2, 13, 14), mode: "online" as const }] }, NOW)).rejects.toThrow(/link/);
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10)]);
+  });
+
+  it("refuses a requested time, and undoes the other changes of the save (BR-18)", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    await requestBooking(as(t.student), { slotId: a }, NOW);
+    for (const bad of [{ changed: [{ id: a, ...time(2, 14, 15) }] }, { removed: [a] }]) {
+      await expect(saveSlots(as(t.adviser), { ...none, added: [time(2, 16, 17)], ...bad }, NOW)).rejects.toThrow(/nobody requested/);
+    }
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10)]);
+  });
+
+  it("gives a clear reason for a time with a declined request", async () => {
+    const t = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    const { bookingId } = await requestBooking(as(t.student), { slotId: a }, NOW);
+    await decideBooking(as(t.adviser), bookingId, "decline");
+    await expect(saveSlots(as(t.adviser), { ...none, removed: [a] }, NOW)).rejects.toThrow(/declined request/);
+    await expect(saveSlots(as(t.adviser), { ...none, changed: [{ id: a, ...time(2, 14, 15) }] }, NOW)).rejects.toThrow(/declined request/);
+  });
+
+  it("refuses the slot of another person, a Student, and consultation times from a Panel Member (NFR-01)", async () => {
+    const t = await setup();
+    const other = await setup();
+    const a = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds[0]!;
+    await expect(saveSlots(as(other.adviser), { ...none, removed: [a] }, NOW)).rejects.toThrow(/your own/);
+    await expect(saveSlots(as(other.adviser), { ...none, changed: [{ id: a, ...time(2, 14, 15) }] }, NOW)).rejects.toThrow(/your own/);
+    await expect(saveSlots(as(t.student), { ...none, removed: [a] }, NOW)).rejects.toThrow(AccessDeniedError);
+    const panel = await makeUser(db, "panel_member");
+    await expect(saveSlots(as(panel), { ...none, added: [time(2, 9, 10)] }, NOW)).rejects.toThrow(AccessDeniedError);
+    await saveSlots(as(panel), { ...none, slotType: "defense", added: [time(2, 9, 10)] }, NOW);
+    expect(await hours(t.adviser)).toEqual([h(2, 9, 10)]);
   });
 });
 

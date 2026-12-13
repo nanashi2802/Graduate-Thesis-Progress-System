@@ -23,12 +23,12 @@ async function Variant({ searchParams }: PageProps<"/lab/screens/S4">) {
   const q = flat(await searchParams);
   const state: State = STATES.includes(q.state as State) ? (q.state as State) : "working";
   const first = state === "first-day";
-  const locked = { block: "Locked until Gate 1b.", nextStep: "Your Evaluation Committee endorses the manuscript at Gate 1b.", earliest: null, proposed: null, windows: [], formHref: "/forms/TDW-07.doc" };
+  const locked = { block: "Locked until Gate 1b.", nextStep: "Your Evaluation Committee endorses the manuscript at Gate 1b.", earliest: null, proposed: null, freeDays: [], formHref: "/forms/TDW-07.doc" };
   const defense =
     state === "gate1b"
-      ? { block: null, nextStep: null, earliest: at(18, 0), proposed: null, windows: ["Mon 18 Jan 2027, 09:00 to 12:00 PHT", "Wed 20 Jan 2027, 13:00 to 17:00 PHT"], formHref: "/forms/TDW-07.doc" }
+      ? { block: null, nextStep: null, earliest: at(18, 0), proposed: null, freeDays: [{ day: "2027-01-15", times: ["13:00 to 16:00"] }, { day: "2027-01-19", times: ["09:00 to 12:00", "14:00 to 16:00"] }, { day: "2027-01-22", times: ["13:00 to 16:00"] }, { day: "2027-01-29", times: ["13:00 to 16:00"] }], formHref: "/forms/TDW-07.doc" }
       : state === "proposed"
-        ? { ...locked, block: "A date is proposed already.", nextStep: null, proposed: { date: "Mon 18 Jan 2027", confirmed: null } }
+        ? { ...locked, block: "A date is proposed already.", nextStep: null, proposed: { date: "Mon 18 Jan 2027", state: "proposed" as const, confirmed: null } }
         : locked;
   return (
     <>

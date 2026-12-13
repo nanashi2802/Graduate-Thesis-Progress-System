@@ -1,6 +1,6 @@
 # ThesIsko 10-minute showcase script
 
-Version 2, 12 Dec 2026. Recorded on the live site: `https://thesisko-pup.me`.
+Version 3, 13 Dec 2026. Recorded on the live site: `https://thesisko-pup.me`.
 
 The video follows three Students: Juan Dela Cruz (Milestone 1), Gabriel P. Evangelista (Milestone 2) and Engr. Liza Navarro (Milestone 3, clearance). All people and files are fictional. Each file has the mark "DEMO — NOT A VALID FORM".
 
@@ -24,7 +24,7 @@ Four more Panel Members exist: Dr. Mendoza, Dr. Valdez, Engr. Katigbak and Dr. P
 
 ### Setup checklist
 
-- [ ] `dev` is merged into `main`, and the live site uses the `prod` database.
+- [ ] `dev` is merged into `main`, and the live site uses the `prod` database. The live site must show the calendars of steps 2b and 2c.
 - [ ] Reset `prod` to the snapshot: `pnpm db:reset-demo --yes`. Do this before each take, because the live steps are permanent. **Warning:** it removes all changes on `prod` since the snapshot.
 - [ ] After each reset, sign in again in each window. The reset ends all sessions. Wait about 5 seconds between sign-ins.
 - [ ] Open six Chrome profiles, one for each account. Put them in the order of the table.
@@ -67,7 +67,7 @@ The other demo accounts get no email. They have no mailbox.
 
 **Do:**
 
-1. Hold 3 seconds on "Your thesis. One clear path."
+1. Wait for the logo animation to end. Hold 3 seconds on "Your thesis. One clear path."
 2. Click the four role tabs.
 3. Click **Sign in**. Point at "Accounts are made by the CpE Thesis Coordinator." Do not sign in.
 
@@ -106,13 +106,14 @@ The other demo accounts get no email. They have no mailbox.
 1. Point at Juan's row: Lead Panel Member, "Endorsed, manuscript locked".
 2. On that row, click **Open the manuscript**. Point at v2 and at the lock message.
 3. In the threads, click **Resolved**.
-4. Sidebar, **Availability**. Point at his defense dates.
+4. Sidebar, **Availability**. Click **Next month** if no day is highlighted. Click a highlighted day to show its times.
+5. *(optional)* Click **Edit times**. Point at the times, then click **Cancel**. Do not save.
 
 **Say:**
 
 > Engineer Santos is Juan's Lead Panel Member. He could open the manuscript only after the Coordinator recorded his appointment and his non-disclosure agreement. His thread is resolved, and he endorsed v2 with the Adviser and Dr. Mendoza. That locked the manuscript.
 >
-> Each member also publishes the dates they are free for a defense. These dates feed Juan's schedule.
+> Each member also marks the days they are free for a defense on this calendar. These days feed Juan's schedule.
 
 **Features:** F4 Panel access after appointment and NDA · F5 Versions locked at Gate 1b · F6 Critique threads · F7 Defense availability — **7 of 30**
 
@@ -124,13 +125,13 @@ The other demo accounts get no email. They have no mailbox.
 
 1. Point at the gate record: who returned, and who endorsed.
 2. Sidebar, **Schedule**. Click the tab **Defense date**.
-3. Point at the list of periods when every member is free.
-4. Point at a crossed-out day in the calendar.
-5. Click a day that is in the list. Use a Tuesday or a Friday. Click **Propose date**.
+3. Point at a highlighted day, then at a crossed-out day. Click **Next month** if no day is highlighted.
+4. Click a day that is not highlighted. Point at the reason under the calendar.
+5. Click a highlighted day. Point at its times. Click **Propose date**.
 
 **Say:**
 
-> His submission record shows each endorsement. His schedule lists the times when the Adviser and every Panel Member are free. The first days are blocked, because a defense must be at least seven days after the endorsement. He picks one. No group chat, and no chasing three people.
+> His submission record shows each endorsement. His calendar highlights the days when the Adviser and every Panel Member are free. The first days are blocked, because a defense must be at least seven days after the endorsement. He can choose only a highlighted day. No group chat, and no chasing three people.
 
 **Features:** F8 Submission and gate record · F9 Common free times and the 7-day rule — **9 of 30**
 
@@ -176,7 +177,7 @@ The other demo accounts get no email. They have no mailbox.
 1. Click the bell. Point at "A Student proposed a defense date". Press Escape.
 2. Sidebar, **Documents**, tab **Scans to check**. Click Juan's TDW 07.
 3. Click **Verify**, then confirm.
-4. *(optional)* Sidebar, **Schedule**. Point at Juan's date and the date checklist.
+4. *(optional)* Sidebar, **Schedule**. Do not click a return button: it sends Juan back to Draft, and the take needs a reset. Point at Juan's date and the date checklist.
 
 **Say:**
 
@@ -353,12 +354,12 @@ The other demo accounts get no email. They have no mailbox.
 **Do:**
 
 1. Refresh. Open the newest email: **Thesis progress: A clearance item changed**. Two arrive, one for each item.
-2. Point at the event, the next action and the link. Do not click the link: it opens the sign-in page.
+2. Point at the event, the next action and the button **Open ThesIsko**. Do not click the button.
 3. Go to tab 1. Refresh **Clearance**. Point at **Cleared** and "7 of 7 items done".
 
 **Say:**
 
-> The email has the event, the next action and a link. It has no manuscript text, no comments and no grades. Those stay behind sign-in. And here is the result: Liza's thesis is cleared.
+> The email has the event, the next action and a button that opens ThesIsko. It has no manuscript text, no comments and no grades. Those stay behind sign-in. And here is the result: Liza's thesis is cleared.
 
 **Features:** F28 Email notification — **28 of 30**
 

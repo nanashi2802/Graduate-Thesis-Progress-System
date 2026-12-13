@@ -1,41 +1,36 @@
 "use server";
 // Server actions for slots, bookings, the consultation log and the defense date (S4, A3, A4, P3).
 // FR-SCH-01 to 08, FR-DEF-01. The data layer checks the role and the thesis (NFR-01).
+import type { DayChanges } from "@/app/_components/availability/draft";
 import { field, pstDateTime, run, type Result } from "@/app/_lib/run";
 import {
   confirmLogEntry,
   decideBooking,
   draftLogEntry,
-  publishSlots,
   requestBooking,
+  saveSlots,
   setLogTopic,
   updateAgenda,
-  withdrawSlot,
 } from "@/server/data/consultations";
 import { proposeDefenseDate } from "@/server/data/defense";
 
-async function publish(slotType: "consultation" | "defense", form: FormData): Promise<Result> {
+type Time = { from: string; to: string; mode: string; link: string };
+
+/** "Edit times" (A4, P3): the changes of one PHT day. The times are "hh:mm" in Philippine Standard Time (NFR-11). */
+export async function saveTimesAction(kind: "consultation" | "defense", c: DayChanges): Promise<Result> {
+  const time = (t: Time) => {
+    const mode = t.mode === "online" ? ("online" as const) : ("in_person" as const);
+    return { mode, meetingLink: mode === "online" ? String(t.link) : null, startsAt: pstDateTime(`${c.day}T${t.from}`), endsAt: pstDateTime(`${c.day}T${t.to}`) };
+  };
   return run(async (ctx) => {
-    const mode = field(form, "mode") === "online" ? "online" : "in_person";
-    await publishSlots(ctx, {
-      slotType,
-      mode,
-      meetingLink: mode === "online" ? field(form, "meetingLink") : null,
-      startsAt: pstDateTime(field(form, "startsAt")),
-      endsAt: pstDateTime(field(form, "endsAt")),
-      repeatWeeks: Number(field(form, "repeatWeeks") || 0),
+    await saveSlots(ctx, {
+      slotType: kind === "consultation" ? "consultation" : "defense",
+      changed: c.changed.map((t) => ({ id: String(t.id), ...time(t) })),
+      added: c.added.map(time),
+      removed: c.removed.map(String),
+      repeatWeeks: Number(c.repeatWeeks),
     });
   });
-}
-export async function publishConsultation(form: FormData): Promise<Result> {
-  return publish("consultation", form);
-}
-export async function publishDefense(form: FormData): Promise<Result> {
-  return publish("defense", form);
-}
-
-export async function withdrawSlotAction(slotId: string): Promise<Result> {
-  return run(async (ctx) => withdrawSlot(ctx, slotId));
 }
 
 export async function requestBookingAction(slotId: string, form: FormData): Promise<Result> {
@@ -67,6 +62,7 @@ export async function confirmLogAction(entryId: string, form: FormData): Promise
 }
 
 export async function proposeDateAction(milestoneId: string, form: FormData): Promise<Result> {
+  if (!field(form, "date")) return { error: "Choose a day first." };
   return run(async (ctx) => {
     await proposeDefenseDate(ctx, milestoneId, field(form, "date"));
   });

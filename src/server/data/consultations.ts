@@ -2,6 +2,7 @@
 // Server only. A meeting link goes only to the slot owner and to the Student of a confirmed booking (INV-28).
 import "server-only";
 import { and, asc, desc, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { formatPhtRange, formatPhtTimes } from "@/lib/date";
 import { committeeKindFor } from "@/server/domain/committee";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
@@ -35,67 +36,87 @@ export type SlotView = Omit<Slot, "meetingLink"> & {
   studentName: string | null;
 };
 
-// ---- Publish ----
+// ---- Publish and edit ----
 
-// FR-SCH-01: the Adviser publishes consultation slots. FR-SCH-07: the Adviser and Panel Members publish
-// defense availability. One-off or weekly. A new slot cannot overlap an own slot.
-export async function publishSlots(
-  ctx: DataContext,
-  input: SlotInput & { slotType: "consultation" | "defense" },
-  now: Date = new Date(),
-): Promise<{ slotIds: string[] }> {
+/** One period of a slot, before the save. */
+export type SlotTime = Omit<SlotInput, "repeatWeeks">;
+export type SlotChanges = {
+  /** The kind of the added slots. A changed slot keeps its kind. */
+  slotType: "consultation" | "defense";
+  changed: ({ id: string } & SlotTime)[];
+  added: SlotTime[];
+  removed: string[];
+  /** Extra weekly copies of each added slot. */
+  repeatWeeks: number;
+};
+
+const REQUESTED = "You can change or remove only a time that nobody requested. Refresh the page.";
+
+/**
+ * FR-SCH-01: the Adviser publishes consultation slots. FR-SCH-07: the Adviser and Panel Members publish defense
+ * availability. "Edit times" (A4, P3; owner, 13 Dec 2026) saves the changed, added and removed slots together, or none.
+ * Own slots only, and no slot that a Student requested or holds. No two own slots overlap, of either kind.
+ */
+export async function saveSlots(ctx: DataContext, input: SlotChanges, now: Date = new Date()): Promise<{ slotIds: string[] }> {
   requireActive(ctx.actor);
   const { role, userId } = ctx.actor;
   const allowed = input.slotType === "consultation" ? role === "adviser" : role === "adviser" || role === "panel_member";
   if (!allowed) throw new AccessDeniedError(input.slotType === "consultation" ? "only the Adviser publishes consultation slots" : "only the Adviser and Panel Members publish defense slots");
-  const problem = slotProblem(input, now);
-  if (problem) throw new InputProblem(problem);
-  const periods = expandWeekly(input.startsAt, input.endsAt, input.repeatWeeks);
-  const rule = input.repeatWeeks > 0 ? `weekly:${input.repeatWeeks + 1}` : null;
+  for (const t of [...input.changed, ...input.added]) {
+    const problem = slotProblem({ ...t, repeatWeeks: input.repeatWeeks }, now);
+    if (problem) throw new InputProblem(problem);
+  }
+  const values = (t: SlotTime) => ({ mode: t.mode, meetingLink: t.mode === "online" ? t.meetingLink!.trim() : null });
+  const added = input.added.flatMap((t) => expandWeekly(t.startsAt, t.endsAt, input.repeatWeeks).map((p) => ({ ...values(t), startsAt: p.start, endsAt: p.end })));
+  const ids = [...new Set([...input.changed.map((c) => c.id), ...input.removed])];
 
   return ctx.db.transaction(async (tx) => {
-    const mine = await tx
-      .select({ startsAt: slot.startsAt, endsAt: slot.endsAt })
-      .from(slot)
-      .where(and(eq(slot.ownerUserId, userId), gt(slot.endsAt, periods[0]!.start)));
-    for (const p of periods) {
-      if (mine.some((m) => m.startsAt < p.end && p.start < m.endsAt)) {
-        throw new InputProblem("A slot overlaps another slot of yours.");
-      }
+    const mine = await tx.select().from(slot).where(eq(slot.ownerUserId, userId));
+    const own = new Map(mine.map((m) => [m.id, m]));
+    if (ids.some((i) => !own.has(i))) throw new InputProblem("You can change only your own times. Refresh the page.");
+    if (ids.some((i) => own.get(i)!.status !== "available")) throw new InputProblem(REQUESTED);
+    // The request of a Student stays in their list with its time, so its slot stays too.
+    const declined = ids.length > 0 ? await tx.select({ slotId: booking.slotId }).from(booking).where(inArray(booking.slotId, ids)).limit(1) : [];
+    if (declined[0]) {
+      const d = own.get(declined[0].slotId)!;
+      throw new InputProblem(`${formatPhtRange(d.startsAt, d.endsAt)} has a declined request, so it cannot change.`);
     }
+
+    const next = [...input.changed.map((c) => ({ ...c, slotType: own.get(c.id)!.slotType })), ...added.map((x) => ({ ...x, slotType: input.slotType }))];
+    const kept = mine.filter((m) => !ids.includes(m.id));
+    next.forEach((n, i) => {
+      const clash = [...kept, ...next.slice(i + 1)].find((o) => n.startsAt < o.endsAt && o.startsAt < n.endsAt);
+      if (clash) throw new InputProblem(`${formatPhtRange(n.startsAt, n.endsAt)} overlaps your ${clash.slotType} time, ${formatPhtTimes(clash.startsAt, clash.endsAt)}.`);
+    });
+
+    // The status guard stops a change of a slot that a Student requests at the same moment.
+    const open = (slotId: string) => and(eq(slot.id, slotId), eq(slot.ownerUserId, userId), eq(slot.status, "available"));
+    const audit = { db: tx, actor: ctx.actor };
+    for (const slotId of input.removed) {
+      const gone = await tx.delete(slot).where(open(slotId)).returning({ id: slot.id });
+      if (gone.length === 0) throw new InputProblem(REQUESTED);
+      await recordAudit(audit, { action: "slot.withdraw", targetTable: "slot", targetId: slotId });
+    }
+    for (const c of input.changed) {
+      const saved = await tx.update(slot).set({ ...values(c), startsAt: c.startsAt, endsAt: c.endsAt }).where(open(c.id)).returning({ id: slot.id });
+      if (saved.length === 0) throw new InputProblem(REQUESTED);
+      await recordAudit(audit, { action: "slot.change", targetTable: "slot", targetId: c.id });
+    }
+    if (added.length === 0) return { slotIds: [] };
+    const rule = input.repeatWeeks > 0 ? `weekly:${input.repeatWeeks + 1}` : null;
     const rows = await tx
       .insert(slot)
-      .values(
-        periods.map((p) => ({
-          ownerUserId: userId,
-          slotType: input.slotType,
-          mode: input.mode,
-          meetingLink: input.mode === "online" ? input.meetingLink!.trim() : null,
-          startsAt: p.start,
-          endsAt: p.end,
-          recurrenceRule: rule,
-        })),
-      )
+      .values(added.map((x) => ({ ...x, ownerUserId: userId, slotType: input.slotType, recurrenceRule: rule })))
       .returning({ id: slot.id });
-    await recordAudit({ db: tx, actor: ctx.actor }, {
-      action: "slot.publish",
-      targetTable: "slot",
-      targetId: rows[0]!.id,
-      detail: { slotType: input.slotType, count: rows.length },
-    });
+    await recordAudit(audit, { action: "slot.publish", targetTable: "slot", targetId: rows[0]!.id, detail: { slotType: input.slotType, count: rows.length } });
     return { slotIds: rows.map((r) => r.id) };
   });
 }
 
-// Removes an own slot that nobody requested. A requested or confirmed slot stays (the Adviser declines it).
-export async function withdrawSlot(ctx: DataContext, slotId: string): Promise<void> {
-  requireActive(ctx.actor);
-  const removed = await ctx.db
-    .delete(slot)
-    .where(and(eq(slot.id, slotId), eq(slot.ownerUserId, ctx.actor.userId), eq(slot.status, "available")))
-    .returning({ id: slot.id });
-  if (removed.length === 0) throw new InputProblem("You can remove only your own slot that nobody requested.");
-  await recordAudit(ctx, { action: "slot.withdraw", targetTable: "slot", targetId: slotId });
+/** One new slot, one-off or weekly (seeds and tests). */
+export async function publishSlots(ctx: DataContext, input: SlotInput & { slotType: "consultation" | "defense" }, now: Date = new Date()): Promise<{ slotIds: string[] }> {
+  const { slotType, repeatWeeks, ...time } = input;
+  return saveSlots(ctx, { slotType, changed: [], added: [time], removed: [], repeatWeeks }, now);
 }
 
 // ---- Read ----

@@ -540,8 +540,8 @@ A lint rule can enforce layer 3: no import from `@/components/ui/*` or a library
 | PDF viewer | `pdf-viewer` | Own (react-pdf): one scroll region (`min(80vh, 1000px)`; its own height after a load error, UX-048) with every page, only the current page and 2 on each side rendered; Page Up, Page Down, Home, End move one page; the count line follows the scroll; the scroll passes to the page at the first and the last page; the locked banner; the in-place load error with "Try again" and, after a failed retry, the role's next step; the page stays white in dark | S2, A2, P2, C4, SV |
 | Commit selector | `commit-selector` | Primer commit list: newest first, 3 shown, older commits behind a disclosure button; links set `?commit=` | S2, A2, P2, SV |
 | Thread feed | `thread-feed` | Primer review comments: tabs Open, All, Resolved with counts; "p. 14" as a link (R5-d B); Reply as a disclosure button; Resolve for the author only | S2, A2, P2 |
-| Slot list | `slot-list` | GOV.UK radios, Linear list: states `available`, `pending`, `confirmed` and `declined` (a request that the Adviser declined, a neutral "Declined" pill, R7a-f A); the request form as the row action | S4, A4, P3 |
-| Date picker with limits | `date-picker` | USWDS date picker | S4 |
+| Slot list | `slot-list` | GOV.UK radios, Linear list: states `available`, `pending`, `confirmed` and `declined` (a request that the Adviser declined, a neutral "Declined" pill, R7a-f A); the request form as the row action | S4 |
+| Date picker with limits | `date-picker` | USWDS date picker. Marked days (13 Dec 2026, D-37): a `done` tone with a border and bold text, and a legend. The other days stay open (A4, P3), or they are blocked and a click gives the reason (S4) | S4, A4, P3, C10 |
 | Consultation log | `consultation-log` | Carbon table | A3 |
 | Defense Day form | `defense-form` | GOV.UK form, own | A5, P4 |
 | Verdict panel | `verdict` | Own | P4, C6 |

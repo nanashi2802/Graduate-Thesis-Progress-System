@@ -4,20 +4,18 @@
 // grid never shifts a day across the UTC+8 line. A day before `earliest` stays focusable, has `aria-disabled` and
 // names the BR-09 reason; the server still checks the date. Keyboard: arrows move one day or one week, Home and End go
 // to the start and the end of the week, Page Up and Page Down move one month, Enter and Space choose the day.
+// Defense calendars (owner, 13 Dec 2026): `marked` highlights days, and can block every other day with a reason.
 // Built with Base UI's Button (no new package: Base UI 1.9 has no calendar part).
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Glyph } from "@/components/patterns/glyphs";
 import { Button } from "@/components/ui/button";
+import { phtDay, type DayKey } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 /** The BR-09 reason, word for word (SITEMAP §9). */
 export const DATE_REASON = "At least 7 days after Gate 1b.";
 
-/** A PHT day, "yyyy-mm-dd". */
-export type DayKey = string;
-
-const PHT_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" });
-export const phtDay = (d: Date): DayKey => PHT_DAY.format(d);
+export { phtDay, type DayKey };
 
 const toUtc = (k: DayKey) => {
   const [y = 0, m = 1, d = 1] = k.split("-").map(Number);
@@ -108,6 +106,11 @@ export type DatePickerProps = {
   earliest?: Date;
   /** Inside `DateField`'s popover: the label is for screen readers only, and the "Chosen date" line is left out. */
   bare?: boolean;
+  /**
+   * The highlighted days. `label` names them in the legend and to screen readers. With `othersBlocked`, only these days
+   * can be chosen, and the text is the reason for the other days. A day before `earliest` is never marked.
+   */
+  marked?: { days: readonly DayKey[]; label: string; othersBlocked?: string };
   value: DayKey | null;
   onChange: (day: DayKey) => void;
   /** For tests and /lab. Default: now. */
@@ -120,16 +123,33 @@ const Chevron = ({ dir }: { dir: "left" | "right" }) => (
   </svg>
 );
 
-export function DatePicker({ id, label, name, earliest, bare, value, onChange, today }: DatePickerProps) {
+const FREE = "border border-tone-done-fg bg-tone-done-bg font-semibold text-tone-done-fg";
+
+function Key({ className, children }: { className: string; children: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className={cn("size-4 rounded-stamp", className)} />
+      {children}
+    </span>
+  );
+}
+
+export function DatePicker({ id, label, name, earliest, bare, marked, value, onChange, today }: DatePickerProps) {
   // "" is before every day, so no day is blocked without `earliest`.
   const min = earliest ? phtDay(earliest) : "";
   const now = phtDay(today ?? new Date());
-  const [focus, setFocus] = useState<DayKey>(value ?? (now > min ? now : min));
+  const free = new Set(marked?.days.filter((k) => k >= min));
+  const firstFree = marked?.othersBlocked ? [...free].sort()[0] : undefined;
+  const [focus, setFocus] = useState<DayKey>(value ?? firstFree ?? (now > min ? now : min));
+  // The reason of the last blocked day that the user tried (BR-18).
+  const [refused, setRefused] = useState<string | null>(null);
   const moved = useRef(false);
   const grid = useRef<HTMLTableElement>(null);
   const labelId = `${id}-label`;
   const monthId = useId();
   const reasonId = `${id}-reason`;
+  const otherId = `${id}-other-reason`;
+  const reasonOf = (k: DayKey) => (k < min ? DATE_REASON : marked?.othersBlocked && !free.has(k) ? marked.othersBlocked : null);
 
   useEffect(() => {
     if (!moved.current) return;
@@ -138,8 +158,11 @@ export function DatePicker({ id, label, name, earliest, bare, value, onChange, t
   }, [focus]);
 
   const pick = (k: DayKey) => {
-    if (k < min) return; // blocked (BR-09): the focus stays, the reason is read
+    const reason = reasonOf(k);
+    setRefused(reason && `${short(k)}: ${reason}`);
+    // Also on a blocked day, so the next arrow key starts from the day that the user clicked.
     setFocus(k);
+    if (reason) return; // blocked: the reason is read
     onChange(k);
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -181,7 +204,9 @@ export function DatePicker({ id, label, name, earliest, bare, value, onChange, t
           {monthWeeks(focus).map((week) => (
             <tr key={week[0]}>
               {week.map((k) => {
-                const blocked = k < min;
+                const early = k < min;
+                const blocked = reasonOf(k) !== null;
+                const mark = free.has(k);
                 const selected = k === value;
                 const outside = k.slice(0, 7) !== month;
                 return (
@@ -190,18 +215,20 @@ export function DatePicker({ id, label, name, earliest, bare, value, onChange, t
                       type="button"
                       data-day={k}
                       tabIndex={k === focus ? 0 : -1}
-                      aria-label={full(k)}
+                      aria-label={mark ? `${full(k)}, ${marked!.label.charAt(0).toLowerCase()}${marked!.label.slice(1)}` : full(k)}
                       aria-disabled={blocked || undefined}
-                      aria-describedby={blocked ? reasonId : undefined}
+                      aria-describedby={early ? reasonId : blocked ? otherId : undefined}
                       aria-current={k === now ? "date" : undefined}
                       onClick={() => pick(k)}
                       onKeyDown={onKey}
                       className={cn(
                         // The text font, not mono: the mono digits hide the strike in their middle bar (3, 4, 5, 6).
                         "size-10 rounded-control text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring",
-                        blocked ? "cursor-not-allowed text-muted-foreground line-through decoration-2" : "font-medium text-foreground hover:bg-muted",
+                        blocked ? "cursor-not-allowed text-muted-foreground" : "font-medium text-foreground hover:bg-muted",
+                        early && "line-through decoration-2",
+                        mark && !selected && cn(FREE, "hover:bg-tone-done-bg hover:ring-2 hover:ring-tone-done-line"),
                         outside && !selected && "opacity-60",
-                        k === now && !selected && "border border-border",
+                        k === now && !selected && !mark && "border border-border",
                         selected && "bg-primary text-primary-foreground hover:bg-primary",
                       )}
                     >
@@ -214,12 +241,34 @@ export function DatePicker({ id, label, name, earliest, bare, value, onChange, t
           ))}
         </tbody>
       </table>
+      {marked ? (
+        <>
+          <div className="flex max-w-80 flex-wrap gap-x-4 gap-y-2 text-[0.8rem] leading-4 text-foreground">
+            <Key className={FREE}>
+              {marked.label}
+            </Key>
+            <Key className="bg-primary">
+              Chosen day
+            </Key>
+          </div>
+          {marked.othersBlocked ? (
+            <span id={otherId} className="sr-only">
+              {marked.othersBlocked}
+            </span>
+          ) : null}
+        </>
+      ) : null}
       {min ? (
-        <p className="flex items-center gap-1 text-[0.8rem] leading-4 font-medium text-muted-foreground">
-          <Glyph name="lock" size={16} />
+        <p className={cn("flex gap-1 text-[0.8rem] leading-4 font-medium text-muted-foreground", marked ? "max-w-80 items-start" : "items-center")}>
+          <Glyph name="lock" size={16} className="shrink-0" />
           <span>
             Days before {short(min)} are blocked. <span id={reasonId}>{DATE_REASON}</span>
           </span>
+        </p>
+      ) : null}
+      {marked?.othersBlocked ? (
+        <p role="status" className="min-h-10 max-w-80 text-sm text-foreground">
+          {refused}
         </p>
       ) : null}
       <p aria-live="polite" className={cn("text-sm text-foreground", bare && "hidden")}>
