@@ -122,7 +122,7 @@ html[data-reveal] :is(.hero-build, .hero-build *, .hero-journey, .hero-journey *
 }
 html[data-reveal] .landing > header [data-slot="brand-mark"] { opacity: 0; }
 /* The blur band at the screen bottom would cover Novie on the curve. */
-html[data-reveal] .landing > .gradual-blur-band { visibility: hidden; }
+html:is([data-reveal], [data-reveal-novie]) .landing > .gradual-blur-band { visibility: hidden; }
 .hero-reveal {
   display: none;
   position: absolute;
