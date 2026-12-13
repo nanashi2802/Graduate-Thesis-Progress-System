@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { onHeroStart } from "./reveal-state";
 import { StrokeOutline, StrokeWord } from "./hero-stroke";
 
 type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -347,18 +348,22 @@ function TechWord({
   );
 }
 
-/** The journey card plays first; keep in step with `--hb-intro` in landing.css, in ms. */
-const INTRO_MS = 2000;
 /** How long the stroke draw on load runs before the first sweep starts, in ms. */
-const BUILD_MS = INTRO_MS + 2600;
+const BUILD_MS = 2600;
 
-/** "Your thesis. One clear path." The title draws itself on load (hero-stroke.tsx). Then the
+/** "Your thesis. One clear path." The title draws itself on load (hero-stroke.tsx), after the logo reveal. Then the
  * sweep moves between "thesis" and "path" in turn. */
 export function TechTitle({ id, className, onDark = false }: { id?: string; className?: string; onDark?: boolean }) {
   const [turn, setTurn] = useState(-1);
   useEffect(() => {
-    const timer = window.setTimeout(() => setTurn(0), BUILD_MS);
-    return () => window.clearTimeout(timer);
+    let timer = 0;
+    const stop = onHeroStart(() => {
+      timer = window.setTimeout(() => setTurn(0), BUILD_MS);
+    });
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+    };
   }, []);
   const accent = onDark ? "text-[var(--landing-red)]" : "text-maroon-600";
   // Letter indexes ("start") count from the first letter, so the draw runs across the title.

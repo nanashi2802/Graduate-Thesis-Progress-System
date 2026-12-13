@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Use 85 quality for the large, above-the-fold campus photos; keep the default for other images.
+  images: { qualities: [75, 85] },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: {
     rules: {

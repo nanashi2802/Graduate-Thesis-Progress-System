@@ -1,10 +1,10 @@
 // Source: ThesIsko brand guide v1.0 (Logo, Logo Clearance and Minimum Size) and the hybrid logo strategy
-// (UX-D-10, UX-D-11 item 6). Full logo on LOGIN; symbol or text treatment in the role shells; symbol in
+// (UX-D-10, UX-D-11 item 6). Full logo on landing and LOGIN; symbol or text in role shells; symbol in
 // compact navigation. Only the supplied artwork files are shown, at their own proportions: never redrawn,
 // recolored or stretched. Below 140 px of width, use the symbol (brand guide).
 // The text treatment is the plain product name in one weight. It is not a retyped copy of the logo
 // wordmark ("Thes" Medium, "Isko" Bold), which only the artwork may show.
-/* eslint-disable @next/next/no-img-element -- official SVG artwork at its intrinsic size, no optimization */
+/* eslint-disable @next/next/no-img-element -- official artwork keeps its supplied proportions. */
 import { cn } from "@/lib/utils";
 
 export type BrandArtwork = { src: string; width: number; height: number };
@@ -20,10 +20,25 @@ export type BrandMarkProps = {
 
 export const BRAND_NAME = "ThesIsko";
 export const BRAND_DESCRIPTOR = "Graduate Thesis Progress";
+export const BRAND_LOGO_REVERSED: BrandArtwork = {
+  src: "/brand/thesisko-logo-horizontal_reversed.png",
+  width: 1604,
+  height: 464,
+};
 
 export function BrandMark({ variant, artwork, descriptor = false, className }: BrandMarkProps) {
   if (variant !== "text" && artwork) {
-    return <img src={artwork.src} width={artwork.width} height={artwork.height} alt={BRAND_NAME} className={cn("shrink-0", className)} />;
+    return (
+      <img
+        data-slot="brand-mark"
+        data-variant={variant}
+        src={artwork.src}
+        width={artwork.width}
+        height={artwork.height}
+        alt={BRAND_NAME}
+        className={cn("shrink-0", className)}
+      />
+    );
   }
   // A shortened or cropped mark would be an unofficial variant, so a symbol slot with no artwork shows nothing.
   if (variant === "symbol") return <span className="sr-only">{BRAND_NAME}</span>;

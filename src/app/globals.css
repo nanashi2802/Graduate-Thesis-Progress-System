@@ -6,6 +6,12 @@
 
 /* UX-D-01: the `dark` class on <html> sets the dark theme. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* LOGIN in two columns: a landscape screen from 768px, or any screen from 1024px. */
+@custom-variant split {
+  @media (min-width: 64rem), (min-width: 48rem) and (orientation: landscape) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

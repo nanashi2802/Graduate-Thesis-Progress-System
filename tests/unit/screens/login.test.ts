@@ -41,9 +41,16 @@ describe("LOGIN view (R7d.6)", () => {
   it("has the photo brand side as decoration only, and the footnote band with the photo credit (spec §5.1)", () => {
     for (const html of [login(), reset("t")]) {
       expect(html).toMatch(/data-slot="auth-brand"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-slot="auth-brand"/);
-      expect(html).toContain("pup-main-building-vivid.jpg");
+      expect(html).toContain("pup-pylon.jpg");
       expect(html).toContain("CC BY-SA 4.0");
     }
+  });
+
+  it("uses the official logo, and blurs the top and bottom photo edges (F1, UX-D-10)", () => {
+    const html = login();
+    expect(html).toContain('src="/brand/thesisko-logo-horizontal_reversed.png"');
+    // Two edges of 6 layers, the settings of the landing page band.
+    expect(html.match(/(?<!-)backdrop-filter:blur\(/g)).toHaveLength(12);
   });
 
   it("uses the shared fields: each label names its control, and the controls are the shared class (UX-013)", () => {
@@ -54,6 +61,9 @@ describe("LOGIN view (R7d.6)", () => {
     expect(html).toMatch(/id="login-email"[^>]*autoComplete="email"|autoComplete="email"[^>]*id="login-email"/);
     expect(html).toMatch(/autoComplete="current-password"/);
     expect(html.match(/border-input/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("lg:h-9");
+    expect(html).toContain("focus-visible:outline-2");
+    expect(html).toContain("aria-invalid:border-tone-returned-fg");
   });
 
   it("has one maroon action, Sign in, as a pending button; Google is the outline button (G1, D-23)", () => {
@@ -65,9 +75,9 @@ describe("LOGIN view (R7d.6)", () => {
     expect(html).toContain("Sign in with Google");
   });
 
-  it("shows the masthead rule and the brand mark (G4)", () => {
+  it("shows the brand mark, with no maroon rule above the form side (G4)", () => {
     const html = login();
-    expect(html).toMatch(/aria-hidden="true" class="h-\[3px\] bg-primary"/);
+    expect(html).not.toContain("h-[3px]");
     expect(html).toContain('data-slot="brand-mark"');
     expect(html).toMatch(/<h1[^>]*>Sign in<\/h1>/);
   });

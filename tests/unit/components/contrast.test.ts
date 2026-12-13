@@ -22,8 +22,8 @@ const TEXT: [string, string][] = [
   ["--destructive", "--card"],
   ["--wordmark", "--card"],
   ["--wordmark", "--background"],
-  // R7d LOGIN footnote band (spec §5.1b). The band text sits on the solid end of its gradient.
-  ["--footnote-fg", "--footnote-ground"],
+  // The LOGIN note and photo credit sit on the plain page ground.
+  ["--footnote-fg", "--background"],
   ...["neutral", "active", "pending", "done", "returned", "locked", "achieved"].map(
     (t) => [`--tone-${t}-fg`, `--tone-${t}-bg`] as [string, string],
   ),
