@@ -34,6 +34,7 @@ import { setOutsideStatus } from "@/server/data/outside";
 import * as s from "@/server/data/schema";
 import { createStudent } from "@/server/data/students";
 import { makeUser } from "./fixtures";
+import { freeOn } from "./free-slots";
 
 // `as` uses the database of the last `runMilestone1` call, so later steps of a flow can use it.
 let n = 0;
@@ -169,7 +170,8 @@ export async function runMilestone1(db: Db) {
   // Defense date (FR-DEF-01, FR-DEF-03): too early is refused, a valid date is proposed, the checklist gates the confirmation.
   await expect(proposeDefenseDate(as(student), mid, isoDay(25))).rejects.toMatchObject({ code: "date_too_early" });
   const proposedDate = isoDay(10);
-  const { attemptId } = await proposeDefenseDate(as(student), mid, proposedDate);
+  await freeOn(db, [adviser.id, lead.id, chair.id], proposedDate);
+  const { attemptId } = await proposeDefenseDate(as(student), mid, proposedDate, daysAgo(29));
   await expect(confirmDefenseDate(as(coordinator), mid, { startsAt: new Date(`${proposedDate}T02:00:00Z`), roomOrLink: "Room 101" })).rejects.toMatchObject({ code: "checklist_incomplete" });
   await scan("TDW_03");
   await scan("TDW_07");
@@ -283,7 +285,8 @@ export async function runMilestone2(db: Db) {
 
     // Date, checklist (TDW 03, TDW 09, IPMO PASSED, OR) and schedule.
     const date = isoDay(10);
-    const { attemptId } = await proposeDefenseDate(as(student), mid, date);
+    await freeOn(db, [adviser.id, lead.id, chair.id], date);
+    const { attemptId } = await proposeDefenseDate(as(student), mid, date, daysAgo(29));
     const start = new Date(`${date}T02:00:00Z`);
     await expect(confirmDefenseDate(as(coordinator), mid, { startsAt: start, roomOrLink: "Room 202" })).rejects.toMatchObject({ code: "checklist_incomplete" });
     for (const code of ["TDW_03", "TDW_09", "OR"]) await scan(code);

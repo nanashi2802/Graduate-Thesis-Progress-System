@@ -10,12 +10,22 @@ import { FormField, control } from "@/components/patterns/form-field";
 import { SlotList } from "@/components/patterns/slot-list";
 import { StatusPill } from "@/components/patterns/status";
 import { Tabs } from "@/components/patterns/tabs";
-import { formatPht, formatPhtRange } from "@/lib/date";
-import { DefenseDateField } from "./defense-date-field";
+import { formatPht, formatPhtRange, phtDay } from "@/lib/date";
+import { DefenseDateField, type FreeDay } from "./defense-date-field";
 import { RequestSlot } from "./request-slot";
 
 type Action = (form: FormData) => Promise<{ ok?: true; error?: string }>;
 type Mode = "in_person" | "online";
+
+export type ProposalState = "proposed" | "confirmed" | "returned";
+/** A Return of the date keeps the date on the attempt. It waits for the Coordinator only in DATE_PROPOSED. */
+export const proposalState = (status: string, scheduledStartAt: Date | null): ProposalState =>
+  scheduledStartAt ? "confirmed" : status === "DATE_PROPOSED" ? "proposed" : "returned";
+const PROPOSAL = {
+  proposed: { tone: "pending", label: "Proposed" },
+  confirmed: { tone: "done", label: "Confirmed" },
+  returned: { tone: "returned", label: "Returned" },
+} as const;
 
 export const S4_TEXT = {
   noBooking: { title: "No consultation booked.", body: "Pick one of your Adviser's open slots." },
@@ -24,13 +34,14 @@ export const S4_TEXT = {
   noRequests: { title: "No requests yet.", body: "A request appears here after you request a slot." },
   noLog: { title: "The log is empty.", body: "After a consultation, your Adviser adds it. Then you add the topic." },
   noEarliest: "The earliest date is not known yet. Ask the Coordinator.",
-  noWindows: "No common free time yet. Your committee publishes its availability.",
+  noFreeDay: "No day is free for every member yet. Ask your Adviser and Panel Members to publish more defense availability.",
   hint: {
     nextBooking: "Your next confirmed consultation with your Adviser.",
     openSlots: "Request a slot. Your Adviser confirms or declines it.",
     requests: "Each slot you requested, with its status.",
     log: "Each consultation your Adviser records (TDW 03). Your Adviser signs the printed form.",
-    defense: "Pick a date after Gate 1b. The Coordinator confirms it.",
+    defense: "Choose a highlighted day. Your committee is free on it. The Coordinator confirms the date.",
+    defenseClosed: "After Gate 1b you propose a date. The Coordinator confirms it.",
   },
 } as const;
 
@@ -54,9 +65,10 @@ export type ScheduleViewProps = {
     nextStep: string | null;
     /** The earliest date (Gate 1b plus the notice period, BR-09). */
     earliest: Date | null;
-    proposed: { date: string; confirmed: string | null } | null;
-    /** The periods with every committee member free (FR-SCH-08). */
-    windows: string[];
+    /** The last date that the Student proposed. `confirmed` is the line of a confirmed date. */
+    proposed: { date: string; state: ProposalState; confirmed: string | null } | null;
+    /** The days when every required member is free, with the common times (FR-SCH-08). */
+    freeDays: FreeDay[];
     /** The blank TDW 07 (R4-b A). */
     formHref: string | null;
   };
@@ -106,6 +118,8 @@ function NextBooking({ b }: { b: ScheduleViewProps["nextBooking"] }) {
 
 export function ScheduleView(props: ScheduleViewProps) {
   const { defense } = props;
+  const { earliest } = defense;
+  const canChoose = earliest !== null && defense.freeDays.some((d) => d.day >= phtDay(earliest));
   const toConfirm = props.log.filter((e) => !e.confirmed);
 
   const consultations = (
@@ -151,32 +165,19 @@ export function ScheduleView(props: ScheduleViewProps) {
       {defense.proposed ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="text-foreground">
-            Proposed date: <span className="font-mono font-medium">{defense.proposed.date}</span>
+            {defense.proposed.state === "returned" ? "Returned date" : "Proposed date"}: <span className="font-mono font-medium">{defense.proposed.date}</span>
           </span>
-          {defense.proposed.confirmed ? <StatusPill tone="done" label="Confirmed" /> : <StatusPill tone="pending" label="Proposed" />}
+          <StatusPill {...PROPOSAL[defense.proposed.state]} />
           {defense.proposed.confirmed ? <span className="basis-full text-foreground">{defense.proposed.confirmed}</span> : null}
         </div>
       ) : null}
-      <Region title="Propose your defense date" hint={S4_TEXT.hint.defense}>
-        {defense.block === null ? (
-          <>
-            <p className="max-w-[72ch] text-sm text-muted-foreground">The date must be at least 7 days after Gate 1b. Pick a day in a period when every member is free.</p>
-            {defense.windows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{S4_TEXT.noWindows}</p>
-            ) : (
-              <ul aria-label="Periods with every member free" className="flex flex-col gap-1 font-mono text-[0.85rem] text-foreground">
-                {defense.windows.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : defense.nextStep ? (
+      <Region title="Propose your defense date" hint={defense.block === null && canChoose ? S4_TEXT.hint.defense : S4_TEXT.hint.defenseClosed}>
+        {defense.block !== null && defense.nextStep ? (
           <p className="max-w-[72ch] text-base text-foreground">Next step: {defense.nextStep}</p>
         ) : null}
-        <ActionForm action={props.onPropose} submitLabel="Propose date" blockedReason={defense.block ?? undefined} resetOnSuccess={false}>
+        <ActionForm action={props.onPropose} submitLabel="Propose date" blockedReason={defense.block ?? (canChoose ? undefined : earliest ? S4_TEXT.noFreeDay : S4_TEXT.noEarliest)} resetOnSuccess={false}>
           {/* Blocked: the button shows its reason (BR-18), so no calendar shows. */}
-          {defense.block === null ? defense.earliest ? <DefenseDateField earliest={defense.earliest} /> : <p className="text-sm text-muted-foreground">{S4_TEXT.noEarliest}</p> : null}
+          {defense.block === null && canChoose ? <DefenseDateField earliest={earliest!} freeDays={defense.freeDays} /> : null}
         </ActionForm>
         {defense.formHref ? (
           <a className={`${LINK} self-start text-sm`} href={defense.formHref} download>

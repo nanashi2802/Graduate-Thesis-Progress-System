@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-const { ScheduleView, S4_TEXT } = await import("@/app/student/schedule/view");
+const { ScheduleView, S4_TEXT, proposalState } = await import("@/app/student/schedule/view");
 type Props = Parameters<typeof ScheduleView>[0];
 
 const at = (d: number, h: number) => new Date(Date.UTC(2027, 0, d, h - 8));
@@ -16,7 +16,7 @@ const base: Props = {
   requests: [],
   threads: [],
   log: [],
-  defense: { block: "Locked until Gate 1b.", nextStep: "Your Adviser reads v2.", earliest: null, proposed: null, windows: [], formHref: "/forms/TDW-07.doc" },
+  defense: { block: "Locked until Gate 1b.", nextStep: "Your Adviser reads v2.", earliest: null, proposed: null, freeDays: [], formHref: "/forms/TDW-07.doc" },
   onRequest: ok,
   onTopic: ok,
   onPropose: ok,
@@ -52,8 +52,29 @@ describe("S4 schedule view (R7a.5)", () => {
     expect(out).toContain("Locked until Gate 1b.");
     expect(out).toContain("Your Adviser reads v2.");
     expect(out).not.toMatch(/role="grid"/);
+    expect(out).not.toContain(S4_TEXT.hint.defense); // no calendar, so no highlighted day to choose
     expect(out).not.toMatch(/BR-\d/);
     expect(out).toContain("TDW 07");
+  });
+
+  // Owner, 13 Dec 2026 (D-37): the calendar replaces the list of periods.
+  const open = { ...base.defense, block: null, nextStep: null, earliest: new Date("2027-01-12T00:00:00+08:00") };
+  it("shows the common free days on the calendar and no list of periods (FR-SCH-08)", () => {
+    const out = html({ ...base, defense: { ...open, freeDays: [{ day: "2027-01-19", times: ["09:00 to 12:00"] }] } });
+    expect(out).toMatch(/role="grid"/);
+    expect(out).toContain("Tuesday 19 January 2027, every member is free");
+    expect(out.match(/<button[^>]*data-day="2027-01-20"[^>]*>/)![0]).toContain('aria-disabled="true"');
+    expect(out).not.toContain("Periods with every member free");
+  });
+
+  it.each([
+    ["no common day", []],
+    ["only a day that is too early", [{ day: "2027-01-08", times: ["13:00 to 16:00"] }]],
+  ])("with %s: the next step, no calendar, and Propose date is blocked (BR-18)", (_, freeDays) => {
+    const out = html({ ...base, defense: { ...open, freeDays } });
+    expect(out).toContain(S4_TEXT.noFreeDay);
+    expect(out).not.toMatch(/role="grid"/);
+    expect(out).toMatch(/aria-disabled="true"[^>]*>(?:(?!<\/button>)[\s\S])*Propose date/);
   });
 
   it("shows the meeting link only on the Student's own booking, never on an open slot (FR-SCH-03)", () => {
@@ -67,11 +88,26 @@ describe("S4 schedule view (R7a.5)", () => {
     expect(out).toContain("Request this slot");
   });
 
+  it("shows a returned date as Returned, not as Proposed", () => {
+    const out = html({ ...base, defense: { ...base.defense, proposed: { date: "Mon 18 Jan 2027", state: "returned", confirmed: null } } });
+    expect(out).toContain("Returned date:");
+    expect(out).toMatch(/>\s*Returned\s*</);
+    expect(out).not.toContain("Proposed date:");
+    expect(out).not.toMatch(/>\s*Proposed\s*</);
+  });
+
+  it("a date waits for the Coordinator only in DATE_PROPOSED: after a Return it is returned", () => {
+    expect(proposalState("DATE_PROPOSED", null)).toBe("proposed");
+    for (const status of ["RETURNED", "DRAFT", "READY", "COMMITTEE_ENDORSED"]) expect(proposalState(status, null)).toBe("returned");
+    expect(proposalState("DEFENSE_SCHEDULED", new Date())).toBe("confirmed");
+    expect(proposalState("DEFENSE_CLOSED", new Date())).toBe("confirmed");
+  });
+
   it("shows a declined request with one state word (R7a-f A), and a proposed date as pending", () => {
     const out = html({
       ...base,
       requests: [{ id: "b2", startsAt: at(14, 9), endsAt: at(14, 10), mode: "in_person", place: "Room 301", meetingLink: null, status: "declined", agenda: null }],
-      defense: { ...base.defense, block: "A date is proposed already.", nextStep: null, proposed: { date: "Mon 18 Jan 2027", confirmed: null } },
+      defense: { ...base.defense, block: "A date is proposed already.", nextStep: null, proposed: { date: "Mon 18 Jan 2027", state: "proposed", confirmed: null } },
     });
     expect(out).toContain("Declined");
     expect(out).toMatch(/data-tone="pending"[^>]*>[^]*Proposed/);

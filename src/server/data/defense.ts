@@ -21,6 +21,7 @@ import { pstDate } from "@/server/notify/time";
 import { uploadProblem } from "@/server/files/rules";
 import { AccessDeniedError, requireActive, type DataContext } from "./access";
 import { recordAudit } from "./audit";
+import { commonDefenseWindows } from "./consultations";
 import { InputProblem, requireCoordinator } from "./coordinator";
 import type { FilePort } from "./documents";
 import { expectedEvaluatorsFor, loadMilestoneContext, type MilestoneContext } from "./milestone-facts";
@@ -81,12 +82,16 @@ async function loadAttempt(ctx: DataContext, attemptId: string) {
 
 // ---- Date and schedule ----
 
+/** D-37: the refusal of a day that is not a common free day. */
+export const NOT_COMMON = "Not every member is free on this date now. Refresh the page and choose another day.";
+
 /**
  * FR-DEF-01, INV-12, BR-09: after Gate 1b the Student proposes a date. The rule table refuses a date less
  * than `min_notice_days` after Gate 1b. A new Return starts a new proposal on the same open attempt.
- * The dates in the common free time are shown to the Student, not forced (AD-A-021).
+ * FR-SCH-08, D-37: the date must also be a day when every required member is free. The page shows the same days. `now`
+ * is for tests and the demo story, which propose dates in the past.
  */
-export async function proposeDefenseDate(ctx: DataContext, milestoneId: string, proposedDate: string): Promise<{ attemptId: string }> {
+export async function proposeDefenseDate(ctx: DataContext, milestoneId: string, proposedDate: string, now: Date = new Date()): Promise<{ attemptId: string }> {
   const mctx = await loadMilestone(ctx, milestoneId);
   if (ctx.actor.role !== "student") throw new AccessDeniedError("only the Student proposes a date");
   if (!DATE.test(proposedDate) || Number.isNaN(new Date(`${proposedDate}T00:00:00Z`).getTime())) {
@@ -107,6 +112,9 @@ export async function proposeDefenseDate(ctx: DataContext, milestoneId: string, 
     }
     // A refusal throws and the transaction rolls back the attempt row.
     await transitionMilestone({ db: tx, actor: ctx.actor }, mctx.milestone.id, "DATE_PROPOSED");
+    // Last, so a wrong role, a wrong status and a date that is too early keep their own reasons.
+    const windows = await commonDefenseWindows({ db: tx, actor: ctx.actor }, mctx.thesis.id, now);
+    if (!windows.some((w) => pstDate(w.start) === proposedDate)) throw new InputProblem(NOT_COMMON);
     return { attemptId };
   });
   // A1 (FR-NTF-01): after the commit. Never throws (INV-30).

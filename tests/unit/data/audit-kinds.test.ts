@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, it } from "vitest";
 import type { Actor, DataContext } from "@/server/data/access";
 import { approveDataGathering } from "@/server/data/certification";
 import {
-  confirmLogEntry, decideBooking, draftLogEntry, publishSlots, requestBooking, setLogTopic, updateAgenda, withdrawSlot,
+  confirmLogEntry, decideBooking, draftLogEntry, publishSlots, requestBooking, setLogTopic, saveSlots, updateAgenda,
 } from "@/server/data/consultations";
 import type { Db } from "@/server/data/db";
 import { transitionMilestone } from "@/server/data/milestones";
@@ -38,7 +38,13 @@ describe("audit record for each action kind", () => {
       slotIds = (await publishSlots(as(t.adviser), slotIn(2), NOW)).slotIds;
     });
     const spare = (await publishSlots(as(t.adviser), slotIn(5), NOW)).slotIds[0]!;
-    await expectAudit(db, ["slot.withdraw"], () => withdrawSlot(as(t.adviser), spare));
+    await expectAudit(db, ["slot.change"], async () => {
+      const { repeatWeeks, slotType, ...time } = slotIn(6);
+      await saveSlots(as(t.adviser), { slotType, changed: [{ id: spare, ...time }], added: [], removed: [], repeatWeeks }, NOW);
+    });
+    await expectAudit(db, ["slot.withdraw"], async () => {
+      await saveSlots(as(t.adviser), { slotType: "consultation", changed: [], added: [], removed: [spare], repeatWeeks: 0 }, NOW);
+    });
     let bookingId = "";
     await expectAudit(db, ["booking.request"], async () => {
       bookingId = (await requestBooking(as(t.student), { slotId: slotIds[0]! }, NOW)).bookingId;

@@ -68,6 +68,7 @@ const ACTION_LABEL: Record<string, string> = {
   "sheet.matched": "Evaluation sheet matches",
   "sheet.mismatch": "Evaluation sheet does not match",
   "slot.publish": "Slot published",
+  "slot.change": "Slot changed",
   "slot.withdraw": "Slot withdrawn",
   "student.create": "Student account made",
   "template.blank_form": "Blank form uploaded",

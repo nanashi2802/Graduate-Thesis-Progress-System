@@ -12,6 +12,7 @@ import {
   issueMinutes,
   listAttempts,
   markDefenseHeld,
+  NOT_COMMON,
   printedCopyStatus,
   proposeDefenseDate,
   recordPrintedCopies,
@@ -27,6 +28,7 @@ import { setOutsideStatus } from "@/server/data/outside";
 import * as s from "@/server/data/schema";
 import { pstDate } from "@/server/notify/time";
 import { makeThesisChain, makeUser } from "../../support/fixtures";
+import { freeOn } from "../../support/free-slots";
 import { makeTestDb } from "../../support/test-db";
 
 let db: Db;
@@ -90,6 +92,7 @@ async function setup(opts: { withChecklist?: boolean } = {}) {
     })),
   );
   await db.update(s.milestoneInstance).set({ status: "COMMITTEE_ENDORSED" }).where(eq(s.milestoneInstance.id, t.milestone.id));
+  await freeOn(db, [t.adviser.id, lead.id, chair.id], PROPOSED); // D-37
   return { ...t, lead, chair, committee: com! };
 }
 type World = Awaited<ReturnType<typeof setup>>;
@@ -99,7 +102,7 @@ const attemptOf = async (milestoneId: string) => (await db.select().from(s.defen
 
 async function scheduled(opts: { withChecklist?: boolean } = {}) {
   const w = await setup(opts);
-  await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED);
+  await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED, daysAgo(29));
   await confirmDefenseDate(as(w.coordinator), w.milestone.id, { startsAt: startOf(PROPOSED), roomOrLink: "Room 101" });
   const [attempt] = await attemptOf(w.milestone.id);
   return { ...w, attempt: attempt! };
@@ -138,20 +141,55 @@ describe("proposeDefenseDate (FR-DEF-01, INV-12, BR-09)", () => {
 
   it("moves to DATE_PROPOSED for a date 7 or more days after Gate 1b, only for the Student", async () => {
     const w = await setup();
-    await expect(proposeDefenseDate(as(w.adviser), w.milestone.id, PROPOSED)).rejects.toBeInstanceOf(AccessDeniedError);
-    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED);
+    await expect(proposeDefenseDate(as(w.adviser), w.milestone.id, PROPOSED, daysAgo(29))).rejects.toBeInstanceOf(AccessDeniedError);
+    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED, daysAgo(29));
     expect((await statusOf(w.milestone.id)).status).toBe("DATE_PROPOSED");
     const [a] = await attemptOf(w.milestone.id);
     expect(a).toMatchObject({ attemptNo: 1, proposedDate: PROPOSED, status: "proposed" });
     const stranger = await makeUser(db, "student");
-    await expect(proposeDefenseDate(as(stranger), w.milestone.id, PROPOSED)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(proposeDefenseDate(as(stranger), w.milestone.id, PROPOSED, daysAgo(29))).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+// Owner, 13 Dec 2026 (D-37): only a day when every required member is free.
+describe("proposeDefenseDate takes only a common free day (FR-DEF-01, FR-SCH-08)", () => {
+  it("refuses a day when one required member is not free, and changes nothing", async () => {
+    const w = await setup();
+    const day = isoDay(9);
+    await freeOn(db, [w.adviser.id, w.lead.id], day); // the chair is not free
+    await expect(proposeDefenseDate(as(w.student), w.milestone.id, day, daysAgo(29))).rejects.toThrow(NOT_COMMON);
+    expect(await attemptOf(w.milestone.id)).toHaveLength(0);
+    expect((await statusOf(w.milestone.id)).status).toBe("COMMITTEE_ENDORSED");
+  });
+
+  it("refuses a day after a member removes the slot", async () => {
+    const w = await setup();
+    const day = isoDay(9);
+    await freeOn(db, [w.adviser.id, w.lead.id, w.chair.id], day);
+    await db.delete(s.slot).where(eq(s.slot.ownerUserId, w.chair.id));
+    await expect(proposeDefenseDate(as(w.student), w.milestone.id, day, daysAgo(29))).rejects.toThrow(NOT_COMMON);
+    expect(await attemptOf(w.milestone.id)).toHaveLength(0);
+    expect((await statusOf(w.milestone.id)).status).toBe("COMMITTEE_ENDORSED");
+  });
+
+  it("takes the Philippine day of a slot that starts at 07:00 PHT, the day before in UTC (NFR-11)", async () => {
+    const w = await setup();
+    const day = isoDay(9);
+    await freeOn(db, [w.adviser.id, w.lead.id, w.chair.id], day, "07:00");
+    await proposeDefenseDate(as(w.student), w.milestone.id, day, daysAgo(29));
+    expect((await statusOf(w.milestone.id)).status).toBe("DATE_PROPOSED");
+  });
+
+  it("refuses a day in the past, also when every member was free", async () => {
+    const w = await setup(); // every member is free on PROPOSED, 10 days ago
+    await expect(proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED)).rejects.toThrow(NOT_COMMON);
   });
 });
 
 describe("confirmDefenseDate (FR-DEF-03, INV-13)", () => {
   it("blocks the confirmation while the checklist is incomplete, then schedules", async () => {
     const w = await setup({ withChecklist: false });
-    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED);
+    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED, daysAgo(29));
     await expect(confirmDefenseDate(as(w.coordinator), w.milestone.id, { startsAt: startOf(PROPOSED), roomOrLink: "Room 1" })).rejects.toMatchObject({
       code: "checklist_incomplete",
     });
@@ -175,7 +213,7 @@ describe("confirmDefenseDate (FR-DEF-03, INV-13)", () => {
 
   it("reuses the open attempt after a Coordinator Return and a new Gate 1b round", async () => {
     const w = await setup();
-    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED);
+    await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED, daysAgo(29));
     await transitionMilestone(as(w.coordinator), w.milestone.id, "RETURNED", { reason: "Form is missing.", purpose: "compliance" });
     expect((await statusOf(w.milestone.id)).status).toBe("DRAFT");
     expect(await attemptCount(as(w.student), w.milestone.id)).toBe(1);
@@ -309,7 +347,8 @@ describe("verdict, held, Minutes and close (FR-DEF-07 to 10, INV-15, INV-16)", (
       })),
     );
     await db.update(s.submissionPr).set({ readyCommitId: w.commit.id }).where(eq(s.submissionPr.id, w.pr.id));
-    await proposeDefenseDate(as(w.student), w.milestone.id, isoDay(5));
+    await freeOn(db, [w.adviser.id, w.lead.id, w.chair.id], isoDay(5));
+    await proposeDefenseDate(as(w.student), w.milestone.id, isoDay(5), daysAgo(19));
     expect(await attemptCount(as(w.student), w.milestone.id)).toBe(2);
   });
 });
@@ -532,14 +571,14 @@ describe("events of the defense (A1, A2, A3, A6)", () => {
     (await db.select().from(s.notification)).filter((n) => n.eventCode === code && n.targetId === targetId).map((n) => n.recipientUserId).sort();
   it("tells the right people after each commit", async () => {
     const w = await setup();
-    const { attemptId } = await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED);
+    const { attemptId } = await proposeDefenseDate(as(w.student), w.milestone.id, PROPOSED, daysAgo(29));
     const a1 = await who("A1", attemptId); // Every active Coordinator gets it, so the shared test database holds several.
     expect(a1).toContain(w.coordinator.id);
     expect(a1).not.toContain(w.student.id);
     await transitionMilestone(as(w.coordinator), w.milestone.id, "RETURNED", { reason: "Wrong room.", purpose: "compliance" });
     expect(await who("A3", w.milestone.id)).toEqual([w.student.id, w.lead.id, w.chair.id].sort());
     const v = await setup();
-    await proposeDefenseDate(as(v.student), v.milestone.id, PROPOSED);
+    await proposeDefenseDate(as(v.student), v.milestone.id, PROPOSED, daysAgo(29));
     await confirmDefenseDate(as(v.coordinator), v.milestone.id, { startsAt: startOf(PROPOSED), roomOrLink: "Room 101" });
     expect(await who("A2", v.milestone.id)).toEqual([v.student.id, v.adviser.id, v.lead.id, v.chair.id].sort());
   });

@@ -342,7 +342,7 @@ Copy this block for each decision. Newest last. IDs: `AD-A-nnn` for `agent-a`, `
 - **Options:** a new `defense_attempt` row for each proposal; reuse the open `proposed` attempt after a Return. Force the proposed date into the common free time (FR-SCH-08); show the free time only. The status change as a separate call after the attempt write; the attempt write and the status change in one transaction
 - **Decision and reason:**
   - One open attempt: a Return leaves the attempt `proposed`, and the next proposal changes its date. A new attempt starts only after a held defense (Disapproved, FR-DEF-12).
-  - The date is checked against Gate 1b (INV-12) and not against the common free time. Availability slots can be sparse, and the Coordinator confirms the date anyway (FR-DEF-03).
+  - The date is checked against Gate 1b (INV-12) and not against the common free time. Availability slots can be sparse, and the Coordinator confirms the date anyway (FR-DEF-03). **Replaced 13 Dec 2026 by `spec/PRD.md` D-37 (owner): the server also refuses a day that is not common.**
   - Each action writes the attempt row and calls `transitionMilestone` inside one transaction. A refusal rolls the attempt write back. This uses a nested transaction (a savepoint). It works on PGlite (tests). The Neon WebSocket pool also supports savepoints.
   - The expected sheets use `expectedEvaluators` of agent-b (AD-B-016): the Adviser except at the Final, each accepted member, a substitute in place of the absent member. `milestone-facts.ts` reads it, so INV-16 and the sheet form agree.
   - A mismatch of a signed sheet keeps the sheet open (BR-12): the member corrects it, the Coordinator uploads a new scan. A matched sheet locks (INV-14).

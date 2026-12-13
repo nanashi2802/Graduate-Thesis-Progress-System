@@ -19,6 +19,12 @@ const parts = (d: Date) => {
   return { date: `${p.weekday} ${p.day} ${p.month} ${p.year}`, time: `${p.hour}:${p.minute}` };
 };
 
+/** A PHT day, "yyyy-mm-dd". */
+export type DayKey = string;
+
+const PHT_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" });
+export const phtDay = (d: Date): DayKey => PHT_DAY.format(d);
+
 /** "Tue 12 Jan 2027" */
 export const formatPhtDate = (d: Date) => parts(d).date;
 
@@ -27,6 +33,12 @@ export const formatPht = (d: Date) => {
   const { date, time } = parts(d);
   return `${date}, ${time} PHT`;
 };
+
+/** "09:00" */
+export const formatPhtTime = (d: Date) => parts(d).time;
+
+/** "09:00 to 10:00", for a place that already names the day. */
+export const formatPhtTimes = (a: Date, b: Date) => `${parts(a).time} to ${parts(b).time}`;
 
 /** "Tue 12 Jan 2027, 09:00 to 10:00 PHT". A range over two days writes both dates. */
 export const formatPhtRange = (a: Date, b: Date) => {
